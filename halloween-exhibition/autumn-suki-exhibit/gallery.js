@@ -56,7 +56,7 @@ function drain(){
  while(inflight<5&&queue.length){
   const {a,cover}=queue.shift();
   const img=el("img");img.alt="";img.loading="eager";img.decoding="async";img.fetchPriority="low";img.referrerPolicy="no-referrer";img.hidden=true;
-  const thumb=cover+"?width=384&format=webp";
+  const thumb=imageVariant(cover,filmThumbWidth(),82);
   let attempts=0;
   inflight++;
   function settle(ok){
@@ -140,7 +140,22 @@ wake();
 }
 let entries=[], pinned=[], shown=[], limit=STEP, picked="", room=[], pos=0, finger, previousFocus=null;
 function el(tag,cls,value){const t=document.createElement(tag);if(cls)t.className=cls;if(value)t.textContent=value;return t}
-function addImage(target,src,mode="lazy"){if(!src)return;const img=el("img");img.alt="";img.loading=mode;img.decoding="async";img.referrerPolicy="no-referrer";img.fetchPriority=mode==="lazy"?"low":"auto";img.addEventListener("error",()=>img.remove(),{once:true});img.src=src;target.append(img);}
+function imageVariant(src,width,quality){return src+"?fit=bounds&width="+width+"&format=webp&quality="+quality;}
+function filmThumbWidth(){
+ const width=film.querySelector(".film-frame")?.clientWidth||192;
+ return width*Math.min(window.devicePixelRatio||1,2)<=272?256:384;
+}
+function addImage(target,src,mode="lazy"){if(!src)return;const img=el("img");img.alt="";img.loading=mode;img.decoding="async";img.referrerPolicy="no-referrer";img.fetchPriority=mode==="lazy"?"low":"auto";
+ if(mode==="lazy"){
+  img.sizes="(max-width: 36rem) 45vw, (max-width: 56rem) 47vw, (max-width: 76rem) 31vw, 405px";
+  img.srcset=[320,480,720,960].map(w=>imageVariant(src,w,87)+" "+w+"w").join(", ");
+  img.addEventListener("error",()=>{img.removeAttribute("srcset");img.removeAttribute("sizes");img.addEventListener("error",()=>img.remove(),{once:true});img.src=src;},{once:true});
+  img.src=imageVariant(src,480,87);
+ }else{
+  img.addEventListener("error",()=>img.remove(),{once:true});img.src=src;
+ }
+ target.append(img);
+}
 function card(x,special=false){const a=el("a","card"+(picked===x.url?" picked":""));a.href=x.url;a.dataset.handle=x.handle;
 const media=el("div","media");media.setAttribute("aria-hidden","true");addImage(media,x.cover);
 const copy=el("div","card-copy");if(special)copy.append(el("span","badge",x.role));if(x.published){const date=el("time","date",new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",dateStyle:"medium"}).format(new Date(x.published)));date.setAttribute("datetime",x.published);copy.append(date);}copy.append(el("p","creator",x.name),el(special?"h4":"h3",null,x.title),el("small",null,"noteで作品を見る"));a.append(media,copy);const tile=el("div","tile");const marks=articleMarks(x);marks.append(seenButton([x],x.title));tile.append(a,marks);return tile;}

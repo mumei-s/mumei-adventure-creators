@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./quality-assist.css?v=202611181820">
   <link rel="stylesheet" href="../halloween-exhibition/preview/diorama-city/walk-pad.css?v=2">
   <link rel="stylesheet" href="./game-shell.css?v=20261120-art-choice">
-  <script type="module" src="./app.js?v=20261121-garage-view"></script>
+  <script type="module" src="./app.js?v=20261204-article-confirm"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
 </head>
 <body id="top">
@@ -406,7 +406,7 @@
           <option value="cover">記事のサムネイルだけ</option>
         </select>
       </label>
-      <p id="spot-standard-flow" class="spot-hint">本文イラスト２枚と専用サムネイルがそろったら、記事をつくるか確認します。</p>
+      <div id="spot-standard-flow"><p class="spot-hint">本文イラスト２枚と専用サムネイルがそろったら、ChatGPTが「記事をつくりますか？」と確認します。確認が表示されない場合は、３枚の完成を確かめてから下のボタンを使い、同じチャットに貼り付けてください。</p><button type="button" class="spot-prompt" id="spot-continue-article">３枚完成済み：記事にする（コピー）</button></div>
       <details class="spot-preview">
         <summary>プロンプトを表示</summary>
         <label class="spot-field">コピー用プロンプト

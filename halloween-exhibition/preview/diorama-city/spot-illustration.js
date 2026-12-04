@@ -1,4 +1,4 @@
-import { chatgptAppLink, hostNoteUrl, parseNoteId, towerUrl, insightUrl, articleCardBlock, drawFirst, bindArticleDraft, articleCoverInstructions, articleVoiceInstructions, bindCardButtons, makeArtifactPrompt, characterReferenceInstructions, spotSubjectInstructions, settingInstructions, checkArtwork, articleCardEntries } from '../../../tower/prompt-play.js?v=20261120-spot-reference';
+import { chatgptAppLink, hostNoteUrl, parseNoteId, towerUrl, insightUrl, articleCardBlock, drawFirst, bindArticleDraft, articleCoverInstructions, articleVoiceInstructions, bindCardButtons, makeArtifactPrompt, characterReferenceInstructions, spotSubjectInstructions, settingInstructions, checkArtwork, articleCardEntries, articleConfirmationInstructions } from '../../../tower/prompt-play.js?v=20261204-article-confirm';
 import { bindQualityAssist, articleImageMarkers } from '../../../tower/quality-assist.js?v=20261119-scene';
 import { bindSpotReferences } from './spot-references.js?v=20261119-handoff';
 import { bindSpotHandoff } from './spot-handoff.js?v=20261120-art-choice';
@@ -10,7 +10,7 @@ export function makeSpotPrompt({ label, scene, href, id, referenceMode, referenc
   const room = new URL(towerUrl);
   if(id)room.searchParams.set('creator',id);
   room.hash='prompt-import';
-  const start=`まず本文イラスト１を、画像生成機能で１枚描いてください。${drawFirst}`;
+  const start=`本文イラスト１から開始し、続けて本文イラスト２と専用サムネイルを順に１枚ずつ生成してください。途中で返答を終了しないでください。${drawFirst}`;
   const creator=`noteクリエイターID：${id?'@'+id:'［自分のID］'}`;
   const subjects=spotSubjectInstructions({referenceMode,referenceUrl,selectedFile},item);
   const opener=noPeople ? ['今回は利用者が「人物なし」を選びました。',start,creator,subjects] : [
@@ -19,6 +19,7 @@ export function makeSpotPrompt({ label, scene, href, id, referenceMode, referenc
     start,
   ];
   return `【#無名Sプロンプト｜${label}】
+${articleConfirmationInstructions}
 ${opener.join('\n')}
 ${checkArtwork}
 
@@ -30,14 +31,16 @@ ${articleCoverInstructions(noPeople)}
 画像生成は本文イラスト１ → 本文イラスト２ → 専用サムネイルの順。本文２枚がそろってから記事の題を決めて表紙を作る。３点はすべて今回新しく生成し、合成やコラージュにせず、それぞれ別の完成画像としてこのチャットに表示する。既存のサイト背景、添付資料、表示済みの別作品、その切り抜き・拡大・文字載せだけでは代用しない。
 本文２枚は今回の場所が分かる特徴と、それぞれの構図・場面の違いを確認する。写真資料・参照画像・説明文・「ここに画像」などの目印は完成画像として数えない。既にチャットに届いた人物・小物の参照資料は再添付を求めない。背景資料のURLが開けないだけなら、上の場面説明で描く。
 画像が表示されなかった、生成できなかった、または別の場所の絵になった場合は、その画像名だけを未完了と伝える。「続き」「不足分を作って」と言われたら、同じ場所と参照を引き継ぎ、未完了の画像だけを作る。すでに完成した画像は再生成しない。画像生成が使えない場合は短く伝え、完成したと書かない。
-実際に３点すべての完成画像をこのチャットに表示できたときだけ、最後に「記事をつくりますか？」と一度だけ聞き、返事を待つ。不足や表示失敗がある間はこの質問をしない。先に記事を書き始めない。
+先に記事を書き始めない。３枚がそろったかを確認し、画像の直後に必須の終了処理を実行する。
 この質問への「はい」「お願いします」「記事にする」には、同じ題で記事のタイトルと本文だけを返す。追加の画像生成・再生成・画像の添付依頼はしない。利用者が先に明示して「記事にする」と頼んだ場合も、不足画像を待たず次の指示で本文だけ書く。サイトの記事作成ボタンからも続けられます。
 
 「記事にする」なら、追加の画像や検索を待たず、タイトルと完成本文を渡す。題名の指定を優先し、今回の表紙と合わせる。実際の行動と創作の設定を区別し、${articleImageMarkers('spot').join('と')}を各段落のあとの独立した行に１回ずつ置く。${articleVoiceInstructions(id)}
 記事末で無名S noteの企画を紹介し、各URLはカード用に単独行へ。
 ${articleCardBlock(articleCardEntries('spot',href))}
 
-末尾は #無名Sプロンプト。本文の外で、noteにURLを１つずつ貼り改行することと、部屋・アバターを保存してTowerで下見・入居できることを案内。戻り先：${room.href}`;
+末尾は #無名Sプロンプト。本文の外で、noteにURLを１つずつ貼り改行することと、部屋・アバターを保存してTowerで下見・入居できることを案内。戻り先：${room.href}
+
+${articleConfirmationInstructions}`;
 
 }
 
@@ -172,11 +175,12 @@ export function bindSpotIllustration(dialog) {
     quality.refresh();
   });
   dialog.querySelector('#spot-article').addEventListener('click', () => copyArtifact('article', quality.articleTitle));
+  dialog.querySelector('#spot-continue-article').addEventListener('click', () => copyArticleText('記事にする'));
   output.addEventListener('change',()=>{render();message.textContent='';});
   restorePrompt.addEventListener('click', () => { output.value='set';render(); message.textContent = ''; });
   copy.addEventListener('click', () => {
     if (validCreator()) void transfer(restorePrompt.hidden ?
-      'イラスト用プロンプトをコピーしました。画像ができたら同じチャットで「記事にする」と送れます。' :
+      'イラスト用プロンプトをコピーしました。３枚完成後に確認が出なければ「記事にする」と同じチャットに送ってください。' :
       '表示中のプロンプトをコピーしました。同じChatGPTチャットで使ってください。');
   });
   function open(spot) {

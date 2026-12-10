@@ -19,7 +19,6 @@ export function makeSpotPrompt({ label, scene, href, id, referenceMode, referenc
     start,
   ];
   return `【#無名Sプロンプト｜${label}】
-${articleConfirmationInstructions}
 ${opener.join('\n')}
 ${checkArtwork}
 

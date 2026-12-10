@@ -1,0 +1,1 @@
+'use strict';const $=id=>document.getElementById(id);$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(PROMPT);$('status').textContent='コピーしました。ChatGPTへ貼り付けてください。'}catch{$('manual').value=PROMPT;$('dialog').showModal();$('manual').select()}};$('close').onclick=()=>$('dialog').close();

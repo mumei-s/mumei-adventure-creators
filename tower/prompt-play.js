@@ -251,7 +251,7 @@ ${cardPasteInstructions()}
       mode==='spot' ? spotSubjectInstructions(reference,item) : characterReferenceInstructions(reference) + '\n' + characterArtInstructions,
     settingInstructions(backgroundUrl), checkArtwork,
     'この１枚で完了。完成済みの他の画像を再生成しないでください。',
-    mode === 'spot' && articleConfirmationInstructions + '\n' + articleVoiceInstructions(id),
+    mode === 'spot' && 'この画像が同じチャットで制作中の３枚セットの最後の不足分である場合だけ、本文２枚と専用サムネイルの表示を確認し、まだ尋ねていなければ「記事をつくりますか？」と一度だけ聞いてください。単体制作や不足が残る場合は質問しません。' + '\n' + articleVoiceInstructions(id),
   ].filter(Boolean).join('\n');
 }
 

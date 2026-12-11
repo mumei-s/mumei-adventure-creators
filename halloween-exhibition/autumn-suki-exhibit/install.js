@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const isDemo=new URLSearchParams(location.search).get('demo')==='1';
-const manifest=document.getElementById('siteManifest');if(manifest&&isDemo)manifest.href='./manifest-demo.webmanifest?v=48';
+const manifest=document.getElementById('siteManifest');if(manifest&&isDemo)manifest.href='./manifest-demo.webmanifest?v=49';
 const ua=navigator.userAgent||'',android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),edge=/EdgA|EdgiOS|Edg\//i.test(ua);
 let pending=window.wakamakoInstallEvent||null;
 const button=document.getElementById('installHome'),dialog=document.getElementById('installGuide'),message=document.getElementById('installGuideText'),guideTitle=document.getElementById('installTitle'),retry=document.getElementById('installGuideRetry'),guideShare=document.getElementById('installGuideShare'),chrome=document.getElementById('installGuideChrome');
@@ -25,8 +25,8 @@ chrome.onclick=()=>{const u=new URL(location.href);const intent='intent://'+u.ho
 label();
 const preview=document.getElementById('sharePreview'), title=document.getElementById('sharePreviewTitle'), shareUrlText=document.getElementById('sharePreviewUrl'), shareStatus=document.getElementById('sharePreviewStatus');
 let selectedShare=null;
-function shareLink(maker=false){const u=new URL('https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/autumn-suki-exhibit/');if(isDemo)u.searchParams.set('demo','1');u.searchParams.set('v','48');if(maker)u.hash='maker';return u.href}
-function dataFor(maker=false){return {title:maker?'黄金世代・参戦プロンプトメーカー':'わかまこ企画HP｜黄金世代',url:shareLink(maker)}}
+function shareLink(maker=false){const u=new URL('https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/autumn-suki-exhibit/');if(isDemo)u.searchParams.set('demo','1');u.searchParams.set('v','49');if(maker)u.hash='maker';return u.href}
+function dataFor(maker=false){return {title:maker?'黄金世代・参戦プロンプトメーカー':'わかまこ企画HP｜黄金世代（仮）',url:shareLink(maker)}}
 function openShare(maker=false){selectedShare=dataFor(maker);title.textContent=selectedShare.title;shareUrlText.textContent=selectedShare.url;document.getElementById('sharePreviewMode').textContent=isDemo?'見本ページ':'本番ページ';shareStatus.textContent='';document.getElementById('shareNative').hidden=typeof navigator.share!=='function';if(!preview.open)preview.showModal()}
 async function copyLink(data){try{await navigator.clipboard.writeText(data.url);shareStatus.textContent='URLをコピーしました。'}catch{const d=document.getElementById('copyDialog'),field=document.getElementById('copyText');if(preview.open)preview.close();if(dialog.open)dialog.close();field.value=data.url;if(!d.open)d.showModal();field.select()}}
 async function nativeShare(data){if(typeof navigator.share==='function'){try{await navigator.share(data);return}catch(e){if(e?.name==='AbortError')return}}if(!preview.open)openShare(false);await copyLink(data)}

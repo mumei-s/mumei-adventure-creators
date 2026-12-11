@@ -1,7 +1,7 @@
 if(new URLSearchParams(location.search).get('demo')==='1')(()=>{
 'use strict';
 const clone=x=>JSON.parse(JSON.stringify(x));
-let demoSettings={title:$('brand').textContent,headline:$('headline').textContent,description:$('description').textContent,requirements:'同期・先輩サポーターの参加を歓迎します。',official_name:'',announcement:'',theme:'purple',section_order:'maker,join,directory',host_link:$('hostLink').href,hero_url:'',join_url:'',maker_url:'',mako_embed_url:'https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/autumn-suki-exhibit/news/',magazine_embed_url:'https://mumei-s.github.io/mumei-adventure-creators/halloween/project-directory.html#pp-operated-magazines',site_options:clone(siteDefaults)};
+let demoSettings={title:$('brand').textContent,headline:$('headline').textContent,description:$('description').textContent,requirements:'同期・先輩・サポーターの参加を歓迎します。',official_name:'',announcement:'',theme:'purple',section_order:'maker,join,directory',host_link:$('hostLink').href,hero_url:'',join_url:'',maker_url:'',mako_embed_url:'https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/autumn-suki-exhibit/news/',magazine_embed_url:'https://mumei-s.github.io/mumei-adventure-creators/halloween/project-directory.html#pp-operated-magazines',site_options:clone(siteDefaults)};
 let demoRows=[],demoAdmins=[{note_id:'ss_yr',role:'owner'},{note_id:'demo_organizer_1',role:'organizer'},{note_id:'demo_organizer_2',role:'organizer'}];
 const makeMember=(id,name,approved,role)=>({note_id:id,display_name:name,approved,participation_role:role,generation_name:'',article_1:null,article_2:null,created_at:'2026-12-11T00:00:00Z'});
 demoRows=[{...makeMember('ss_yr','無名S note',true,'support'),article_1:'https://note.com/ss_yr/n/n60c07768f8e0'}];

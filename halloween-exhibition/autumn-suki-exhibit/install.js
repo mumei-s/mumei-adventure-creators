@@ -17,7 +17,7 @@ dialog.showModal()}
 button.addEventListener('click',async()=>{if(installed()||!pending){guide();return}const event=pending;pending=null;try{await event.prompt();await event.userChoice}catch{guide()}});
 const preview=document.getElementById('sharePreview'), title=document.getElementById('sharePreviewTitle'), shareUrlText=document.getElementById('sharePreviewUrl'), shareStatus=document.getElementById('sharePreviewStatus');
 let selectedShare=null;
-function shareLink(maker=false){const u=new URL('https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/autumn-suki-exhibit/');if(isDemo)u.searchParams.set('demo','1');u.searchParams.set('v','42');if(maker)u.hash='maker';return u.href}
+function shareLink(maker=false){const u=new URL('https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/autumn-suki-exhibit/');if(isDemo)u.searchParams.set('demo','1');u.searchParams.set('v','43');if(maker)u.hash='maker';return u.href}
 function dataFor(maker=false){return {title:maker?'黄金世代・参戦プロンプトメーカー':'わかまこ企画HP',url:shareLink(maker)}}
 function openShare(maker=false){selectedShare=dataFor(maker);title.textContent=selectedShare.title;shareUrlText.textContent=selectedShare.url;document.getElementById('sharePreviewMode').textContent=isDemo?'見本ページ':'本番ページ';shareStatus.textContent='';document.getElementById('shareNative').hidden=typeof navigator.share!=='function';if(!preview.open)preview.showModal()}
 async function copyLink(data){try{await navigator.clipboard.writeText(data.url);shareStatus.textContent='URLをコピーしました。'}catch{const d=document.getElementById('copyDialog'),field=document.getElementById('copyText');if(preview.open)preview.close();if(dialog.open)dialog.close();field.value=data.url;if(!d.open)d.showModal();field.select()}}

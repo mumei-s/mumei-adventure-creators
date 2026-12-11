@@ -2,7 +2,7 @@
 function makerShareUrl(href){
  const base='https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/autumn-suki-exhibit/';
  const query=String(href).split('#')[0].split('?')[1]||'';
- return base+(query.split('&').includes('demo=1')?'?demo=1&v=46':'?v=46')+'#maker';
+ return base+(query.split('&').includes('demo=1')?'?demo=1&v=47':'?v=47')+'#maker';
 }
 function mountMakerShare(button,status,copyFn){
  if(!button||!status)return;

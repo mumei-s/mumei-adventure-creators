@@ -5,6 +5,8 @@ import {fileURLToPath} from 'node:url';
 // Publish a copy, never remove or rewrite sources or browser/user data.
 export const publicRoots = new Set(['halloween', 'halloween-exhibition', 'preview-v2', 'preview-v3', 'atelier-rebuild-20261017', 'tower', 'golden2026']);
 export function exclusionReason(relative) {
+  // Wakamako is archived: keep source and database, omit both current and legacy public paths.
+  if (/^(?:halloween-exhibition\/autumn-suki-exhibit|golden2026)(?:\/|$)/.test(relative)) return 'Wakamako archived by owner';
   const parts = relative.split('/');
   if (parts.some(part => part.startsWith('.') && part !== '.well-known' && part !== '.nojekyll')) return 'private or tool metadata';
   if (parts.some(part => ['node_modules', 'tests', 'scripts', 'supabase'].includes(part))) return 'build/test/server-only files';

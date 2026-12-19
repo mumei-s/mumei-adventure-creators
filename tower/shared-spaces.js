@@ -553,12 +553,18 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       registration.focus({preventScroll:true});registration.scrollIntoView({block:'center'});
     }
     if(facilitySpaces.includes(id)){
-      let pending=false;
+      let pending=false,scheduled=0,lastStarted=-Infinity;
+      const waitMs=20000,signal=controller.signal;
+      const active=()=>dialog.open&&!document.hidden&&!document.prerendering&&!signal.aborted&&session===view;
+      const cancelScheduled=()=>{if(scheduled){clearTimeout(scheduled);scheduled=0;}};
       view.syncFacilities=()=>{
-        if(!dialog.open||document.hidden||pending||session!==view)return;
-        pending=true;view.updates.clear();
+        cancelScheduled();
+        if(!active()||pending)return;
+        const remaining=waitMs-(performance.now()-lastStarted);
+        if(remaining>0){scheduled=setTimeout(view.syncFacilities,remaining);return;}
+        pending=true;lastStarted=performance.now();view.updates.clear();
         return loadFacilities().then(data=>{
-        if(view!==session)return;
+        if(view!==session||signal.aborted)return;
         if(!Array.isArray(data.residents))throw new Error('invalid_facilities');
         const merged=new Map(data.residents.map(person=>[person.id,person]));
         for(const local of facilities){
@@ -568,13 +574,15 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         for(const local of view.updates.values())merged.set(local.id,local);
         facilities=[...merged.values()];
         view.facilityStatus='ready';view.refresh?.();
-      }).catch(()=>{if(view===session){view.facilityStatus='error';view.refresh?.();announce('駐車区画・技術部の情報を取得できませんでした。しばらくすると自動で再試行します。');}}).finally(()=>{pending=false;});
+      }).catch(()=>{if(view===session&&!signal.aborted){view.facilityStatus='error';view.refresh?.();announce('駐車区画・技術部の情報を取得できませんでした。しばらくすると自動で再試行します。');}}).finally(()=>{
+        pending=false;
+        if(active())scheduled=setTimeout(view.syncFacilities,Math.max(0,waitMs-(performance.now()-lastStarted)));
+      });
       };
+      document.addEventListener('visibilitychange',view.syncFacilities,{signal});
+      window.addEventListener('focus',view.syncFacilities,{signal});
+      signal.addEventListener('abort',cancelScheduled,{once:true});
       void view.syncFacilities();
-      const timer=setInterval(view.syncFacilities,20000);
-      document.addEventListener('visibilitychange',view.syncFacilities,{signal:controller.signal});
-      window.addEventListener('focus',view.syncFacilities,{signal:controller.signal});
-      controller.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
     }
     const create=action('ここでイラスト・note記事をつくる',()=>{
       const actor=getActor();

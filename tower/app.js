@@ -1819,7 +1819,6 @@ function refreshPublicDirectory(){
 }
 window.addEventListener('focus',refreshPublicDirectory);
 document.addEventListener('visibilitychange',refreshPublicDirectory);
-window.setInterval(refreshPublicDirectory,20000);
 if (typeof IntersectionObserver === 'function') {
   const motion = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {

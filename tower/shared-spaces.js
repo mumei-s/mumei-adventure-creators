@@ -6,6 +6,7 @@ import { facilityFloors, facilityActorHeight } from './facility-floors.js?v=2026
 import { visitor, residentTraveler, hasRoomKey, readWalkDraft, avatarImageUrl } from './avatar-travel.js?v=20261119-scene';
 import { autoResidentWalker } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261119-scene';
 
+import { bindLamp, paintDirectory, rotatingGuests } from './lightworks.js?v=20261224-lights';
 import { vehicleStudio } from './vehicle-studio.js?v=20261119-scene';
 
 export const sharedSpaces = {
@@ -102,7 +103,8 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       stage.querySelectorAll('.lounge-guest').forEach(guest=>guest.remove());
       links.replaceChildren();
       const floor=facilityFloors[stage.dataset.space];
-      const rooms=(catalog?.rooms??[]).filter(room=>(room.avatarVersion||room.photo)&&room.id!==playerId).slice(0,floor.guests.length);
+      const pool=(catalog?.rooms??[]).filter(room=>(room.avatarVersion||room.photo)&&room.id!==playerId);
+      const rooms=rotatingGuests(pool,stage.dataset.space).slice(0,floor.guests.length);
       if(rooms.length)links.append(make('p','muted','ここで出会える住人　·　人物か名前を選ぶと部屋へ移動します。'));
       rooms.forEach((room,index)=>{
         const visit=()=>{hideSpace();visitRoom(room.id);};
@@ -561,6 +563,8 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       stage.closest('.shared-viewport').append(entry);
       details.prepend(make('p','','「ここから入居する」でアバターと部屋を作れます。２枚ができたら空室を選び、本人確認に進みます。'));
     }
+    bindLamp({stage,controls,details,id,signal:controller.signal,getCatalog,player:getActor,spaces:sharedSpaces,
+      visit:roomId=>{hideSpace();visitRoom(roomId);},next:destination=>open(destination)});
     if(id==='lobby'||id==='sky')view.refresh=guests(stage);
     if(id==='concierge'){cameras(stage);view.refresh=rolePanel(stage,'manager');}
     if(['parking','parkingTower','bicycle','motorcycle'].includes(id))view.refresh=parking(stage,id);
@@ -718,6 +722,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     shortcuts.append(card);
     showPhotograph?.observe(card);
   }
+  paintDirectory();
   function refreshNav(){
     for(const item of nav.children){
       const id=item.dataset.destination;

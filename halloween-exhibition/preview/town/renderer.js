@@ -1,3 +1,4 @@
+import {garlands,bunting,pumpkin} from './fair-art.js';
 import {battleCinematicCue,drawBattleCinematicBackground,drawBattleCinematicForeground,drawBattleArenaArtwork} from '../maze/battle-cinematic-2d.js?v=20261030-sprite1';
 import {creatorRoomCameraScale,creatorRoomCameraFollow} from './creator-interior-view.js?v=20261019-rooms1';
 import {isInPalaceForecourt} from './palace-forecourt.js?v=20261019-journey1';
@@ -192,6 +193,10 @@ export function createTownRenderer({makeCanvas=defaultCanvas,art={images:{},vers
   }
   function scenery(map){
     const objects=[];
+    for(const [x,z] of garlands[map.id]||[]){
+      objects.push({kind:'bunting',x:x*TILE,y:z*TILE,depth:z*TILE});
+      for(const side of [-1,1])objects.push({kind:'festive-post',x:(x+side*4)*TILE,y:z*TILE,depth:z*TILE});
+    }
     for(const b of map.buildings||[]){
       objects.push({kind:'building',x:(b.x+b.w/2)*TILE,y:(b.z+b.h)*TILE,depth:(b.z+b.h)*TILE,data:b});
       if(b.kind!=='castle')for(const side of[.08,.91])objects.push({kind:'flowerbed',x:(b.x+b.w*side)*TILE,y:(b.z+b.h-.04)*TILE,depth:(b.z+b.h)*TILE+1,data:{size:Math.min(64,b.w*12)}});
@@ -235,6 +240,16 @@ export function createTownRenderer({makeCanvas=defaultCanvas,art={images:{},vers
   }
   function drawObject(c,o,player,time,motion,state){
     const{x,y}=o;
+    if(o.kind==='bunting'){
+      const fade=player.y<y&&y-player.y<360&&Math.abs(player.x-x)<4.3*TILE;
+      bunting(c,x,y,TILE,motion?time:0,fade?.38:1);return;
+    }
+    if(o.kind==='festive-post'){
+      line(c,x,y,x,y-270,'#331d2b',9);line(c,x-2,y,x-2,y-267,'#926338',2);
+      lamp(c,x,y-172,true,motion?time:0);
+      pumpkin(c,x,y-25,2);pumpkin(c,x+19,y-13,1.18);
+      return;
+    }
     if(o.kind==='building'){
       const b=o.data,kind=buildingArtKind(b),sp=prop(kind),height=sp?b.w*TILE*.96*sp.contentHeight/sp.contentWidth:b.w*TILE*.75;
       // Tall foreground architecture fades only when it actually covers the player.
@@ -311,7 +326,7 @@ export function createTownRenderer({makeCanvas=defaultCanvas,art={images:{},vers
     for(const actor of creatorActors)if(actor.sprite)objects.push({kind:'creator',x:actor.x*TILE,y:actor.z*TILE,depth:actor.z*TILE,actor});
     objects.push({kind:'hero',x:player.x,y:player.y,depth:player.y});objects.sort((a,b)=>a.depth-b.depth||a.x-b.x);
     for(const o of objects){
-      const radius=o.kind==='building'?Math.max(o.data.w*TILE,o.data.h*TILE):200;
+      const radius=o.kind==='building'?Math.max(o.data.w*TILE,o.data.h*TILE):['bunting','festive-post'].includes(o.kind)?400:200;
       if(o.x+radius<bounds.left*TILE||o.x-radius>(bounds.right+1)*TILE||o.y+radius<bounds.top*TILE||o.y-radius>(bounds.bottom+1)*TILE)continue;
       c.save();c.translate(o.x,o.y);c.scale(1,1/TOWN_DEPTH_SCALE);c.translate(-o.x,-o.y);
       if(o.kind==='hero'){

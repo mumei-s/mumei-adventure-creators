@@ -1,3 +1,4 @@
+import {garlands,bunting,pumpkin} from './fair-art.js';
 import {createLanternSky} from './lantern-sky.js';
 import {townEyeLevel,townFacingYaw,TOWN_EYE_HEIGHT,TOWN_EYE_FOV} from './eye-camera.js';
 import {renderPixelRatio} from '../render-quality.js?v=20261030-quality1';
@@ -221,31 +222,31 @@ export function createTownSceneGeometry(map=getTownMap(),{materials=null,resourc
       gate.add(new THREE.Mesh(glass,shimmer));
       root.add(gate);
     }
-    // Suspended bunting over the promenades shares one batch per material.
-    if(map.id==='lantern-town'){
-      const pennant=new THREE.ConeGeometry(.17,.45,4,1,false,Math.PI/4);
-      pennant.rotateZ(Math.PI);resources.add(pennant);
-      // A shorter third string frames the way back to the ordinary district.
-      const rows=[[32,15,4.85],[32,21,4.85],[24.5,37,1.8]];
-      for(const [middle,z,half] of rows){
+    // One shared cutout and one set of posts per district. A row of
+    // individually modelled ornaments would cost thousands of triangles.
+    if(garlands[map.id]&&makeCanvas){
+      const art=makeCanvas(1280,640),c=art.getContext('2d');
+      if(c?.ellipse&&c.quadraticCurveTo&&c.createRadialGradient){
+        c.translate(640,640);c.scale(2,2);
+        bunting(c,0,0,64,0,1);
         for(const side of [-1,1]){
-          const x=middle+side*half;
-          b.round(x,1.95,z,.064,3.9,materials.wood);
-          b.round(x,.19,z,.16,.38,materials.stone);
-          b.round(x,3.75,z,.14,.24,materials.gold);
-          b.ball(x,4,z,.14,.17,.14,materials.glass);
+          pumpkin(c,side*222,-28,2.3);
+          pumpkin(c,side*280,-16,1.35);
         }
-        const count=Math.floor(half/.25);
-        for(let i=-count;i<=count;i++){
-          const x=middle+i*.25,y=3.15+.62*(i/count)**2;
-          b.box(x,y,z,.26,.052,.042,materials.gold);
-          if(i%2)continue;
-          if(i%4)b.instance(pennant,[materials.roofWarm,materials.roofTeal,materials.bookGold][Math.abs(i/2)%3],x,y-.24,z,1,1,.3);
-          else{
-            b.round(x,y-.14,z,.015,.24,materials.gold);
-            b.ball(x,y-.28,z,.095,.135,.095,materials.glass);
-            b.round(x,y-.42,z,.056,.055,materials.gold);
+        const texture=new THREE.CanvasTexture(art);
+        texture.colorSpace=THREE.SRGBColorSpace;
+        const cutout=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,alphaTest:.46});
+        const plane=new THREE.PlaneGeometry(10,5);
+        resources.add(texture);resources.add(cutout);resources.add(plane);
+        const rows=map.id==='creator-quarter'?garlands[map.id].map(([x,z])=>[x,z,4]):[[32,15,4.85],[32,21,4.85],[24.5,37,1.8]];
+        for(const [middle,z,half] of rows){
+          for(const side of [-1,1]){
+            const x=middle+side*half;
+            b.round(x,2.11,z,.064,4.22,materials.wood);
+            b.round(x,.22,z,.16,.44,materials.gold);
+            b.round(x,4.11,z,.12,.21,materials.gold);
           }
+          b.instance(plane,cutout,middle,2.5,z,half/4,1,1);
         }
       }
     }

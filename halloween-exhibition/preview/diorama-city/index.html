@@ -12,19 +12,20 @@
   <meta property="og:description" content="自分のキャラクターで街を歩き、２枚のイラストとnote記事をつくる。">
   <meta property="og:image" content="https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/preview/diorama-city/assets/district.webp">
   <meta name="note:card" content="summary_large_image">
-  <link rel="modulepreload" href="./paths.js?v=20261119-scene">
+  <link rel="modulepreload" href="./paths.js?v=flowers1">
   <link rel="modulepreload" href="./venues.js?v=20261118-city2">
   <link rel="modulepreload" href="../../../tower/facility-floors.js?v=20261118-city2">
-  <script type="module" async src="./scene-entry.js?v=20261119-scene"></script>
+  <script type="module" async src="./scene-entry.js?v=flowers1"></script>
   <link rel="stylesheet" href="../../../tower/resident-talk.css?v=community1">
   <link rel="stylesheet" href="./district.css?v=20261223-water3">
   <link rel="stylesheet" href="./walk-pad.css?v=2">
+  <link rel="stylesheet" href="./walking.css?v=flowers1">
   <link rel="stylesheet" href="../../../tower/quality-assist.css?v=202611181820">
   <link rel="stylesheet" href="../../../tower/game-shell.css?v=20261223-night">
-  <script src="../../../journey.js?v=20261223-3"></script>
-  <script type="module" src="./district.js?v=20261223-night"></script>
+  <script src="../../../journey.js?v=20261224-1"></script>
+  <script type="module" src="./district.js?v=flowers1"></script>
   <script type="module" src="../../../tower/visit-counter.js?v=20261119-community1"></script>
-<script src="../../../journey/nav.js?v=1"></script><link rel="apple-touch-icon" href="../../../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
+<script src="../../../journey/nav.js?v=2"></script><link rel="apple-touch-icon" href="../../../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body>
 <main id="district" tabindex="-1">
   <header class="bar">
@@ -36,7 +37,9 @@
       <button type="button" data-game-settings aria-label="メニュー・設定">設定</button>
     </div>
   </header>
-  <section id="city-view" class="city-view" tabindex="0" aria-label="街区。方向パッド、矢印キー、または道を選んで移動します。">
+  <section id="city-view" class="city-view" tabindex="0" aria-label="街区。タップで道を選びます。画面のドラッグ、方向パッド、矢印キーでも歩けます。">
+    <div id="overview-title" aria-hidden="true" hidden></div>
+    <div id="overview-key" aria-hidden="true" hidden>◇ 現在地　 <span>·····</span> 歩ける道<span id="overview-flower">　✿ 今日の花</span></div>
     <div id="city-world" class="city-world">
       <div id="district-scene" class="district-scene">
         <img id="city-plate" class="city-plate" alt="中央にガラスとブロンズのマンション、左に高架駅、右に水辺がある近未来街区のジオラマ" width="1536" height="1024" fetchpriority="high" draggable="false">
@@ -72,6 +75,8 @@
       <button type="button" id="pump-swing">もうひとこぎ</button>
       <button type="button" id="end-motion">遊具から降りる</button>
     </div>
+    <span id="outside-path" aria-hidden="true" hidden>×</span>
+    <button type="button" id="flower-open" aria-haspopup="dialog" hidden><i aria-hidden="true">✿</i> <span>花束 0/3</span></button>
     <button type="button" id="stars-open" aria-haspopup="dialog">✦ 水辺の星図 <span>0/5</span></button>
     <details id="destination-menu" class="destination-menu">
       <summary>行き先</summary>
@@ -91,7 +96,8 @@
     <nav id="quick-stops" aria-label="タップして歩く"></nav>
     <div id="pad-dock"></div>
     <div class="control-info">
-      <p id="place-name">結界広場</p>
+      <p id="place-name">ハロウィンの門</p>
+      <progress id="walk-meter" max="100" value="0" aria-label="目的地までの進み具合" hidden></progress>
       <p id="place-note" role="status">道をタップすると歩いて向かいます。</p>
       <div class="spot-actions">
         <button type="button" id="visit" class="visit" disabled>近くを調べる</button>

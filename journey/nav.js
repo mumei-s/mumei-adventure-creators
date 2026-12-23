@@ -62,6 +62,7 @@
       sessionStorage.removeItem('atelier-return-home');
       if(Date.now()-time<30000) {
         if(location.hash)history.replaceState(null,'',home.href);
+        window.dispatchEvent(new Event('atelier:closeGate'));
         for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
         requestAnimationFrame(()=>scrollTo({top:0,behavior:'instant'}));
       }

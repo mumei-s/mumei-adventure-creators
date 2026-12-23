@@ -1,18 +1,20 @@
-import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=water3';
+import { bindStreetTouch } from './walk-touch.js';
+import { flowerWalk } from './flower-walk.js';
+import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=flowers1';
 import { decodeArtwork } from '../../../tower/public-directory.js?v=20261119-review';
-import {streetResidents} from './residents.js?v=20261119-scene';
-import { areaFor, firstScene, sceneArt } from './scene-entry.js?v=20261119-scene';
+import {streetResidents} from './residents.js?v=flowers1';
+import { areaFor, firstScene, sceneArt } from './scene-entry.js?v=flowers1';
 import { canWalkFloorSegment, facilityRoute } from '../../../tower/facility-floors.js?v=20261118-city2';
 import { makeWalkPad, bindWalking } from './walk-controls.js?v=202611181820';
 import { avatarSnapshot, hostWalker, autoResidentWalker } from './host-avatar.js?v=20261119-scene';
 import { applyDistrictLight } from './scene-time.js?v=1';
-import { distance, streetAreas, walkable, walkingRoute } from './paths.js?v=20261119-scene';
+import { distance, streetAreas, walkable, walkingRoute, canWalk, snapGround, steer } from './paths.js?v=flowers1';
 import { districtTraffic } from './traffic.js?v=202611181820';
-import { cafeStory, venues, venueSpawn, venueFloor } from './venues.js?v=20261118-city2';
+import { cafeStory, venues, venueSpawn, venueFloor, venueWalkable } from './venues.js?v=20261118-city2';
 import { vehicleStudio } from '../../../tower/vehicle-studio.js?v=20261119-scene';
 import { bindActivities, createCityVisit, playgroundPose } from './district-activities.js?v=20261223-water3';
 import { bindSpotIllustration } from './spot-illustration.js?v=20261204-article-confirm';
-import { districtCamera, exteriorHeight } from './camera.js?v=20261118';
+import { districtCamera, exteriorHeight } from './camera.js?v=flowers1';
 import { TOWER_API, OWNER_STORAGE, readWalkDraft, draftTraveler, visitor, residentTraveler, hasRoomKey, createPlayerSession } from '../../../tower/avatar-travel.js?v=20261223-journey';
 import { initGameShell } from '../../../tower/game-shell.js?v=20261223-night';
 
@@ -108,7 +110,7 @@ const showSpotPrompt=bindSpotIllustration(spotDialog);
 const blocked=()=>transition || scenePending ||
   (Boolean(root.dataset.walkerState)&&root.dataset.walkerState!=='ready') ||
   Boolean(motion) || Boolean(document.querySelector('dialog[open]'));
-document.addEventListener('atelier:menu-open',()=>{vector=null;route=[];});
+document.addEventListener('atelier:menu-open',()=>stopWalking());
 
 function warmDestination(place) {
   if(!place || navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || ''))return;
@@ -162,6 +164,7 @@ el('retry-scene').addEventListener('click',()=>{
 function showStreet() {
   if(!el('shopfront-art').hasAttribute('src'))el('shopfront-art').src='./assets/shopfronts.webp';
   streetPeople.scene(area,false);
+  flowers.scene(areaId,area,false);
   void loadBackdrop('city-plate',area.image,area.alt || defaultStreetAlt);
   if(areaId==='tower'){
     for(const image of world.querySelectorAll('.city-cast img[data-src]')){
@@ -245,7 +248,7 @@ el('retry-walker').addEventListener('click',()=>void chooseWalker().catch(failed
 el('pad-dock').append(pad);
 const quick=el('quick-stops');
 function quickStops(){
-  const targets=venue ? directions : directions.filter(([,p])=>p.venue||p.image);
+  const targets=directions;
   quick.replaceChildren();
   const intro=document.createElement('strong');intro.textContent='歩いて行く';
   quick.append(intro);
@@ -259,16 +262,21 @@ function quickStops(){
   for(const [id,p] of targets){
     const button=document.createElement('button');
     button.type='button';
-    button.textContent=p.label.replace('中央大通り・乗り物のショップ','中央大通り');
+    button.textContent=id==='tower'?'マンション':p.label.replace('中央大通り・乗り物のショップ','中央大通り');
     button.dataset.stop=id;
     button.addEventListener('click',()=>{
       destinations.open=false;
-      if(id===nearby){openPlace();return;}
+      if(id===nearby&&!route.length){openPlace();return;}
       warmDestination(p);goTo(p.point);
     });
     quick.append(button);
   }
 }
+const mapLabels={
+  tower:'マンション',shops:'お店',gate:'ハロウィン',park:'公園',waterfront:'デッキ',
+  canalGate:'運河へ',marketGate:'高架の先',stationGate:'高架へ',bridgeGate:'橋へ',
+  canopy:'市場',avenue:'お店',market:'コンビニ',manor:'屋敷',waterside:'水辺',fair:'遊園地',southCourt:'回遊広場',
+};
 function renderLocations() {
   lastLabelFrame='';
   directions=Object.entries(venue?.spots ?? places);
@@ -279,10 +287,13 @@ function renderLocations() {
     pin.className='location';
     pin.dataset.location=id;
     pin.textContent=place.label;
+    pin.setAttribute('aria-label',place.label);
+    if(!venue)pin.dataset.short=mapLabels[id]||place.label;
+    const leader=document.createElement('i');leader.className='map-leader';pin.append(leader);
     pin.style.left=place.sign[0]+'px';
     pin.style.top=place.sign[1]+'px';
     pin.addEventListener('click',()=>{
-      if (nearby===id) openPlace();
+      if (nearby===id&&!route.length) openPlace();
       else {warmDestination(place);goTo(place.point);}
     });
     pin.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')warmDestination(place);},{once:true});
@@ -323,20 +334,54 @@ function placeSigns(width,height) {
   const frame=[width,height,x|0,y|0,scale,position[0]|0,position[1]|0,nearby].join(':');
   if(lastLabelFrame===frame)return;
   lastLabelFrame=frame;
-  const foot=position[1]*scale+y;
+  const header=el('overview-title');
+  header.hidden=!overview||y<131;
+  el('overview-key').hidden=!overview||y<101;
+  if(!header.hidden)header.textContent=venue?.title||area.title;
+  const foot=position[1]*scale+y,playerX=position[0]*scale+x;
   const head=foot-actorHeight(position[1])*scale;
-  // Keep the nameplates inside the camera, away from the player's face.
-  const sizes=Array.from(controls.children,pin=>[pin.offsetWidth,pin.offsetHeight]);
-  for(const [index,pin] of Array.from(controls.children).entries()){
+  const occupied=[[playerX-21,head-17,playerX+21,foot+9]];
+  // Don't cover a shop door or a collectible. The map and street share the
+  // same hit targets, independently of the scene's scale.
+  if(!venue){
+    const [sx,sy]=areaId==='canal'?[640,306]:[655,288];
+    occupied.push([x+scale*(sx-95),y+scale*(sy-15),x+scale*(sx+95),y+scale*(sy+15)]);
+    for(const item of world.querySelectorAll('.wildflower:not([hidden])')){
+      const fx=x+parseFloat(item.style.left)*scale,fy=y+parseFloat(item.style.top)*scale;
+      occupied.push([fx-15,fy-24,fx+15,fy+14]);
+    }
+  }
+  const pins=Array.from(controls.children);
+  const sizes=pins.map(pin=>[pin.offsetWidth,pin.offsetHeight]);
+  for(const [index,pin] of pins.entries()){
     const [w,h]=sizes[index],{sign}=directions[index][1];
     const cx=x+sign[0]*scale,cy=y+sign[1]*scale;
-    const onScreen=cx>=0&&cx<=width&&cy>=h&&cy<=height;
-    pin.style.visibility=onScreen?'':'hidden';
-    if(!onScreen)continue;
-    const left=Math.min(width-w/2-5,Math.max(w/2+5,cx));
-    const top=Math.abs(left-position[0]*scale-x)<w/2+22&&cy>head-6&&cy-h<foot?
-      Math.max(h+5,head-6):cy;
-    pin.style.transform='translate(-50%,-100%) translate('+Math.round(left-cx)+'px,'+Math.round(top-cy)+'px)';
+    let visible=false;
+    if(cx>=0&&cx<=width&&cy>=0&&cy<=height){
+      const middle=Math.min(width-w/2-5,Math.max(w/2+5,cx));
+      const top=Math.min(height-h-56,Math.max(height<250?6:56,cy-h));
+      // Closest unoccupied label slot first. Farther destinations are always
+      // available from 行き先, even on the smallest landscape displays.
+      const rows=overview?[0,-1,1,-2,2,-3,3]:[0,-1,1];
+      for(const row of rows){
+        const left=middle-w/2,t=top+row*(h+4);
+        if(t<5||t+h>height-55)continue;
+        if(t<54&&(left<182||left+w>width-94))continue;
+        if(occupied.some(([a,b,c,d])=>left<c+2&&left+w>a-2&&t<d+2&&t+h>b-2))continue;
+        occupied.push([left,t,left+w,t+h]);
+        pin.style.transform='translate(-50%,-100%) translate('+Math.round(middle-cx)+'px,'+Math.round(t+h-cy)+'px)';
+        const leader=pin.lastElementChild;
+        const drop=cy-(t+h);
+        leader.hidden=!overview||Math.abs(drop)<h*.9;
+        if(!leader.hidden){
+          leader.style.height=(drop>0?drop:Math.max(0,-drop-h))+'px';
+          leader.style.top=drop>0?'100%':'auto';
+          leader.style.bottom=drop>0?'auto':'100%';
+        }
+        visible=true;break;
+      }
+    }
+    pin.style.visibility=visible?'':'hidden';
   }
 }
 function centerCamera(elapsed=1) {
@@ -373,13 +418,12 @@ function updateLocation() {
     return gap<best.distance ? {id,distance:gap} : best;
   },{id:'',distance:Infinity});
   nearby=closest.distance<=(venue ? 55 : 46) ? closest.id : '';
-  if (nearby===priorTarget) return;
+  if (nearby===priorTarget||route.length) return;
   priorTarget=nearby;
   const place=(venue?.spots ?? places)[nearby];
   el('place-name').textContent=place?.label ?? venue?.title ?? area.title;
-  spotStatus.textContent=nearby==='gate' ? '下の行き先を選ぶと、光の道が現れます。' :
-    nearby==='tower' ? '見学室とフロア案内はマンションの中にあります。' :
-    venue?.note ?? '行き先を選ぶと光の道を歩きます。';
+  spotStatus.textContent=nearby==='tower' ? '見学室とフロア案内はマンションの中にあります。' :
+    venue?.note ?? '道をタップで自動歩行。画面をなぞると自由に歩けます。';
   visit.textContent=place?.action ?? '星図から選ぶ';
   updateVisit();
   spotButton.hidden=!(place || venue);
@@ -404,24 +448,111 @@ function paint(dx=0,dy=0,moving=false) {
   drawWalker(position,dx,dy,moving);
   updateLocation();
 }
-function goTo(point) {
-  if (blocked()) return;
-  const next=venue ? facilityRoute(venueFloor(venue),position,point) : walkingRoute(position,point,area);
-  if (!next.length) return;
-  vector=null;
-  route=next;
-  run();
+function clearStep(start,end){
+  return venue?canWalkFloorSegment(venueFloor(venue),start,end):canWalk(start,end,area);
+}
+function steerTo(start,direction,step) {
+  return steer(start,direction,step,area,venue?.floorPolygon,clearStep);
+}
+let routeName='',total=0,sticking=1;
+function leftToWalk() {
+  return route.reduce((sum,point,i)=>sum+distance(point,i?route[i-1]:position),0);
+}
+function reportWalk(){
+  if(!route.length){
+    if(!view.dataset.target)return;
+    delete view.dataset.target;delete root.dataset.marching;
+    el('walk-meter').hidden=true;
+    spotButton.disabled=Boolean(motion);
+    priorTarget=null;updateLocation();
+    for(const item of [...controls.children,...quick.children])item.classList.remove('bound');
+    return;
+  }
+  const meter=el('walk-meter');
+  const fraction=Math.min(100,Math.floor(100*(1-leftToWalk()/total)));
+  if(meter.value!==fraction)meter.value=fraction;
+  if(el('place-name').textContent!==routeName)el('place-name').textContent=routeName;
+  const label='光の道を自動で移動中。パッドで自由に歩けます。';
+  if(spotStatus.textContent!==label)spotStatus.textContent=label;
+  if(visit.textContent!=='立ち止まる')visit.textContent='立ち止まる';
+  spotButton.disabled=true;visit.disabled=false;
+}
+function stopWalking(){
+  steering.reset();movement.reset();
+  route=[];vector=null;
+  reportWalk();
+}
+function goTo(point,title) {
+  if(blocked())return;
+  const next=venue?facilityRoute(venueFloor(venue),position,point):walkingRoute(position,point,area);
+  if(!next.length)return;
+  stopWalking();
+  if(distance(position,point)<.2){if(!venue)flowers.check(position);return;}
+  route=next;total=leftToWalk();
+  const target=directions.find(([,p])=>distance(p.point,point)<1);
+  routeName=title||target?.[1].label||'指定した場所';
+  view.dataset.target=target?.[0]||'floor';
+  root.dataset.marching='true';
+  el('walk-meter').hidden=false;
+  for(const item of [...controls.children,...quick.children]){
+    item.classList.toggle('bound',Boolean(target)&&(item.dataset.stop||item.dataset.location)===target[0]);
+  }
+  reportWalk();run();
+}
+function walkVector(value,weight=1) {
+  vector=value;sticking=weight;
+  if(vector){
+    route=[];reportWalk();run();
+  }
 }
 const movement=bindWalking(root,pad,{
-  blocked,
-  change(value) {
-    vector=value;
-    if (vector) route=[];
-    if (vector) run();
+  blocked,change:walkVector,
+  step(direction) {
+    // A tap advances in small valid steps. It must never take an automatic
+    // detour around a building, even if the floor on the far side is close.
+    let next=position;
+    for(let i=0;i<5;i++)next=steerTo(next,direction,2.8);
+    if(next!==position&&clearStep(position,next))goTo(next);
   },
-  step([dx,dy]) {goTo([position[0]+dx*20,position[1]+dy*20]);},
 });
-
+const flowers=flowerWalk({
+  root,world,menu:destinations,album,recordCity,
+  readers:()=>streetPeople.readers(),stop:stopWalking,go:goTo,
+});
+const steering=bindStreetTouch(view,{
+  blocked,change:walkVector,
+  closeMenu(){if(!destinations.open)return false;destinations.open=false;return true;},
+  go(x,y){
+    const bounds=view.getBoundingClientRect();
+    const point=[(x-bounds.left-camera.x)/camera.scale,(y-bounds.top-camera.y)/camera.scale];
+    const reach=Math.min(42,25/camera.scale);
+    const flower=flowers.snap(point,Math.max(14,25/camera.scale));
+    if(flower){goTo(flower,'花の咲く場所');return;}
+    // Tapping the portal artwork itself works as well as its sign.
+    if(!venue&&areaId==='tower'&&Math.hypot((point[0]-220)/38,(point[1]-449)/39)<1){
+      if(nearby==='gate'&&!route.length)openPlace();
+      else goTo(places.gate.point);
+      return;
+    }
+    if(distance(position,point)<reach){stopWalking();return;}
+    let target;
+    for(const [,place] of directions){
+      if(distance(point,place.point)<=reach&&(!target||distance(point,place.point)<distance(point,target.point)))target=place;
+    }
+    if(target){warmDestination(target);goTo(target.point);return;}
+    const inside=venue?venueWalkable(point,venue):walkable(point,area);
+    const aim=inside?point:snapGround(point,area,venue?.floorPolygon,Math.min(76,67/camera.scale));
+    if(aim)goTo(aim);
+    else{
+      stopWalking();
+      spotStatus.textContent='ここは道の外です。「全景」で道や行き先を選べます。';
+      const cursor=el('outside-path');
+      cursor.style.left=x-bounds.left+'px';cursor.style.top=y-bounds.top+'px';
+      cursor.hidden=false;
+      clearTimeout(cursor.timer);cursor.timer=setTimeout(()=>{cursor.hidden=true;},900);
+    }
+  },
+});
 function finishMotion(exit) {
   const current=motion;
   const restoreFocus=motionControls.contains(document.activeElement);
@@ -492,9 +623,9 @@ function tick(time) {
     lightLevel=update.night;
     root.style.setProperty('--deep-night',String(Math.max(0,(lightLevel-.72)/.28)));
     clock.textContent=update.time;
-    lastLight=time;
+    lastLight=time;flowers.day();
   }
-  if(!venue)streetPeople.tick(elapsed,gameShell.motionAllowed()&&!document.querySelector('dialog[open]'));
+  if(!venue)streetPeople.tick(position,elapsed,gameShell.motionAllowed()&&!document.querySelector('dialog[open]'));
   if(!venue&&areaId==='tower'){
     const drive=gameShell.motionAllowed()&&!document.querySelector('dialog[open]');
     if(drive)trafficSeconds+=elapsed;
@@ -512,20 +643,21 @@ function tick(time) {
   }
   else if (!blocked() && (vector || route.length)) {
     const target=route[0];
-    const move=vector || [target[0]-position[0],target[1]-position[1]];
-    const length=Math.hypot(...move);
-    const step=Math.min(elapsed*88*gameShell.preferences.speed,vector ? Infinity : length);
-    let dx=0,dy=0;
-    if (length>.001) {
-      const next=[position[0]+move[0]/length*step,position[1]+move[1]/length*step];
-      const isPath=point=>venue ? canWalkFloorSegment(venueFloor(venue),position,point) : walkable(point,area);
-      if (isPath(next)) [dx,dy]=[next[0]-position[0],next[1]-position[1]];
-      else if (vector && isPath([next[0],position[1]])) dx=next[0]-position[0];
-      else if (vector && isPath([position[0],next[1]])) dy=next[1]-position[1];
-      position=[position[0]+dx,position[1]+dy];
-    }
-    if (target && (!dx && !dy || distance(position,target)<=.05)) route.shift();
+    const direction=vector || [target[0]-position[0],target[1]-position[1]];
+    const length=Math.hypot(...direction);
+    // Integrate short substeps on slow devices. A hand-controlled turn follows
+    // the edge, while an automatic route always uses its validated segment.
+    const speed=(vector?95*sticking:venue?148:136)*gameShell.preferences.speed;
+    const step=Math.min(elapsed*speed,vector ? Infinity : length);
+    const start=position;
+    if(vector){
+      const parts=Math.ceil(step/3);
+      for(let i=0;i<parts;i++)position=steerTo(position,direction,step/parts);
+    }else if(length-step<.01){position=[...target];route.shift();}
+    else position=position.map((n,i)=>n+direction[i]*step/length);
+    const dx=position[0]-start[0],dy=position[1]-start[1];
     const advance=Math.hypot(dx,dy);
+    if(!venue&&advance)flowers.check(position);
     if(!venue&&streetDistance<60){
       streetDistance+=advance;
       if(streetDistance>=60)recordCity('walk-'+areaId,area.title+'を散策',area.image);
@@ -535,17 +667,8 @@ function tick(time) {
   } else {
     paintAvatar(stride,false);
   }
-  const target=route.length&&directions.find(([,place])=>distance(place.point,route.at(-1))<1);
-  if(target){
-    if(!view.dataset.target||view.dataset.target!==target[0]){
-      view.dataset.target=target[0];
-      spotStatus.textContent=target[1].label+'へ移動中…';
-    }
-  }else if(view.dataset.target){
-    delete view.dataset.target;
-    priorTarget=null;updateLocation();
-  }
-  sparkle(time,venueId||areaId,position,route,gameShell.motionAllowed()&&!document.querySelector('dialog[open]'),Boolean(vector));
+  reportWalk();
+  sparkle(time,venueId||areaId,position,route,gameShell.motionAllowed()&&!document.querySelector('dialog[open]'),Boolean(vector),venue?.floorPolygon||area,overview);
   centerCamera(elapsed);
   run();
 }
@@ -564,8 +687,7 @@ function changeVenue(id, districtArrival) {
   if (motion) finishMotion();
   for (const open of [dialog,activityDialog,spotDialog,el('shop-dialog'),el('bookmark')]) if (open.open) open.close();
   if(!districtArrival)visits.set(areaId+':'+venueId,{position:[...position],overview});
-  movement.reset();
-  route=[];
+  stopWalking();
   venueId=id;
   venue=venues[id] ?? null;
   const last=districtArrival || visits.get(areaId+':'+id);
@@ -574,6 +696,7 @@ function changeVenue(id, districtArrival) {
   el('venue-plate').hidden=!venue;
   if (venue) {
     streetPeople.scene(area,true);
+    flowers.scene(areaId,area,true);
     void loadBackdrop('venue-plate',venue.image,venue.alt);
     if(id==='mirrorRoom')activities.restoreGlass(showReflections);
     world.dataset.venue=id;
@@ -615,7 +738,7 @@ function enterVenue(id) {
 const shops=el('shop-dialog');
 el('shop-directory').addEventListener('click',()=>{
   shops.querySelector('img').src='./assets/shopfronts.webp';
-  route=[];movement.reset();shops.showModal();
+  stopWalking();shops.showModal();
 });
 function enterShop(event){
   const door=event.target.closest('[data-shop]');
@@ -641,9 +764,9 @@ function setLighting(mode) {
 
 function openPlace() {
   if(blocked())return;
+  if(route.length){stopWalking();return;}
   if(!nearby){el('stars-open').click();return;}
-  route=[];
-  movement.reset();
+  stopWalking();
   const place=(venue?.spots ?? places)[nearby];
   if (place.venue) {
     enterVenue(place.venue);
@@ -699,7 +822,7 @@ function openPlace() {
     } else {
       transition=true;
       const veil=el('passage');
-      veil.textContent=nearby==='gate'?'クリエイターエリアへ':'Atelier Towerへ';
+      veil.textContent=nearby==='gate'?'ハロウィンの作家街へ':'Atelier Towerへ';
       veil.hidden=false;
       location.assign(destination);
     }
@@ -729,8 +852,7 @@ function openSpot(article=false) {
   const setting=venues[place?.venue] ?? venue;
   const label=setting && place && !place.venue ? `${setting.title}・${place.label}` : setting?.title ?? place?.label;
   if (!label) return;
-  route=[];
-  movement.reset();
+  stopWalking();
   const scene=place?.scene ?? (place?.venue ? setting.scene : place?.description) ?? setting?.scene ??
     `雨上がりの${place.label}。街の灯りを受けた石畳を歩く主人公を斜め前から描く。`;
   const href=new URL(currentUrl.pathname,currentUrl);
@@ -801,23 +923,16 @@ root.addEventListener('keydown',event=>{
     openPlace();
   }
 });
-view.addEventListener('click',event=>{
-  if (event.target.closest('button,details,a')) return;
-  if(destinations.open){destinations.open=false;return;}
-  const rect=view.getBoundingClientRect();
-  goTo([(event.clientX-rect.left-camera.x)/camera.scale,(event.clientY-rect.top-camera.y)/camera.scale]);
-  view.focus({preventScroll:true});
-});
+destinations.addEventListener('toggle',()=>{if(destinations.open)stopWalking();});
 el('camera').addEventListener('click',()=>setCamera(!overview));
 el('lighting').addEventListener('click',()=>setLighting({auto:'dusk',dusk:'night',night:'auto'}[lighting]));
 document.addEventListener('visibilitychange',()=>{
-  if (document.hidden) {movement.reset();route=[];cancelAnimationFrame(frame);frame=lastTick=0;}
+  if (document.hidden) {stopWalking();cancelAnimationFrame(frame);frame=lastTick=0;}
   else run();
 });
 window.addEventListener('pagehide',()=>{
   active=false;
-  movement.reset();
-  route=[];
+  stopWalking();
   cancelAnimationFrame(frame);
   frame=lastTick=0;
 });
@@ -836,7 +951,8 @@ if(firstScene.id){
   if(firstScene.inline)history.replaceState({dioramaVenue:firstScene.id,inline:true},'');
   changeVenue(firstScene.id);
 } else showStreet();
-if(firstScene.point)position=[...firstScene.point];
+if(firstScene.point){position=[...firstScene.point];centerCamera();}
+if(document.activeElement===document.body)view.focus({preventScroll:true});
 paint(0,arrival==='tower' ? -1 : 0);
 void chooseWalker().catch(failedWalker);
 run();

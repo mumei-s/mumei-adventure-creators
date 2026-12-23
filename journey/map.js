@@ -2,7 +2,12 @@ const find=selector=>document.querySelector(selector);
 const atlas=find('#atlas'), wide=find('#wide'), viewport=find('#viewport');
 const page=find('#city'), sky=find('.sky');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let zoom=1;
+let zoom=1,revealTimer,settleTimer;
+function resetGate(){
+  clearTimeout(revealTimer);
+  clearTimeout(settleTimer);
+  sky.classList.remove('unlocked','entering');
+}
 function magnify(factor){
   const scale=Math.max(1,Math.min(3,zoom*factor)),oldWidth=viewport.scrollWidth;
   const centerX=(viewport.scrollLeft+viewport.clientWidth/2)/oldWidth;
@@ -22,16 +27,19 @@ function restore(){
 }
 export function city(){
   if (wide.open) restore();
+  if (sky.classList.contains('entering'))return;
   window.history.replaceState(null,'','#city');
-  sky.classList.add('entering');
+  sky.classList.add('entering','unlocked');
   const reveal=()=>{
     find('#mapTitle').focus({preventScroll:true});
     page.scrollIntoView({behavior:reduced.matches?'instant':'smooth'});
-    setTimeout(()=>sky.classList.remove('entering'),reduced.matches?0:750);
+    settleTimer=setTimeout(()=>sky.classList.remove('entering'),reduced.matches?0:750);
   };
-  setTimeout(reveal,reduced.matches?0:315);
+  revealTimer=setTimeout(reveal,reduced.matches?0:1150);
 }
 export function bindMap(){
+  addEventListener('pagehide',resetGate);
+  window.addEventListener('atelier:closeGate',resetGate);
   for(let i=0;i<39;i++){
     const dot=document.createElement('i');
     dot.style.cssText='left:'+(5+Math.random()*90)+'%;top:'+(6+Math.random()*85)+'%;animation-delay:-'+Math.random()*4+'s';

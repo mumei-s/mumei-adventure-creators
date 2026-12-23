@@ -2,6 +2,8 @@
 // id is permanent, 'from' and 'until' are optional Japan dates (inclusive).
 export const programs=[
   {id:'golden-2026',section:'企画応援',title:'2026年下半期 黄金世代',image:'journey/square.webp',description:'同期の募集記事、サポーターの参加方法、滑り台の思い出を巡る三つの印。',href:'#flags',label:'黄金世代の広場へ'},
+  {id:'koc-2026',section:'こあく まこ 主催',title:'キング・オブ・コミュ障2026',image:'journey/koc.webp',description:'大会ガイド、審査員の記事とみんなのエピソード。まだ出会っていない一篇を引いてみよう。',href:'#koc',label:'コミュ障ツールと記事へ'},
+  {id:'greenhouse',section:'街の暮らし',title:'窓辺の温室',image:'journey/glasshouse.webp',description:'窓辺で花を育て、集めた宝物を飾る。お気に入りの景色を招待状にしてみよう。',href:'#garden',label:'温室へ'},
   {id:'night-sky',section:'毎日更新',title:'屋上からの挑戦状',image:'observatory/dome.webp',description:'鏡を回して、すべての星と扉を結ぼう。今夜の星図は日本時間の午前0時に切り替わります。',href:'observatory/?chart=daily',label:'日替わりの星図で遊ぶ'},
   {id:'halloween-2026',section:'展示アーカイブ',archive:true,title:'ハロウィン 2026',image:'journey/halloween.webp',description:'当時の参加者の家と仮装作品を保存した別企画です。マンションの入居とは別にご覧いただけます。',href:'halloween-exhibition/preview/?theme=halloween',label:'過去の作品を読む',extra:['作家街の家を訪ねる','halloween-exhibition/preview/town/?area=creators']}
 ];

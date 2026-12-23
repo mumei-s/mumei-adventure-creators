@@ -48,7 +48,7 @@ function paintHouse(canvas,home){
  drawCreatorHome2D(c,{...home,x:0,z:-5,door:{x:3.5,z:.5}},{tile:320/7});
 }
 
-export function createTownLetters({beginPanel,content,el,button,visitCreatorHome,showCreatorHome,showCreatorHomes,closePanel,showHelp}){
+export function createTownLetters({notify,beginPanel,content,el,button,visitCreatorHome,showCreatorHome,showCreatorHomes,closePanel,showHelp}){
  const gallery=document.getElementById('letter-gallery'),seal=document.getElementById('letter-seal');
  const square=document.getElementById('canal-gate');
  const key='mumei:town:cat-letters:v1';
@@ -158,7 +158,7 @@ export function createTownLetters({beginPanel,content,el,button,visitCreatorHome
   const pin=near&&project(plazaPoint);
   const visible=pin&&pin.x>74&&pin.x<square.parentElement.clientWidth-74&&pin.y>90&&pin.y<square.parentElement.clientHeight-126;
   square.hidden=!visible;
-  if(visible){square.style.left=Math.round(pin.x)+'px';square.style.top=Math.round(pin.y)+'px';}
+  if(visible){square.style.left=Math.min(square.parentElement.clientWidth-79,Math.round(pin.x)+125)+'px';square.style.top=Math.max(86,Math.round(pin.y)-62)+'px';}
   const id=map.creatorHome?.creatorId||null;
   if(current!==id){
    current=id;
@@ -184,7 +184,8 @@ export function createTownLetters({beginPanel,content,el,button,visitCreatorHome
    if(localStorage.getItem('mumei:town:letters-intro:v1'))return;
    localStorage.setItem('mumei:town:letters-intro:v1','shown');
   }catch{}
-  show(next(0),true);
+  // Keep the town visible on arrival. The collection is always one tap away.
+  notify('道をタップして歩こう。「花火」から三色の火種を探せます。');
  }
  return {show,position,welcome,portrait};
 }

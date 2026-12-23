@@ -118,6 +118,19 @@
     });
     setTimeout(()=>badge.remove(),3600);
   }
+  // Keep earned items even when the rolling photo album eventually fills up.
+  const trophies = { 'city:bouquet':1, 'halloween:fireworks':2, 'tower:tower-gift':3 };
+  function awards(list=events()){
+    const record=read('windowsill')||{};
+    const unlocked=new Set((Array.isArray(record.unlocked)?record.unlocked:[]).filter(i=>[1,2,3,4].includes(i)));
+    const rooms=new Set((Array.isArray(record.rooms)?record.rooms:[]).filter(i=>/^room-\d+$/.test(i)));
+    for(const item of list){
+      const itemId=item.zone==='sky'?4:trophies[item.zone+':'+item.id];
+      if(itemId)unlocked.add(itemId);
+      if(item.zone==='tower' && /^room-\d+$/.test(item.id))rooms.add(item.id);
+    }
+    return {unlocked:[...unlocked],rooms:[...rooms]};
+  }
   function visit(data) {
     const item = entry({...data,date:today()});
     if (!item) return false;
@@ -130,6 +143,7 @@
       }
       return false;
     }
+    save('windowsill',awards([item,...list]));
     save('events',[item,...list.slice(0,319)]);
     announce(item,list);
     window.dispatchEvent(new CustomEvent('atelier:visit',{detail:item}));
@@ -159,7 +173,7 @@
     save('guest',person(data,false));
   }
   window.AtelierJourney = Object.freeze({
-    home,today,visit,events,artFor,outfits,profile,setResident,setGuest,adventure,dateMessage,
+    home,today,visit,events,awards,artFor,outfits,profile,setResident,setGuest,adventure,dateMessage,
     get persistent() { return persistent && !memory.size; }
   });
 })();

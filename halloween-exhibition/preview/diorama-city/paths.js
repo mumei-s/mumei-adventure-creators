@@ -22,7 +22,7 @@ const lanes = [
 
 const places = {
   shops:{label:'乗り物のショップ',action:'車・バイク・自転車のお店へ',point:points.northWalk,sign:[608,280],venue:'avenueShops'},
-  gate:{label:'結界広場',action:'ハロウィンの作家街へ',point:points.gate,sign:[220,399],link:'../town/?arrival=future-gate',
+  gate:{label:'ハロウィンの門',action:'ハロウィンの作家街へ',point:points.gate,sign:[220,399],link:'../town/?arrival=future-gate',
     scene:'青緑に光る結界が雨上がりの広場に浮かぶ。主人公が光へ手を伸ばす瞬間を横から描く。'},
   station:{label:'高架駅',action:'駅前を見学する',point:points.station,sign:[136,276],
     image:'./assets/street-station.webp', alt:'夕暮れのガラス張りの高架駅と、灯りのともった階段',
@@ -104,7 +104,7 @@ function streetGeometry(area) {
     const lanes=area.lanes.map(([from,to,radius])=>{
       const [x,y]=area.points[from], [endX,endY]=area.points[to];
       const dx=endX-x,dy=endY-y;
-      return {x,y,dx,dy,length2:dx*dx+dy*dy,radius2:radius*radius};
+      return {x,y,dx,dy,radius,length2:dx*dx+dy*dy,radius2:radius*radius};
     });
     geometry.set(area,{lanes,visibility:new Map()});
   }
@@ -119,13 +119,106 @@ export function walkable([x,y],area) {
   }
   return false;
 }
-function canWalk(a,b,area) {
-  const steps=Math.ceil(distance(a,b)/6);
-  for (let i=1;i<=steps;i++) {
-    const t=i/steps;
-    if (!walkable([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],area)) return false;
+// A lane is a segment with rounded ends. Intersect a proposed step with the
+// rectangle and two discs of each lane. Their intervals must cover the entire
+// step: checking only sampled points cuts across corners or thin strips of water.
+export function canWalk(a,b,area) {
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+  if(!len)return walkable(a,area);
+  const ux=dx/len,uy=dy/len,ranges=[];
+  for(const lane of streetGeometry(area).lanes){
+    const ox=lane.x-a[0],oy=lane.y-a[1];
+    for(const [x,y] of [[ox,oy],[ox+lane.dx,oy+lane.dy]]){
+      const radius2=lane.radius2-(x*uy-y*ux)**2;
+      if(radius2<0)continue;
+      const mid=x*ux+y*uy,span=Math.sqrt(radius2);
+      if(mid+span>=0 && mid-span<=len)ranges.push([mid-span,mid+span]);
+    }
+    const size=Math.sqrt(lane.length2),vx=lane.dx/size,vy=lane.dy/size;
+    let lo=0,hi=len;
+    // Along and perpendicular to the lane, respectively.
+    for(const [p,v,min,max] of [
+      [-ox*vx-oy*vy,ux*vx+uy*vy,0,size],
+      [ox*vy-oy*vx,uy*vx-ux*vy,-lane.radius,lane.radius],
+    ]){
+      if(Math.abs(v)<1e-9){if(p<min||p>max){hi=-1;break;}}
+      else{
+        const l=(min-p)/v,r=(max-p)/v;
+        lo=Math.max(lo,Math.min(l,r));hi=Math.min(hi,Math.max(l,r));
+      }
+    }
+    if(hi>=lo)ranges.push([lo,hi]);
   }
-  return true;
+  let reached=0;
+  for(const [start,end] of ranges.sort((a,b)=>a[0]-b[0])){
+    if(start>reached+1e-7)break;
+    reached=Math.max(reached,end);
+    if(reached>=len-1e-7)return true;
+  }
+  return false;
+}
+
+function closest(point,a,b) {
+  const x=b[0]-a[0],y=b[1]-a[1];
+  const t=clamp(((point[0]-a[0])*x+(point[1]-a[1])*y)/(x*x+y*y||1));
+  return [a[0]+t*x,a[1]+t*y];
+}
+// Forgive taps just past a kerb, preserving the route around buildings. An
+// indoor floor uses its real boundary instead of a rectangular approximation.
+export function snapGround(point,area,polygon,maxGap) {
+  let gap=maxGap,nearest=null;
+  function consider(p){
+    const d=distance(point,p);
+    if(d<=gap){gap=d;nearest=p;}
+  }
+  if(polygon){
+    polygon.forEach((p,i)=>consider(closest(point,p,polygon[(i+1)%polygon.length])));
+  }else{
+    for(const [from,to,width] of area.lanes){
+      const center=closest(point,area.points[from],area.points[to]);
+      const d=distance(center,point);
+      // Keep a small clearance so the next step has room to turn.
+      const t=d?Math.min(1,(width-2)/d):1;
+      consider(point.map((v,i)=>center[i]+(v-center[i])*t));
+    }
+  }
+  return nearest;
+}
+
+// Project movement onto the edge being followed, never taking a step that
+// crosses a railing. This lets an eight-way pad follow a curved or narrow lane.
+export function steer(start,direction,step,area,polygon,clear) {
+  const length=Math.hypot(...direction);
+  if(!length||!step)return start;
+  const dx=direction[0]/length,dy=direction[1]/length;
+  const direct=[start[0]+dx*step,start[1]+dy*step];
+  if(clear(start,direct))return direct;
+  let best=start,score=.26;
+  function slide(a,b,reach){
+    const foot=closest(start,a,b);
+    if(distance(start,foot)>reach+step+.1)return;
+    const size=distance(a,b);
+    if(!size)return;
+    const tx=(b[0]-a[0])/size,ty=(b[1]-a[1])/size;
+    const dot=tx*dx+ty*dy;
+    if(Math.abs(dot)<=score)return;
+    const amount=step*Math.sign(dot)*(.5+.5*Math.abs(dot));
+    const next=[start[0]+tx*amount,start[1]+ty*amount];
+    if(clear(start,next)){best=next;score=Math.abs(dot);}
+  }
+  if(polygon)polygon.forEach((a,i)=>slide(a,polygon[(i+1)%polygon.length],0));
+  else for(const [a,b,width] of area.lanes)slide(area.points[a],area.points[b],width);
+  if(best!==start)return best;
+  // At the rounded end of a lane the next tangent can point towards the new
+  // path before its centre line is reached. Bridge that small turn gently.
+  for(const angle of [.28,.55,.8,1.07,1.27]){
+    for(const sign of [-1,1]){
+      const c=Math.cos(angle),s=sign*Math.sin(angle);
+      const next=[start[0]+(dx*c-dy*s)*step,start[1]+(dy*c+dx*s)*step];
+      if(clear(start,next))return next;
+    }
+  }
+  return start;
 }
 export function walkingRoute(start,target,area) {
   if (!walkable(target,area)) return [];

@@ -97,9 +97,58 @@ export function waterLights(canvas) {
       ctx.beginPath();ctx.arc(x,y,size*factor,0,TAU);ctx.fill();
     }
   }
-  function draw(time,scene,position,route,allow,walking){
+  // Two lanterns, their embers and a pair of bats orbit the crossing into
+  // the Halloween district. The gateway only opens on explicit interaction.
+  const grin=new Path2D('M-7 0L-4 -4L-2 0Z M2 0L4 -4L7 0Z M-6 2L-2 3L-2 4L0 4L0 3L6 2Q1 9 -6 2Z');
+  const wings=new Path2D('M0 1Q-4 -6 -11 -6Q-9 -4 -10 0Q-6 -2 -5 2Q-2 0 0 4Q2 0 5 2Q6 -2 10 0Q9 -4 11 -6Q4 -6 0 1Z');
+  function lanterns(t){
+    ctx.save();ctx.globalCompositeOperation='source-over';
+    for(let side of [-1,1]){
+      const phase=t*1.8+side*1.75;
+      const x=220+side*(39+Math.sin(phase)*2),y=453+Math.cos(phase)*4;
+      for(let i=0;i<9;i++){
+        const a=(t*.25+i*.618)%1;
+        light(x+Math.cos(phase+i)*6,y-40*a,1,'#ffcf83',1-a);
+      }
+      light(x,y,9,'#ffb43b',.8);
+      ctx.save();ctx.translate(x,y);ctx.rotate(.17*Math.sin(phase));
+      ctx.globalAlpha=1;ctx.lineWidth=1;
+      ctx.fillStyle='#592541';ctx.fillRect(-1,-10,2,5);
+      for(const j of [-1,1,0]){
+        ctx.beginPath();ctx.ellipse(j*4,0,5.4,7.4,0,0,TAU);
+        ctx.fillStyle=j?'#ee6c17':'#ff9a2e';ctx.fill();
+        ctx.strokeStyle=j?'#732542':'#d95723';ctx.stroke();
+      }
+      ctx.fillStyle='#fff586';ctx.fill(grin);ctx.strokeStyle='#63303c';ctx.stroke(grin);
+      ctx.restore();
+      const path=t*.94+(side>0?2.4:0);
+      ctx.save();ctx.translate(220+Math.sin(path)*46,424+10*Math.sin(2*path));
+      ctx.rotate(.22*Math.sin(path*2));ctx.scale(.75,.22+.77*Math.abs(Math.cos(phase*5)));
+      ctx.fillStyle='#281532';ctx.fill(wings);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function streetMap(plan,overview){
+    ctx.save();ctx.globalCompositeOperation='source-over';
+    ctx.beginPath();
+    if(Array.isArray(plan)){
+      plan.forEach(([x,y])=>ctx.lineTo(x,y));
+      ctx.closePath();ctx.fillStyle='#7cfde0';ctx.globalAlpha=overview ? .19 : .06;ctx.fill();
+    }else{
+      for(const [a,b] of plan.lanes){
+        ctx.moveTo(...plan.points[a]);ctx.lineTo(...plan.points[b]);
+      }
+    }
+    ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.strokeStyle='#0c2737';ctx.globalAlpha=overview ? .51 : .28;ctx.lineWidth=overview?10:4;ctx.stroke();
+    ctx.strokeStyle=blue;ctx.globalAlpha=overview ? .86 : .7;ctx.lineWidth=overview?3.8:1.6;
+    ctx.setLineDash(overview?[4,9]:[1,6]);ctx.stroke();
+    ctx.restore();
+  }
+  function draw(time,scene,position,route,allow,walking,surface,overview){
     if(!ctx)return;
-    const signature=scene+' '+allow+' '+canvas.className;
+    const signature=scene+' '+allow+' '+canvas.className+' '+overview;
     if(prior===signature&&time-last<40)return;
     const moving=walking||route.length>0;
     if(!allow&&prior===signature&&!moving&&!wasMoving)return;
@@ -108,6 +157,8 @@ export function waterLights(canvas) {
     prior=signature;last=time;wasMoving=moving;
     ctx.clearRect(0,0,1000,667);
     ctx.globalCompositeOperation='lighter';
+    if(overview||walking)streetMap(surface,overview);
+    if(scene==='tower')lanterns(t);
     if(allow){
       if(['park','canal','fair'].includes(scene)){
         // Narrow reflections along the painted canal banks.
@@ -146,8 +197,13 @@ export function waterLights(canvas) {
     if(route.length){
       ctx.beginPath();ctx.moveTo(...position);
       for(const point of route)ctx.lineTo(...point);
-      ctx.globalAlpha=.86;ctx.strokeStyle=blue;ctx.lineWidth=3;ctx.lineCap='round';
-      ctx.setLineDash([1,10]);ctx.lineDashOffset=-t*16;ctx.stroke();ctx.setLineDash([]);
+      ctx.save();
+      ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.globalAlpha=.64;ctx.strokeStyle='#0a3644';ctx.lineWidth=overview?12:5;ctx.stroke();
+      ctx.globalAlpha=1;ctx.strokeStyle=gold;ctx.lineWidth=overview?7:3;
+      ctx.setLineDash(overview?[6,9]:[1,8]);ctx.lineDashOffset=-t*16;ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(...route.at(-1),(overview?17:8)+Math.sin(t*3)*1.6,0,TAU);
+      ctx.stroke();ctx.restore();
       light(...route.at(-1),4,gold,.97);
     }
     ctx.globalAlpha=1;

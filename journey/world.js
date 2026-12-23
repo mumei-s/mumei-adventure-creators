@@ -87,7 +87,7 @@ function refresh() {
   void portrait($('#portrait'),player);
   const quest = adventure();
   $('#progress').textContent = quest.reward ? '今日の配達完了　✦' : '旅の灯り　'+quest.count+' / 3';
-  $('#start span').textContent = quest.reward ? '今日の絵はがきを見る' : quest.count===3 ? '手紙の謎を解く' : quest.count ? '旅の続きをひらく' : '猫の手紙をひらく';
+  $('#start span').textContent = quest.reward ? '配達記念の絵はがき' : quest.count===3 ? '手紙の謎を解く' : quest.count ? '旅の続きをひらく' : '猫の手紙をひらく';
   $('#quick').textContent = trip.events().length ? '旅のアルバムを見る　›' : '旅の絵はがきをつくる　›';
 }
 function letter() {
@@ -110,7 +110,7 @@ function letter() {
   const writer = creators[seed%creators.length];
   const resident = doors[seed%doors.length];
   const tripStops = [
-    ['town',writer ? writer.name+'の家へ' : '作家の街へ','玄関で「調べる」を押す',writer ? house(writer.id) : gallery+'town/?area=creators'],
+    ['town',writer ? writer.name+'の家へ' : '作家の街へ','玄関で「家の中へ入る」を選ぶ',writer ? house(writer.id) : gallery+'town/?area=creators'],
     ['tower',resident ? resident.number+'号室　'+resident.name : 'マンションへ','部屋を訪ねる',resident ? room(resident.room) : 'tower/?space=sky'],
     ['halloween',writer ? writer.name+'の展示へ' : 'ハロウィンの宮殿へ','作品の扉をひらく',writer ? exhibit(writer.id) : gallery+'?theme=halloween']
   ];

@@ -46,13 +46,19 @@ async function journey(browser, viewport) {
   await companions.selectOption({index:1});
   const friend = await companions.evaluate(el => el.selectedOptions[0].textContent.replace(/^一緒に写る\s*/, ''));
   assert.ok(friend);
+  const second = page.getByLabel('もう一人一緒に写るキャラクター', {exact:true});
+  const firstId = await companions.inputValue();
+  assert.equal(await second.locator('option[value="'+firstId+'"]').count(), 0);
+  await second.selectOption({index:1});
+  const secondFriend = await second.evaluate(el => el.selectedOptions[0].textContent);
+  assert.notEqual(friend, secondFriend);
   const [download] = await Promise.all([page.waitForEvent('download'), button('画像を保存').click()]);
   const png = await readFile(await download.path());
   assert.equal(png.subarray(0,8).toString('hex'), '89504e470d0a1a0a');
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1600,900]);
   await button('note用にコピー').click();
   const draft = await page.getByLabel('note用の旅の記録').inputValue();
-  assert.ok(draft.includes('星あつめ') && draft.includes(friend));
+  assert.ok(draft.includes('星あつめ') && draft.includes(friend) && draft.includes(secondFriend));
   await checkWidth('#panel');
 
   // Other browser flows exercise those two destinations. Use their public event interface here.
@@ -70,6 +76,13 @@ async function journey(browser, viewport) {
   await page.reload();
   await button('配達記念の絵はがきへ').waitFor();
   assert.deepEqual(await events(), completed);
+  await button('閉じる').click();
+  for (const size of [{width:320,height:680},{width:844,height:390},{width:820,height:1180}]) {
+    await page.setViewportSize(size);
+    await checkWidth('html');
+    await checkWidth('#start');
+    assert.ok(await page.locator('#start span').evaluate(el=>el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize)*1.9));
+  }
   assert.deepEqual(errors, []);
   await page.close();
 }

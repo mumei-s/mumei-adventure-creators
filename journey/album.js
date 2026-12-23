@@ -5,7 +5,7 @@ const serif = '"Yu Mincho","Noto Serif CJK JP","Hiragino Mincho ProN",serif';
 const cache = new Map();
 export const areas = {
   tower:'マンション', city:'星灯りの街', palace:'魔法の入口', halloween:'ハロウィン',
-  maze:'宮殿の地下', post:'星の郵便局', studio:'旅の始まり'
+  maze:'宮殿の地下', post:'星の郵便局', studio:'魔法の入口'
 };
 
 function picture(url) {
@@ -72,7 +72,7 @@ export async function postcard(item,traveler,companions,showNames,caption) {
   board.width = 1600; board.height = 900;
   const ctx = board.getContext('2d');
   ctx.fillStyle = '#0d203e'; ctx.fillRect(0,0,1600,900);
-  const landscape = background || await picture('journey/starlight.webp');
+  const landscape = background || await picture('journey/door.webp');
   if (landscape) cover(ctx,landscape,0,0,1600,900);
   const film = ctx.createLinearGradient(0,0,0,900);
   film.addColorStop(0,'#04112898'); film.addColorStop(.36,'#07132804');
@@ -81,13 +81,11 @@ export async function postcard(item,traveler,companions,showNames,caption) {
   ctx.strokeStyle = '#ffe6ae';ctx.lineWidth = 2;
   ctx.strokeRect(26,26,1548,848);ctx.strokeRect(34,34,1532,832);
   ctx.fillStyle = '#fce6b4';ctx.font = '500 34px '+serif;
-  ctx.fillText('無名S note  Atelier   ✦   '+areas[item.zone],72,102);
+  ctx.fillText('無名S note  Atelier   ✦   '+(item.id==='festival'?'魔法の入口':areas[item.zone]),72,102);
   ctx.textAlign = 'right';ctx.fillText(item.date.replaceAll('-',' . '),1526,102);
   ctx.textAlign = 'left';
   const cast = [actor,...visitors].filter(Boolean);
-  // The postal cat in the bridge painting sits at x=1140. Leave that space free.
-  const bridge = item.zone==='studio' || !background;
-  const seats = bridge ? [870,1400,625] : [1130,1375,885];
+  const seats = [1130,1375,885];
   const textSpace = Math.min(800,Math.min(...seats.slice(0,cast.length))-217);
   cast.forEach((figure,i) => place(ctx,figure,seats[i],780,i===0?410:350));
   ctx.shadowColor = '#000e';ctx.shadowBlur = 12;
@@ -95,19 +93,22 @@ export async function postcard(item,traveler,companions,showNames,caption) {
   fit(ctx,caption || item.title,74,698,textSpace);
   ctx.fillStyle = '#fff9ed';ctx.font = '36px '+serif;
   const author = item.name ? '　／　'+item.name : '';
-  fit(ctx,caption ? item.title : showNames ? areas[item.zone]+author : areas[item.zone],76,759,textSpace);
+  fit(ctx,caption ? item.title : item.id==='festival'?'2026年下半期 黄金世代　✦　交流記念':showNames ? areas[item.zone]+author : areas[item.zone],76,759,textSpace);
   ctx.font = '30px '+serif;
-  const credits = [traveler,...companions].map(p=>p.name).join('　・　');
-  fit(ctx,showNames ? credits : '星灯りの街　✦　旅の絵はがき',76,826,1440);
+  const credits = [traveler,...companions].filter(p=>p.avatar).map(p=>p.name).join('　・　');
+  fit(ctx,showNames && credits ? credits : '魔法の入口　✦　思い出の絵はがき',76,826,1440);
   return board;
 }
 
 export function diary(item,entries,traveler,companions,showNames,caption) {
-  const lines = ['【星灯りの街】'+item.title, item.date.replaceAll('-','.'),''];
+  const lines = ['【魔法の入口🚪】'+item.title, item.date.replaceAll('-','.'),''];
   const others = entries.filter(record=>record.date===item.date && record.zone!=='studio' && record!==item);
+  if (item.id==='festival') {
+    lines.push('青い滑り台、水辺のベンチ、運河の観覧車。三つの印を集めて、黄金の旗の下で記念撮影！','','みんなもここから遊べます。',trip.home+'#rally','','#2026年下半期黄金世代','');
+  }
   if (item.zone==='post') {
     const day = Math.floor(Date.parse(item.date)/86400000);
-    lines.push('郵便猫ルカと届けた手紙',trip.dateMessage[day%trip.dateMessage.length][3],'');
+    lines.push('街の住人から届いた手紙',trip.dateMessage[day%trip.dateMessage.length][3],'');
   }
   const stops = [...new Map(others.map(record=>[record.title,record])).values()].slice(0,12).reverse();
   if (stops.length) {
@@ -119,14 +120,14 @@ export function diary(item,entries,traveler,companions,showNames,caption) {
     lines.push('');
   }
   if (showNames) {
-    lines.push('旅人　'+traveler.name);
+    if (traveler.name!=='ゲスト' || !traveler.guest) lines.push('わたし　'+traveler.name);
     if (companions.length) lines.push('絵はがきに登場するキャラクター　'+companions.map(p=>p.name).join('、'));
     if (item.name) lines.push('出会ったクリエイター　'+item.name);
     lines.push('');
   }
   if (caption) lines.push(caption,'');
   if (item.url) lines.push('作品はこちら',item.url,'');
-  lines.push('無名S note Atelier｜星灯りの街',trip.home);
+  lines.push('無名S note Atelier｜魔法の入口🚪',trip.home);
   return lines.join('\n');
 }
 

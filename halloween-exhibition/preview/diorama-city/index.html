@@ -17,23 +17,23 @@
   <link rel="modulepreload" href="../../../tower/facility-floors.js?v=20261118-city2">
   <script type="module" async src="./scene-entry.js?v=20261119-scene"></script>
   <link rel="stylesheet" href="../../../tower/resident-talk.css?v=community1">
-  <link rel="stylesheet" href="./district.css?v=20261223-1">
+  <link rel="stylesheet" href="./district.css?v=20261223-water3">
   <link rel="stylesheet" href="./walk-pad.css?v=2">
   <link rel="stylesheet" href="../../../tower/quality-assist.css?v=202611181820">
   <link rel="stylesheet" href="../../../tower/game-shell.css?v=20261120-art-choice">
-  <script src="../../../journey.js?v=20261223-1"></script>
-  <script type="module" src="./district.js?v=20261223-1"></script>
+  <script src="../../../journey.js?v=20261223-2"></script>
+  <script type="module" src="./district.js?v=20261223-water3"></script>
   <script type="module" src="../../../tower/visit-counter.js?v=20261119-community1"></script>
 </head>
 <body>
 <main id="district" tabindex="-1">
   <header class="bar">
-    <div class="return-links"><a class="return" href="../town/?arrival=future-gate"><span aria-hidden="true">←</span> 戻る</a><a href="../../../">旅の入口</a></div>
+    <div class="return-links"><a class="return" href="../town/?arrival=future-gate"><span aria-hidden="true">←</span> 街へ</a><a href="../../../">魔法の入口</a><a class="join-city" href="../../../#join">参加方法</a></div>
     <div class="title"><span>Atelier Tower</span><h1 id="district-title">近未来街区</h1></div>
     <div class="time-tools">
       <time id="clock" aria-label="街区の時刻">17:40</time>
       <button type="button" id="lighting" aria-label="街の明るさを切り替え">光景 自動</button>
-      <button type="button" data-game-settings>メニュー・設定</button>
+      <button type="button" data-game-settings aria-label="メニュー・設定">設定</button>
     </div>
   </header>
   <section id="city-view" class="city-view" tabindex="0" aria-label="街区。方向パッド、矢印キー、または道を選んで移動します。">
@@ -58,6 +58,7 @@
       <img id="venue-plate" class="venue-plate" alt="" width="1440" height="960" draggable="false" hidden>
       <div class="park-sky" aria-hidden="true"></div>
       <div id="mirror-reflections" class="mirror-reflections" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+      <canvas width="1000" height="667" aria-hidden="true" id="city-magic"></canvas>
       <div id="citizen" class="citizen" hidden>
         <img alt="" hidden draggable="false">
       </div>
@@ -71,6 +72,7 @@
       <button type="button" id="pump-swing">もうひとこぎ</button>
       <button type="button" id="end-motion">遊具から降りる</button>
     </div>
+    <button type="button" id="stars-open" aria-haspopup="dialog">✦ 水辺の星図 <span>0/5</span></button>
     <details id="destination-menu" class="destination-menu">
       <summary>行き先</summary>
       <nav id="venue-guide" class="venue-guide" aria-label="街区の行き先">
@@ -86,13 +88,14 @@
     <button id="retry-scene" class="camera retry-scene" type="button" hidden>背景を再読み込み</button>
   </section>
   <div class="control-bar">
+    <nav id="quick-stops" aria-label="タップして歩く"></nav>
     <div id="pad-dock"></div>
     <div class="control-info">
       <p id="place-name">結界広場</p>
       <p id="place-note" role="status">道をタップすると歩いて向かいます。</p>
       <div class="spot-actions">
         <button type="button" id="visit" class="visit" disabled>近くを調べる</button>
-        <button type="button" id="spot-prompt" class="spot-prompt" hidden>ここでイラストをつくる</button>
+        <button type="button" id="spot-prompt" class="spot-prompt" hidden>絵・記事をつくる</button>
       </div>
       <a id="place-link" class="venue-link" hidden></a>
     </div>
@@ -104,6 +107,21 @@
       <button id="retry-walker" class="spot-prompt" type="button" hidden>アバターを再読み込み</button>
     </div>
   </div>
+  <dialog id="canal-atlas" aria-labelledby="stars-title">
+    <div class="atlas-top"><h2 id="stars-title">水辺の星図</h2><form method="dialog"><button>閉じる</button></form></div>
+    <div class="atlas-banner">
+      <svg viewBox="0 0 360 104" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <polyline points="27,72 98,32 173,64 252,26 332,54" fill="none" stroke="#fce4ac" stroke-dasharray="2 5"/>
+      </svg>
+      <p id="star-count" role="status"></p>
+    </div>
+    <p class="atlas-intro">好きな場所を選ぶと、すぐに遊べるよ。今日の星を５つ集めて、運河に星灯りを浮かべよう。</p>
+    <div id="star-stops"></div>
+    <button type="button" id="star-finish" hidden>５つの星を運河に浮かべる</button>
+    <div id="atlas-more">
+      <a href="../../../#album">思い出アルバム ↗</a><a href="../../../#join">参加するには ↗</a>
+    </div>
+  </dialog>
   <dialog id="bookmark" aria-labelledby="bookmark-title">
     <div class="place-body">
       <h2 id="bookmark-title">窓辺に残されたしおり</h2>

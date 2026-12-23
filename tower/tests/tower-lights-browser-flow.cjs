@@ -1,0 +1,60 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const tower = new URL('tower/', process.env.ATELIER_TEST_URL || 'http://127.0.0.1:4173/');
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE || '/usr/bin/chromium',args:['--no-sandbox']});
+  try {
+    const page = await browser.newPage({viewport:{width:360,height:800}, reducedMotion:'reduce', serviceWorkers:'block'});
+    const errors = [];
+    page.on('pageerror',error => errors.push(error.message));
+    page.setDefaultTimeout(10000);
+    await page.goto(tower.href);
+    await page.locator('#floor-buttons [data-occupied=true]').first().waitFor();
+    await page.locator('a[href="#move-in"]').click();
+    assert.equal(await page.locator('#move-in ol li').count(),3);
+    assert.equal(await page.locator('#move-in a[href="../#flags"]').count(),1);
+    await page.locator('#open-prompt').click();
+    await page.locator('#prompt-write:visible').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#move-in a[href="#prompt-import"]').click();
+    await page.locator('#prompt-import:visible').waitFor();
+    assert.ok(await page.locator('#prompt-dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press('Escape');
+    await page.locator('#explore-tower').click();
+    assert.equal(await page.locator('#room-cards .vacant-card').count(),0);
+    assert.deepEqual(await page.evaluate(() => window.AtelierJourney.events()),[]);
+    await page.locator('#resident-search').fill('無名Ｓ note');
+    await page.locator('#search-form button').click();
+    assert.deepEqual(await page.locator('#room-cards .card-number').allTextContents(),['404号室']);
+    await page.locator('#resident-search').fill('４０４号室');
+    await page.locator('#search-form button').click();
+    assert.deepEqual(await page.locator('#room-cards .card-number').allTextContents(),['404号室']);
+    await page.locator('#room-cards .occupied').click();
+    await page.locator('.room-browse .room-corridor button').waitFor();
+    await page.locator('.room-browse > button').click();
+    assert.ok(await page.locator('.room-articles h3').evaluate(el => document.activeElement === el));
+    await page.locator('.room-corridor button').click();
+    await page.locator('#room-address:not(:empty)').waitFor();
+    assert.notEqual(await page.locator('#room-address').textContent(),'404号室');
+    assert.equal(await page.evaluate(() => window.AtelierJourney.events().length),2);
+    await page.locator('[data-close="room-dialog"]').click();
+    await page.waitForURL('**/tower/#floors');
+    const slot = Number(await page.locator('#entry-slot option[value]:not([value=""])').first().getAttribute('value'));
+    await page.locator('#floor-buttons [data-floor="'+Math.ceil(slot/12)+'"]').click();
+    await page.locator('#room-cards .vacant-card').first().click();
+    await page.locator('#prompt-import:visible').waitFor();
+    assert.equal(await page.inputValue('#entry-slot'),String(slot));
+    await page.keyboard.press('Escape');
+    await page.locator('.facility-stop[data-space=sky]').click();
+    await page.locator('#shared-dialog .guest-links button').first().click();
+    await page.locator('#room-content .room-host').waitFor();
+    await page.locator('[data-close="room-dialog"]').click();
+    await page.locator('.shared-stage[data-space=sky]').waitFor();
+    assert.equal(await page.locator('#shared-nav [aria-current=location]').getAttribute('data-destination'),'sky');
+    assert.deepEqual(errors,[]);
+    console.log('PASS check-in, nameplate search, room browsing, vacant unit selection, lounge visit and return.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {console.error(error);process.exitCode=1;});

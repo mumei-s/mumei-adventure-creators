@@ -1,3 +1,4 @@
+import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=water3';
 import { decodeArtwork } from '../../../tower/public-directory.js?v=20261119-review';
 import {streetResidents} from './residents.js?v=20261119-scene';
 import { areaFor, firstScene, sceneArt } from './scene-entry.js?v=20261119-scene';
@@ -9,7 +10,7 @@ import { distance, streetAreas, walkable, walkingRoute } from './paths.js?v=2026
 import { districtTraffic } from './traffic.js?v=202611181820';
 import { cafeStory, venues, venueSpawn, venueFloor } from './venues.js?v=20261118-city2';
 import { vehicleStudio } from '../../../tower/vehicle-studio.js?v=20261119-scene';
-import { bindActivities, createCityVisit, playgroundPose } from './district-activities.js?v=20261223-1';
+import { bindActivities, createCityVisit, playgroundPose } from './district-activities.js?v=20261223-water3';
 import { bindSpotIllustration } from './spot-illustration.js?v=20261204-article-confirm';
 import { districtCamera, exteriorHeight } from './camera.js?v=20261118';
 import { TOWER_API, OWNER_STORAGE, readWalkDraft, draftTraveler, visitor, residentTraveler, hasRoomKey, createPlayerSession } from '../../../tower/avatar-travel.js?v=20261223-journey';
@@ -27,6 +28,11 @@ let currentUrl=new URL(location.href);
 if(currentUrl.searchParams.has('resident')){
   currentUrl.searchParams.delete('resident');
   history.replaceState(history.state,'',currentUrl);
+}
+if(currentUrl.searchParams.get('festival')==='1'){
+  const festival=document.querySelector('.return-links .return');
+  festival.href='../../../#flags';festival.textContent='← 黄金広場';
+  festival.setAttribute('aria-label','黄金世代の広場に戻る');
 }
 let areaId=areaFor(currentUrl);
 let area=streetAreas[areaId], places=area.places;
@@ -75,6 +81,8 @@ const traveller=onDraft ? 'draft.'+onDraft.noteId : hasRoomKey(owner) ? owner.id
 function recordCity(id,title,image){
   album?.visit({zone:'city',id,title,art:'halloween-exhibition/preview/diorama-city/'+image.replace(/^\.\//,'')});
 }
+starChart(album,recordCity);
+const sparkle=waterLights(el('city-magic'));
 const activityTitles={
   'cafe.counter':'水辺のカフェでコーヒーを一杯','cafe.reading':'窓辺に残されたしおり',
   'park.bench':'水盤のそばでひと休み','park.dusk':'展望デッキからの夕景','park.night':'展望デッキからの夜景',
@@ -87,7 +95,7 @@ const journey=createCityVisit(visitStorage,traveller,(district,point)=>{
   if(title)recordCity(district+'-'+point,title,point==='wheel'?'./assets/ferris-view.webp':venues[district].image);
 });
 const activities=bindActivities(activityDialog,{
-  journey,
+  journey,recordCity,
   openArticle:()=>openSpot(true),
   motionAllowed:gameShell.motionAllowed,
   avatar:pose=>{
@@ -126,6 +134,7 @@ async function loadBackdrop(id, source, alt) {
   message.hidden=item.decoded;
   retry.hidden=true;
   scenePending=!item.decoded;
+  updateVisit();
   function arrive(){
     if(request!==sceneRequest)return;
     message.hidden=true;
@@ -143,7 +152,7 @@ async function loadBackdrop(id, source, alt) {
     retry.hidden=false;
   } finally {
     clearTimeout(timer);
-    if(request===sceneRequest)scenePending=false;
+    if(request===sceneRequest){scenePending=false;updateVisit();}
   }
 }
 el('retry-scene').addEventListener('click',()=>{
@@ -180,6 +189,7 @@ async function chooseWalker() {
   }
   citizen.hidden=true;
   root.dataset.walkerState='loading';
+  updateVisit();
   el('retry-walker').hidden=true;
   if(!onDraft && hasRoomKey(owner)){
     el('walker-name').textContent='部屋の鍵を確認中…';
@@ -219,21 +229,50 @@ async function chooseWalker() {
   else if(!onDraft){home.search='';home.hash='prompt-play';}
   link.href=home.href;link.textContent=actor.id?'自分の部屋に戻る':onDraft?'部屋の下見に戻る':'自分のアバターをつくる';
   root.dataset.walkerState='ready';
+  updateVisit();
   citizen.hidden=false;
   el('retry-walker').hidden=!keyNotice;
 }
 
 function failedWalker() {
   root.dataset.walkerState='error';
+  updateVisit();
   el('walker-name').textContent='アバターを読み込めませんでした';
   el('retry-walker').hidden=false;
 }
 el('retry-walker').addEventListener('click',()=>void chooseWalker().catch(failedWalker));
 
 el('pad-dock').append(pad);
+const quick=el('quick-stops');
+function quickStops(){
+  const targets=venue ? directions : directions.filter(([,p])=>p.venue||p.image);
+  quick.replaceChildren();
+  const intro=document.createElement('strong');intro.textContent='歩いて行く';
+  quick.append(intro);
+  if(!venue) {
+    const canal=areaId!=='canal';
+    const ferry=document.createElement('a');
+    ferry.href=doorURL(canal?'street.waterside':'street.waterfront',canal);
+    ferry.textContent=canal?'運河へ ↗':'街へ ↗';
+    quick.append(ferry);
+  }
+  for(const [id,p] of targets){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=p.label.replace('中央大通り・乗り物のショップ','中央大通り');
+    button.dataset.stop=id;
+    button.addEventListener('click',()=>{
+      destinations.open=false;
+      if(id===nearby){openPlace();return;}
+      warmDestination(p);goTo(p.point);
+    });
+    quick.append(button);
+  }
+}
 function renderLocations() {
+  lastLabelFrame='';
   directions=Object.entries(venue?.spots ?? places);
-  controls.replaceChildren();
+  controls.replaceChildren();quickStops();
   for (const [id,place] of directions) {
     const pin=document.createElement('button');
     pin.type='button';
@@ -258,7 +297,18 @@ function renderLocations() {
     return shortcut;
   }));
   else guide.replaceChildren(...streetGuide);
-  for(const [label,href] of [['星灯りの街へ','../town/?arrival=future-gate'],['マンションへ','../../../tower/?from=diorama'],['ハロウィンの宮殿へ','../?theme=halloween'],['旅のアルバム','../../../#album']]){
+  const shortcuts=document.createElement('div');
+  shortcuts.className='direct-doors';
+  for(const [label,place,canal] of [
+    ['運河の広場','street.waterside',true],['遊園地','fair.wheel',true],['コンビニ','market.snacks',true],
+    ['水鏡の屋敷','manor.plaque',true],['水辺のカフェ','cafe.counter',false],['遊具広場','playground.swing',false],
+  ]){
+    const link=document.createElement('a');
+    link.textContent=label;link.href=doorURL(place,canal);shortcuts.append(link);
+  }
+  const heading=document.createElement('strong');heading.textContent='魔法の扉でひとっとび';
+  guide.prepend(heading,shortcuts);
+  for(const [label,href] of [['参加するには','../../../#join'],['星灯りの街へ','../town/?arrival=future-gate'],['マンションへ','../../../tower/?from=diorama'],['ハロウィンの宮殿へ','../?theme=halloween'],['思い出アルバム','../../../#album']]){
     if(href.includes('tower/')&&guide.querySelector('[data-head-to="tower"]'))continue;
     const link=document.createElement('a');
     link.textContent=label;
@@ -267,19 +317,42 @@ function renderLocations() {
   }
 }
 
+let lastLabelFrame='';
+function placeSigns(width,height) {
+  const {x,y,scale}=camera;
+  const frame=[width,height,x|0,y|0,scale,position[0]|0,position[1]|0,nearby].join(':');
+  if(lastLabelFrame===frame)return;
+  lastLabelFrame=frame;
+  const foot=position[1]*scale+y;
+  const head=foot-actorHeight(position[1])*scale;
+  // Keep the nameplates inside the camera, away from the player's face.
+  const sizes=Array.from(controls.children,pin=>[pin.offsetWidth,pin.offsetHeight]);
+  for(const [index,pin] of Array.from(controls.children).entries()){
+    const [w,h]=sizes[index],{sign}=directions[index][1];
+    const cx=x+sign[0]*scale,cy=y+sign[1]*scale;
+    const onScreen=cx>=0&&cx<=width&&cy>=h&&cy<=height;
+    pin.style.visibility=onScreen?'':'hidden';
+    if(!onScreen)continue;
+    const left=Math.min(width-w/2-5,Math.max(w/2+5,cx));
+    const top=Math.abs(left-position[0]*scale-x)<w/2+22&&cy>head-6&&cy-h<foot?
+      Math.max(h+5,head-6):cy;
+    pin.style.transform='translate(-50%,-100%) translate('+Math.round(left-cx)+'px,'+Math.round(top-cy)+'px)';
+  }
+}
 function centerCamera(elapsed=1) {
   const width=view.clientWidth,height=view.clientHeight;
   if (!width || !height) return;
   const focus=motion?.pose ?? position;
   const target=districtCamera({width,height,position:focus,overview,inside:Boolean(venue)});
   if (view.dataset.scale && camera.scale===target.scale &&
-      Math.abs(target.x-camera.x)<.02 && Math.abs(target.y-camera.y)<.02) return;
+      Math.abs(target.x-camera.x)<.02 && Math.abs(target.y-camera.y)<.02) {placeSigns(width,height);return;}
   const follow=1-Math.exp(-Math.max(0,elapsed)*16);
   camera={x:camera.x+(target.x-camera.x)*follow,y:camera.y+(target.y-camera.y)*follow,scale:target.scale};
   world.style.transform=`translate(${camera.x.toFixed(2)}px,${camera.y.toFixed(2)}px) scale(${camera.scale.toFixed(4)})`;
   world.style.setProperty('--world-scale',String(camera.scale));
   world.style.setProperty('--marker-scale',String(1/camera.scale));
   view.dataset.scale=camera.scale.toFixed(4);
+  placeSigns(width,height);
 }
 
 function showPlaceLink(link=venue?.link) {
@@ -289,6 +362,11 @@ function showPlaceLink(link=venue?.link) {
   placeLink.href=link.href;
 }
 
+// The scenery may decode before the walking sprite. Keep the action unavailable
+// until openPlace can actually accept the first tap.
+function updateVisit() {
+  visit.disabled=scenePending || root.dataset.walkerState!=='ready' || Boolean(motion) || (!nearby&&!album);
+}
 function updateLocation() {
   const closest=directions.reduce((best,[id,place])=>{
     const gap=distance(position,place.point);
@@ -299,13 +377,15 @@ function updateLocation() {
   priorTarget=nearby;
   const place=(venue?.spots ?? places)[nearby];
   el('place-name').textContent=place?.label ?? venue?.title ?? area.title;
-  spotStatus.textContent=nearby==='gate' ? '結界は創り手の街区につながっています。' :
+  spotStatus.textContent=nearby==='gate' ? '下の行き先を選ぶと、光の道が現れます。' :
     nearby==='tower' ? '見学室とフロア案内はマンションの中にあります。' :
-    venue?.note ?? '道をタップすると歩いて向かいます。';
-  visit.textContent=place?.action ?? '近くを調べる';
-  visit.disabled=!nearby;
+    venue?.note ?? '行き先を選ぶと光の道を歩きます。';
+  visit.textContent=place?.action ?? '星図から選ぶ';
+  updateVisit();
   spotButton.hidden=!(place || venue);
   for (const pin of controls.children) pin.classList.toggle('near',pin.dataset.location===nearby);
+  for (const item of quick.querySelectorAll('[data-stop]'))
+    item.setAttribute('aria-current',String(item.dataset.stop===nearby));
   showPlaceLink();
 }
 
@@ -348,7 +428,7 @@ function finishMotion(exit) {
   motion=null;
   motionControls.hidden=true;
   delete view.dataset.playing;
-  visit.disabled=!nearby;
+  updateVisit();
   spotButton.disabled=false;
   delete citizen.dataset.seated;
   seatedFrame.hidden=true;
@@ -455,6 +535,17 @@ function tick(time) {
   } else {
     paintAvatar(stride,false);
   }
+  const target=route.length&&directions.find(([,place])=>distance(place.point,route.at(-1))<1);
+  if(target){
+    if(!view.dataset.target||view.dataset.target!==target[0]){
+      view.dataset.target=target[0];
+      spotStatus.textContent=target[1].label+'へ移動中…';
+    }
+  }else if(view.dataset.target){
+    delete view.dataset.target;
+    priorTarget=null;updateLocation();
+  }
+  sparkle(time,venueId||areaId,position,route,gameShell.motionAllowed()&&!document.querySelector('dialog[open]'),Boolean(vector));
   centerCamera(elapsed);
   run();
 }
@@ -468,6 +559,7 @@ function setCamera(whole) {
 }
 
 function changeVenue(id, districtArrival) {
+  destinations.open=false;
   if (id===venueId && !districtArrival) return;
   if (motion) finishMotion();
   for (const open of [dialog,activityDialog,spotDialog,el('shop-dialog'),el('bookmark')]) if (open.open) open.close();
@@ -548,7 +640,8 @@ function setLighting(mode) {
 }
 
 function openPlace() {
-  if (!nearby || blocked()) return;
+  if(blocked())return;
+  if(!nearby){el('stars-open').click();return;}
   route=[];
   movement.reset();
   const place=(venue?.spots ?? places)[nearby];
@@ -559,16 +652,17 @@ function openPlace() {
   if (venue) {
     if (place.vehicle) {
       recordCity('shop-'+place.vehicle,place.label,venue.image);
-      activities.openVehicle(place.label,vehicleStudio(place.vehicle,{id:activeSpotActor?.noteId}),place.vehicle);
+      activities.openVehicle(place.label,paintShop(vehicleStudio(place.vehicle,{id:activeSpotActor?.noteId}),place.vehicle,recordCity),place.vehicle);
       return;
     }
     if (!(place.ride || nearby==='lookout')) journey.remember(venueId,nearby);
-    if (place.shelf) activities.openShelf(place.shelf,place.label);
+    if (place.shelf) activities.openShelf(place.shelf,place.label,()=>goTo(venue.spots.register.point));
     if (place.ride) activities.openRide(place.ride,place.label);
     if (place.motion) startMotion(place.motion);
     if (place.lamp) activities.openGlass(place.label,showReflections);
     if (place.reflection) spotStatus.textContent=activities.reflectionStatus();
     if (place.description) showDescription(place);
+    if (nearby==='counter') activities.openLatte(()=>goTo(venue.spots.reading.point));
     if (nearby==='counter') spotStatus.textContent='コーヒーを受け取りました。窓辺の読書席に、誰かのしおりが置いてあります。';
     if (nearby==='reading') {
       spotStatus.textContent='しおりの裏に、小さく部屋番号が書かれていました。マンションの掲示板に手がかりがありそうです。';
@@ -702,13 +796,14 @@ window.addEventListener('popstate',event=>{
   }
 });
 root.addEventListener('keydown',event=>{
-  if (!event.repeat && !event.target.closest('button,a,dialog') && ['e','enter'].includes(event.key.toLowerCase())) {
+  if (!event.repeat && !event.target.closest('button,a,dialog,summary,select') && ['e','enter'].includes(event.key.toLowerCase())) {
     event.preventDefault();
     openPlace();
   }
 });
 view.addEventListener('click',event=>{
-  if (event.target.closest('button,details')) return;
+  if (event.target.closest('button,details,a')) return;
+  if(destinations.open){destinations.open=false;return;}
   const rect=view.getBoundingClientRect();
   goTo([(event.clientX-rect.left-camera.x)/camera.scale,(event.clientY-rect.top-camera.y)/camera.scale]);
   view.focus({preventScroll:true});

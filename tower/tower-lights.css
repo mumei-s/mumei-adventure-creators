@@ -1,0 +1,207 @@
+/* After dusk the brass signs, door lights and book spines carry the same colours. */
+:root {
+  --ink:#091322;
+  --paper:#faf4e9;
+  --line:#38435a;
+  --gold:#ffdb9a;
+  --muted:#bfcbdb;
+  --brass:#ceae775c;
+}
+body[data-game-page=tower] {background:radial-gradient(ellipse 85vw 970px at 80% 0,#223d60,transparent),linear-gradient(#0b192c,#091220 50%,#0b192c)}
+body[data-game-page=tower] .shell {width:min(var(--game-content-width,1360px),94%)}
+.site-header {background:#091421bf;border-color:var(--brass)}
+.brand-mark {border-radius:18px 18px 3px 3px;transform:none;position:relative;padding-top:11px}
+.brand-mark:before {position:absolute;content:'✦';font:10px/1 var(--serif);color:var(--gold);top:2px;left:50%;transform:translateX(-50%)}
+.header-inner .return-door {display:inline-flex;gap:5px;align-items:center;color:var(--gold)}
+.header-inner nav a {min-height:40px;display:inline-flex;align-items:center}
+.header-inner .button, .header-inner [data-game-settings] {background:#0b18278a;border:1px solid var(--brass);border-radius:8px}
+#main .hero {position:relative;isolation:isolate;min-height:0;background:#081526;margin:26px auto 0;border:1px solid var(--brass);border-bottom:0;border-radius:24px 24px 0 0;display:block}
+#main .hero-visual {position:absolute;inset:0 0 0 25%;min-height:0;aspect-ratio:auto;z-index:-1}
+#main .hero-visual img {object-position:50% 51%}
+#main .hero-visual:after {background:linear-gradient(90deg,#081526,#0815269c 21%,#08152600 62%),linear-gradient(0deg,#091322cc,transparent 30%)}
+#main .hero-copy {padding:clamp(44px,5vw,72px);max-width:660px}
+#main .hero-kicker {margin:0 0 12px;color:var(--gold);font:500 12px/1.5 var(--sans);letter-spacing:.2em}
+#main h1 {font:500 clamp(38px,4.6vw,67px)/1.36 var(--serif);letter-spacing:.07em;text-shadow:0 2px 14px #081526}
+#main .hero-lead {margin:17px 0 28px;font-size:clamp(14px,1.2vw,17px);line-height:1.9;color:#e0e6ef;text-shadow:0 1px 4px #091220}
+.hero .hero-play,.desk-actions {display:flex;gap:12px;flex-wrap:wrap}
+.hero .button,.desk-actions .button,#story-visit {font-size:15px;font-weight:600;min-height:50px;border-radius:9px;padding-inline:21px}
+.hero .outline,.desk-actions .outline {background:#06142990;border-color:#e5cda7a8}
+.button.primary {background:linear-gradient(115deg,#ffe8ba,#e8bc74);color:#281d14;border-color:#ffdfaa;box-shadow:inset 0 1px #fff6deba,0 4px 20px #e2a35521}
+.button.primary:hover {background:#fff0c9}
+.hero .hero-utilities {display:flex;align-items:center;gap:22px;margin-top:13px;padding:0;border:0}
+.hero-utilities .quiet {font-size:14px;margin:0;color:#f3dfbe}
+.fireflies {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.fireflies:before,.fireflies:after {
+  content:'';position:absolute;left:19%;top:8%;width:3px;height:3px;border-radius:50%;color:#ffedb0;
+  box-shadow:7vw 16vh 0,12vw 4vh 0,15vw 9vh 2px 1px,18vw 32vh 0,25vw 23vh 2px 1px,31vw 8vh 0,37vw 41vh 0,46vw 25vh 1px,51vw 12vh 1px 1px,58vw 38vh 0;
+  filter:drop-shadow(0 0 5px #ffbb54);
+}
+.fireflies:after {top:28%;left:9%;opacity:.58}
+@media(prefers-reduced-motion:no-preference) {
+  body:not([data-game-motion=reduced]) .fireflies:before {animation:tower-motes 8s ease-in-out infinite alternate}
+  body:not([data-game-motion=reduced]) .fireflies:after {animation:tower-motes 11s -3s ease-in-out infinite alternate-reverse}
+}
+@keyframes tower-motes {from{opacity:.25;transform:translateY(25px)}to{opacity:1;transform:translate(5px,-18px)}}
+#today {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:22px;width:100%;margin:0;padding:22px clamp(16px,4vw,54px);border:1px solid var(--brass);background:linear-gradient(110deg,#312837,#152640 57%,#1d3147)}
+.mail-mark {color:#fada98;display:grid;place-items:center;width:55px;height:40px;font:26px var(--serif);border:1px solid #f3c780;border-radius:5px;background:linear-gradient(32deg,transparent 49%,#e8bf7766 50%,transparent 52%),linear-gradient(-32deg,transparent 49%,#e8bf7766 50%,transparent 52%);transform:rotate(-8deg);box-shadow:0 5px 18px #0003}
+.invitation-text small {display:block;color:#f8cd8f;font-size:11px;letter-spacing:.16em}
+#today h2 {font-weight:500;color:#fff5e1;margin:4px 0}
+#today p {color:#c7d3e4;margin:0;max-width:45em}
+#story-visit {font-size:14px}
+.overview {background:#0b1829b8;border-color:var(--brass);border-radius:0 0 22px 22px}
+#main :is(.directory,.shared-directory,.cutaway,.move-in) {margin-top:clamp(40px,5.4vw,75px);scroll-margin-top:20px}
+.move-in {display:grid;grid-template-columns: minmax(0, .92fr) minmax(0,1.08fr);background:#10203a;border:1px solid var(--brass);border-radius:18px;overflow:hidden}
+.welcome-desk,.check-in-guide {min-width:0;padding:clamp(20px,3vw,45px)}
+.welcome-desk {display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,#0913251a,#091325df 47%,#081426),url('./assets/reading.webp') center/cover;padding-top:105px}
+#main .welcome-desk h2,#main .shared-directory h2 {font:500 clamp(26px,3.1vw,43px)/1.35 var(--serif)}
+.welcome-desk>p:not(.hero-kicker) {margin:13px 0 22px;max-width:31em;font-size:14px;color:#f5e9dd;line-height:1.85}
+.check-in-guide ol,.intake-steps {list-style:none;padding:0;margin:0;counter-reset:stage}
+.check-in-guide li,.intake-steps li {counter-increment:stage}
+.check-in-guide li {position:relative;padding:0 0 16px 52px}
+.check-in-guide li:before,.intake-steps li:before {content:counter(stage,decimal-leading-zero);font:20px/1 var(--serif);color:var(--gold)}
+.check-in-guide li:before {position:absolute;left:0;top:1px;width:36px;height:36px;border:1px solid var(--brass);border-radius:50%;display:grid;place-items:center}
+.check-in-guide li:not(:last-child):after {content:'';position:absolute;top:40px;left:18px;height:calc(100% - 42px);border-left:1px solid var(--brass)}
+.check-in-guide p {color:#c7d3e4;font-size:13px;line-height:1.75;margin-top:4px}
+.check-in-guide summary {cursor:pointer;color:var(--gold);font-size:14px;padding-block:10px;border-top:1px solid var(--brass)}
+.check-in-guide .entry {width:100%}
+.check-in-guide .golden-intro {display:inline}
+.golden-intro a {margin-right:14px}
+.intake-steps {display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--brass)}
+.intake-steps li {display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.intake-steps li[aria-current] {color:var(--gold);font-weight:700}
+.intake-steps li:before {font-size:16px}
+.prompt-tabs button {white-space:normal;line-height:1.45;min-width:0}
+.prompt-dialog :is(input,select,textarea) {font-size:16px}
+.prompt-dialog input.visually-hidden {width:1px;min-width:0;min-height:0}
+#prompt-import {scroll-margin-block-start:420px}
+.prompt-dialog :is(.dialog-pad,.dialog-inner) {min-width:0}
+.prompt-dialog .prompt-text {font-size:13px}
+.prompt-dialog .dialog-pad>label:first-of-type small {display:inline-block}
+.prompt-dialog .button {white-space:normal}
+.prompt-dialog .prompt-uploads label {background:#11243d;border:1px dashed #8597b0}
+/* Directory windows form a panorama across each floor. */
+.directory-grid {border-color:var(--brass);border-radius:16px;overflow:clip;background:linear-gradient(132deg,#132842,#0b1628)}
+.elevator {background:linear-gradient(145deg,#27354c,#0b1729 75%);border-color:var(--brass);box-shadow:inset -1px 0 #e1ac6140}
+.all-residents {width:100%;background:#101e31;border:1px solid var(--brass);color:var(--gold);border-radius:7px;margin-bottom:14px;min-height:44px;font-size:14px}
+.all-residents[aria-pressed=true] {background:var(--gold);color:#0b1c34}
+.floor-choice:not([aria-pressed=true]) {background:linear-gradient(140deg,#283c53,#182437);border-color:#667181}
+.floor-choice[data-occupied=true]:not([aria-pressed=true]):after,.elevator-legend span {background:#ffd689;box-shadow:0 0 7px #ffc364}
+#floor-name {font:500 18px var(--serif);color:#fae9cc}
+#floor-name:empty {display:none}
+.floor-empty {padding:25px 0;color:var(--muted);font-size:14px}
+.floor-stair {border-radius:7px;background:#0e192a}
+.floor-main[data-view=grove] {--scene:url('./assets/view-grove.webp')}
+.floor-main[data-view=coast] {--scene:url('./assets/view-coast.webp')}
+.floor-main[data-view=city] {--scene:url('./assets/view-city.webp')}
+.floor-main[data-view=stars] {--scene:url('./assets/view-stars.webp')}
+.floor-main[data-view=all] .room-cards {grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.room-card.vacant-card,.room-card.occupied {justify-content:flex-start;background:linear-gradient(160deg,#1e3652,#122339);border-color:#405371;border-radius:10px}
+.room-card.occupied {border-color:#bb985cba}
+.room-card:is(:hover,:focus-visible){border-color:var(--gold);background:#213551}
+.room-card .card-label {font-size:11px}
+.room-card .card-number {font-weight:550;font-size:13px;color:#fae8c9}
+.window-view {position:relative;background:linear-gradient(0deg,#0c192caa,var(--tint)),var(--scene) var(--pan) var(--horizon)/200% auto no-repeat;opacity:.68}
+.window-view:before {content:'';position:absolute;inset:0;border:6px solid #101c2b;box-shadow:inset 0 0 0 1px #b69466a3,inset 0 0 27px #040912ad;background:repeating-linear-gradient(90deg,transparent 0 calc(33.333% - 3px),#142437 calc(33.333% - 3px) 33.333%),linear-gradient(180deg,transparent 24%,#13243a 24% 27%,transparent 27%)}
+.room-card:hover .window-view {opacity:1}
+.bay.occupied:not(.public-bay){outline:1px solid #edc588;outline-offset:-1px}
+.cutaway-viewport {border-color:var(--brass);border-radius:13px}
+.public-bay img {image-rendering:auto}
+#main .shared-directory {padding:0;background:transparent;border:none}
+.shared-shortcuts {gap:14px}
+.shared-shortcuts .facility-stop {display:flex;position:relative;isolation:isolate;min-height:clamp(145px,14vw,213px);align-items:flex-start;flex-direction:column;justify-content:end;gap:4px;padding:18px;background:#13243e;overflow:hidden;border-radius:14px;border:1px solid #dfc2905e}
+.facility-stop img,.facility-stop:before {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;z-index:-2}
+.facility-stop:before {content:'';background:linear-gradient(180deg,#0a132622,#07101db8 57%,#051120 100%);z-index:-1}
+.facility-stop .level {position:absolute;top:12px;left:12px;background:#061326eb;font:500 18px var(--serif);padding:4px 10px;border-radius:6px;border:1px solid var(--brass)}
+.facility-stop strong {font:500 clamp(16px,1.5vw,23px)/1.34 var(--serif);color:#fff7e8;text-shadow:0 1px 4px #000}
+.facility-stop small {font-size:12px;color:#edd8b0}
+.shared-shortcuts .facility-stop:hover {border-color:#ffc773}
+.shared-shortcuts .facility-stop:hover img {filter:brightness(1.35)}
+@media(min-width:870px){.facility-stop:first-child {grid-column:span 2}}
+@media(max-width:869px){.shared-shortcuts {grid-template-columns:repeat(3,minmax(0,1fr))}}
+#main .game-home-links {margin-top:42px}
+#main .game-home-links>a,#main .game-home-links>button {background:#102037;border-radius:8px;border-color:var(--line);font-size:13px}
+/* Inside a suite or lounge */
+.room-dialog,.prompt-dialog,.shared-dialog {background:linear-gradient(125deg,#142744,#0b1626 78%);border:1px solid #ab946e;border-radius:15px}
+.room-dialog .dialog-bar,.prompt-dialog .dialog-bar,.shared-dialog .dialog-bar {background:#0a1729;border-color:var(--brass)}
+.room-dialog .room-controls,#shared-controls {background:#0a1729;border-color:var(--brass)}
+.room-browse {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;border-bottom:1px solid var(--brass)}
+.room-browse .quiet {font-size:13px;min-height:44px}
+.room-header-actions .quiet,#room-address {color:#f1deb8}
+.room-header-actions .quiet {white-space:nowrap}
+.room-body .room-actions {gap:6px 14px}
+.room-body h2 {color:#fff3d8;font-size:clamp(23px,2.5vw,32px)}
+.room-articles h3 {color:var(--gold);font:500 20px var(--serif);border-bottom:1px solid var(--brass);padding-bottom:9px;margin-top:22px;scroll-margin-top:10px}
+.article-card {border-radius:4px 10px 10px 4px;background:linear-gradient(100deg,#1e324b,#12233b);padding:10px 13px;border-left:4px solid #608b9c}
+.article-card:nth-child(3n+1) {border-left-color:#996f96}
+.article-card:nth-child(3n) {border-left-color:#729d82}
+.article-card.featured-article {border-left-color:#edc07b;background:linear-gradient(100deg,#373144,#1b283c)}
+.article-copy {line-height:1.6}
+.article-copy time,.article-tag {font-size:11px}
+#shared-nav {background:#101d30;gap:6px;padding:7px 10px;scrollbar-color:#a08568 #101d30}
+.shared-nav-button {font-size:12px;min-height:38px;background:#192941;border-color:#425571;border-radius:7px}
+.shared-nav-button[aria-current=location] {background:#f7dba4;color:#0c1929}
+#shared-details>p {font-size:13px;margin-block:8px}
+#shared-details .button {min-height:42px;font-size:13px}
+#shared-details .guest-links {display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;flex-basis:100%;width:100%;margin-bottom:7px}
+.guest-links p {grid-column:1/-1;font-size:13px}
+.guest-links .button {min-width:0;justify-content:flex-start;background:#14263e;border-color:#405068;border-radius:8px}
+.guest-links span {font:18px/1 var(--serif);color:var(--gold)}
+.guest-links strong {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;font-weight:500}
+button.lounge-guest {cursor:pointer;pointer-events:auto;padding:0;background:none;border:0}
+button.lounge-guest:is(:hover,:focus-visible) {filter:drop-shadow(0 0 5px #ffe4a4)}
+.shared-dialog .dialog-bar .quiet {font-size:12px;min-height:38px}
+@media(max-width:870px) {
+  .move-in {grid-template-columns:1fr}
+  .desk-actions .button,.hero .button {font-size:14px;padding-inline:14px}
+  #main .hero-copy {padding:36px 26px}
+  #today {gap:14px}
+  .mail-mark {display:none}
+  #today {grid-template-columns:minmax(0,1fr) auto}
+  .hero .hero-utilities {gap:15px}
+  .shared-dialog .dialog-bar .quiet {font-size:11px;padding-inline:4px}
+}
+@media(max-width:640px) {
+  .room-dialog .dialog-bar {grid-template-columns:auto 1fr auto;gap:5px;padding-inline:9px}
+  #room-address {text-align:center;white-space:nowrap}
+  body[data-game-page=tower] .header-inner nav {gap:6px}
+  #main .hero {margin-top:12px}
+  #main .hero-visual {inset:0 0 auto;height:228px}
+  #main .hero-visual img {object-position:center 43%}
+  #main .hero-visual figcaption {display:none}
+  #main .hero-visual:after {background:linear-gradient(0deg,#081526,#08152622 36%,transparent)}
+  #main .hero-copy {padding:192px 18px 14px}
+  #main h1 {font-size:clamp(27px,8vw,40px);line-height:1.34}
+  #main .hero-lead {font-size:13px;margin:12px 0 17px;line-height:1.75}
+  #main .hero-kicker {font-size:10px;margin-bottom:6px}
+  .hero .hero-play,.desk-actions {gap:7px;display:grid;width:100%;grid-template-columns:1fr 1fr}
+  .desk-actions .button,.hero .button {padding:9px 4px;font-size:13px}
+  .hero .hero-utilities {width:100%;gap:6px;justify-content:space-between;margin-top:8px}
+  .hero-utilities .quiet {font-size:13px}
+  #today {display:block;padding:16px 18px}
+  #today p {font-size:12px}
+  #story-visit {margin-top:12px;min-height:44px;width:100%}
+  .welcome-desk {padding-top:78px}
+  .check-in-guide li {padding-left:43px}
+  .check-in-guide li:before {width:31px;height:31px;font-size:16px}
+  .check-in-guide li:not(:last-child):after {top:34px;left:16px}
+  .intake-steps li {font-size:11px;gap:3px}
+  .intake-steps li:before {font-size:12px}
+  .floor-header h3 {font-size:24px}
+  #floor-name {font-size:15px}
+  .floor-main[data-view=all] .room-cards,.shared-shortcuts {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .shared-shortcuts .facility-stop {padding:13px 10px;min-height:145px}
+  .facility-stop:first-child {grid-column:span 2}
+  .facility-stop strong {font-size:15px}
+  .facility-stop small {font-size:11px}
+  .shared-dialog .dialog-bar .quiet {font-size:10px}
+  #shared-details .guest-links {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #shared-details .guest-links .button {padding-inline:6px;font-size:12px}
+}
+@media(max-width:365px) {
+  .room-header-actions {gap:6px}
+  .room-dialog .dialog-bar .quiet,.room-dialog #room-address {font-size:11px}
+  .room-header-actions [data-game-settings] {padding-inline:6px}
+  .hero .button,.desk-actions .button {font-size:12px}
+  .card-label,.card-number,.vacant-card .card-title,.room-browse .quiet {font-size:11px}
+  .header-inner .return-door svg {display:none}
+}

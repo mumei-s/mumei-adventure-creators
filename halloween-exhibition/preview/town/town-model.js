@@ -120,7 +120,7 @@ export function interactTown(previous,targetId,choiceId){
     return say(previous,target.name,f.ending?'おかえり。祭りの夜は、何度だって歩いていいんだよ。':objective(s));
   }
   if(targetId==='baker'){
-    if(f.intro&&!f.breadTaken){if(choiceId==='bread'){f.breadTaken=true;s.inventory.festivalBread=1;return say(s,target.name,'リュカへの包み、お願いね。城の西の道で待っているよ。橋は三つ、どれを渡っても東の街へ行けるよ。');}return say(previous,target.name,'リュカに頼まれた旅人さんね。門の見張りを交代できないあの子に、焼きたての月麦パンを届けて。',[choice('bread','パンの包みを預かる')]);}
+    if(f.intro&&!f.breadTaken){if(choiceId==='bread'){f.breadTaken=true;s.inventory.festivalBread=1;return say(s,target.name,'リュカへの包み、お願いね。城の西の道で待っているよ。橋は三つ、どれを渡っても東の街へ行けるよ。');}return say(previous,target.name,'リュカの使いで来てくれたのね。門の見張りを交代できないあの子に、焼きたての月麦パンを届けて。',[choice('bread','パンの包みを預かる')]);}
     return say(previous,target.name,f.breadDelivered?'包みを届けてくれてありがとう。今夜はシナモンとお星さまの香り！':'ようこそ月麦市場へ。城の西の道にいるリュカが、何か困っているみたい。');
   }
   if(targetId==='waxkeeper'){
@@ -134,13 +134,13 @@ export function interactTown(previous,targetId,choiceId){
     f.lamps.push(targetId);return say(s,target.name,`月糸を結ぶと、小さな星のように灯りがふくらんだ。${f.lamps.length===3?'三つの灯籠がともった。リュカに知らせよう。':`あと${3-f.lamps.length}つの灯籠に、光を届けよう。`}`,[],{notice:`街の灯り ${f.lamps.length}/3`});
   }
   if(targetId==='archivist'){
-    if(f.stamps.length===3&&!f.starComplete){f.starComplete=true;s.inventory.starCharm=1;s.maxHp=72;s.hp=Math.min(72,s.hp+12);return say(s,target.name,'街の三つの星、全部見つけたんだね。これは三ツ星の護符。目印をたどった旅人を、ずっと見守ってくれるよ。',[],{notice:'三ツ星の護符を受け取った。最大体力が12増えた。'});}
+    if(f.stamps.length===3&&!f.starComplete){f.starComplete=true;s.inventory.starCharm=1;s.maxHp=72;s.hp=Math.min(72,s.hp+12);return say(s,target.name,'街の三つの星、全部見つけたんだね。これは三ツ星の護符。目印をたどったあなたを、ずっと見守ってくれるよ。',[],{notice:'三ツ星の護符を受け取った。最大体力が12増えた。'});}
     if(f.act1Complete&&!f.riverClue){f.riverClue=true;return say(s,target.name,'水門の星歯車は、工房の三色の音で調律するの。「夕暮れの琥珀 → 水の青 → 月の銀」。それから庭園の月映しの水を。二つがそろえば南の水門を直せる。机の記録でも読み返せるよ。');}
     return say(previous,target.name,f.riverClue?'調律の順番は「琥珀 → 青 → 銀」。星の印を三つ見つけたら、また教えて。':'街の片隅には三つの星の印が隠れているの。市場、運河、庭園。集めてきたら、小さなお礼を。');
   }
   if(targetId==='river-book'){
     if(!f.act1Complete)return say(previous,target.name,'古い図に、水門と三色の星が描かれている。街の灯りを取り戻したら、司書に聞いてみよう。');
-    f.riverClue=true;return say(s,target.name,'〈水門の記録〉 星歯車の調律は「琥珀 → 青 → 銀」。星歯車に月映しの水を注ぎ、流れを選ぶ。静かな流れは影の力を弱め、きらめく流れは旅人の灯りを満たす。');
+    f.riverClue=true;return say(s,target.name,'〈水門の記録〉 星歯車の調律は「琥珀 → 青 → 銀」。星歯車に月映しの水を注ぎ、流れを選ぶ。静かな流れは影の力を弱め、きらめく流れはランタンの灯りを満たす。');
   }
   if(targetId==='clocksmith')return say(previous,target.name,f.act1Complete?'星歯車は中央の調律盤で目を覚ます。正しい三つの色を続けて鳴らしてみて。わからなければ東の夜の書庫へ。':'街の灯りが止まると、歯車も眠るんだ。まずは灯守のリュカを手伝ってあげて。');
   if(targetId==='gear-console'){
@@ -184,7 +184,7 @@ export function interactTown(previous,targetId,choiceId){
   }
   if(targetId==='innkeeper'||targetId==='bench'){
     if(choiceId==='rest'){s.hp=s.maxHp;s.energy=1;s.checkpoint={mapId:s.mapId,position:{...s.position}};return say(s,target.name,'あたたかな灯りの下で、ゆっくりひと休みした。体力がすべて戻った。ここからまた、歩き出そう。',[],{notice:'体力が回復した。ここが新しい休憩場所になった。'});}
-    return say(previous,target.name,targetId==='innkeeper'?'三日月亭へようこそ。祭りを手伝う旅人さんの休憩は、お代をいただかない決まりなの。':'運河を渡る風は、パンと花の匂いがする。ひと休みしていこうか。',[choice('rest','休んで体力を回復する')]);
+    return say(previous,target.name,targetId==='innkeeper'?'三日月亭へようこそ。祭りを手伝うみんなの休憩は、お代をいただかない決まりなの。':'運河を渡る風は、パンと花の匂いがする。ひと休みしていこうか。',[choice('rest','休んで体力を回復する')]);
   }
   if(targetId==='fountain')return say(previous,target.name,f.ending?'噴水のしずくに、小さな祭りの光がいくつも映っている。時計塔の音が、街の向こうまで届いた。':'噴水の水面に、止まった時計塔が映っている。街の灯りが戻れば、水もまた動き始めるだろう。');
   return say(previous,target.name,'祭りの街の片隅に、小さな物語が息づいている。');

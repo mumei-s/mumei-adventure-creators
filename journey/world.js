@@ -1,5 +1,7 @@
 import {roster, completeRoster, room, house, exhibit} from './people.js';
-import {areas, portrait, postcard, diary, download} from './album.js';
+import {areas, portrait, postcard, diary, download} from './album.js?v=2';
+import {community} from './participate.js';
+import {bindMap,city} from './map.js';
 
 const trip = window.AtelierJourney;
 const $ = selector => document.querySelector(selector);
@@ -8,8 +10,7 @@ const district = 'halloween-exhibition/preview/diorama-city/';
 const gallery = 'halloween-exhibition/preview/';
 let rosterReady = false;
 const ready = completeRoster().finally(()=>{rosterReady = true;});
-const initial = trip.profile();
-if (initial.guest && !initial.avatar) trip.setGuest({...initial,avatar:trip.outfits[0].avatar});
+const profileIcon=$('#portrait svg').cloneNode(true);
 let currentPanel = '', renderId = 0;
 const dayNumber = () => Math.floor(Date.parse(trip.today())/86400000);
 const {dateMessage,adventure} = trip;
@@ -57,8 +58,7 @@ function face(person) {
   return badge;
 }
 function traveler() {
-  const player = trip.profile();
-  return player.avatar ? player : {...player,avatar:trip.outfits[0].avatar,atlas:true};
+  return trip.profile();
 }
 function show(id,title) {
   currentPanel = id;
@@ -82,16 +82,18 @@ function close() {
 }
 function refresh() {
   const player = traveler();
-  $('#traveler').textContent = player.name;
-  $('#portrait').replaceChildren();
-  void portrait($('#portrait'),player);
+  $('#traveler').textContent = player.guest && player.name==='ゲスト' ? '自分の設定' : player.name;
+  const portraitSlot=$('#portrait').cloneNode(false);
+  portraitSlot.append(profileIcon.cloneNode(true));
+  $('#portrait').replaceWith(portraitSlot);
+  if(player.avatar) void portrait(portraitSlot,player);
   const quest = adventure();
-  $('#progress').textContent = quest.reward ? '今日の配達完了　✦' : '旅の灯り　'+quest.count+' / 3';
-  $('#start span').textContent = quest.reward ? '配達記念の絵はがき' : quest.count===3 ? '手紙の謎を解く' : quest.count ? '旅の続きをひらく' : '猫の手紙をひらく';
-  $('#quick').textContent = trip.events().length ? '旅のアルバムを見る　›' : '旅の絵はがきをつくる　›';
+  $('#progress').textContent = quest.reward ? '今日の配達完了　✦' : '手紙の灯り　'+quest.count+' / 3';
+  $('#start span').textContent = quest.reward ? '配達記念の絵はがき' : quest.count===3 ? '手紙の謎を解く' : quest.count ? '手紙の続きをひらく' : '街の手紙をひらく';
+  $('#quick').textContent = trip.events().length ? '思い出アルバムを見る　›' : '絵はがきをつくる　›';
 }
 function letter() {
-  show('letter','郵便猫ルカの手紙');
+  show('letter','街の住人からの手紙');
   const quest = adventure();
   if (quest.reward) {
     content.append(make('div',quest.story[3],'notePaper'),hint('今日の配達は完了。次の手紙は日本時間の午前0時に届きます。'),
@@ -100,7 +102,7 @@ function letter() {
   }
   const player = trip.profile();
   const paper = make('div','','notePaper');
-  paper.append(make('p',player.name+'さんへ'),make('p','雨で手紙の文字が消えちゃった。街とマンション、宮殿に残った三文字を集めて、ぼくと手紙を届けてくれない？'),make('small','郵便猫　ルカより'));
+  paper.append(make('p',player.guest && player.name==='ゲスト'?'扉をひらいたあなたへ':player.name+'さんへ'),make('p','雨にぬれて、手紙の大切なところが三文字だけ消えてしまいました。作家の家、マンションの一室、宮殿の展示を訪ねて、消えた言葉を見つけてください。'),make('small','星灯りの街の住人より'));
   content.append(paper);
   const stops = make('div','','stops');
   content.append(stops);
@@ -125,8 +127,8 @@ function letter() {
     stops.append(destination);
   });
   if (quest.count===3) puzzle(quest,code);
-  else content.append(hint('行く順番は自由です。寄り道でも、同じエリアで見つけた灯りなら使えます。集めたら「旅の入口」に戻ってください。'),
-    group(action('旅人を設定',()=>go('profile')),action('絵はがきをつくる',()=>go('album'))));
+  else content.append(hint('行く順番は自由です。寄り道でも、同じエリアで見つけた灯りなら使えます。集めたら「魔法の入口」に戻ってください。'),
+    group(action('名前と姿を選ぶ',()=>go('profile')),action('絵はがきをつくる',()=>go('album'))));
   if (!trip.persistent) content.append(hint('このブラウザでは次回まで記録を保存できない場合があります。'));
 }
 function puzzle(quest,code) {
@@ -161,8 +163,8 @@ function puzzle(quest,code) {
   content.append(action('並べ直す',reset));
 }
 
-function profile() {
-  show('profile','旅人の設定');
+function profile(afterSave) {
+  show('profile','名前と姿を選ぶ');
   const player = traveler();
   if (!player.guest) {
     const title = make('div','','tip');
@@ -170,8 +172,8 @@ function profile() {
     content.append(title,hint('マンションで本人確認したキャラクターを使っています。'),link('マンションへ','tower/','gold'),action('今日の手紙へ',()=>go('letter')));
     return;
   }
-  const name = make('input'); name.maxLength=24;name.value=player.name==='旅人'?'':player.name;name.placeholder='旅人';
-  const label=make('label','旅で使う名前');label.append(name);
+  const name = make('input'); name.maxLength=24;name.value=['ゲスト','灯守','庭師','司書'].includes(player.name)?'':player.name;name.placeholder='ニックネーム（任意）';
+  const label=make('label','街で使う名前');label.append(name);
   const id=make('input');id.maxLength=32;id.value=player.noteId;id.placeholder='例　ss_yr';id.autocapitalize='none';id.spellcheck=false;
   const handle=make('label','note ID（任意）');handle.append(id);
   const options = make('div','','choices');
@@ -182,11 +184,13 @@ function profile() {
       for (const other of options.children) other.setAttribute('aria-pressed',String(other===button));
     },'');
     button.setAttribute('aria-pressed',String(outfit.avatar===selected));
-    button.append(face({...outfit,atlas:true}),make('span',outfit.label));
+    const icon=face({...outfit,atlas:true});
+    if(!outfit.avatar) icon.replaceChildren(profileIcon.cloneNode(true));
+    button.append(icon,make('span',outfit.label));
     options.append(button);
   }
   const form=make('form','','set');
-  const save=make('button','この姿で旅をする','gold');
+  const save=make('button','この姿で遊ぶ','gold');
   form.append(options,label,handle,hint('登録なしで遊べます。IDはこの端末で行き先を選ぶために使います。入居の本人確認はマンションで行えます。'),save);
   id.oninput=()=>id.setCustomValidity('');
   form.onsubmit=e=>{
@@ -195,10 +199,12 @@ function profile() {
     if (noteId && !/^[a-z0-9_]{1,32}$/.test(noteId)) {
       id.setCustomValidity('英数字とアンダーバーでnote IDを入力してください。');id.reportValidity();return;
     }
-    trip.setGuest({noteId,name:name.value.trim()||noteId||'旅人',avatar:selected});
-    refresh();go('letter');
+    trip.setGuest({noteId,name:name.value.trim()||noteId,avatar:selected});
+    refresh();
+    if(typeof afterSave==='function') {history.replaceState(null,'','#album');afterSave();}
+    else go('letter');
   };
-  content.append(form,link('自分の部屋をつくる','tower/#prompt-play'));
+  content.append(form,action('自分の部屋をつくる',()=>go('resident')));
 }
 
 function neighbor(person) {
@@ -229,8 +235,9 @@ function people() {
   query.type='search';query.placeholder='名前・note ID・号室';query.setAttribute('aria-label',query.placeholder);
   const result=make('div');result.id='matches';
   const draw=()=>{
-    const key=query.value.normalize('NFKC').trim().replace(/^@/,'').toLowerCase();
-    const found=roster.filter(actor=>[actor.name,actor.id,actor.number?actor.number+'号室':''].some(field=>field.normalize('NFKC').toLowerCase().includes(key)));
+    const normalize=field=>field.normalize('NFKC').replace(/\s+/g,'').replace(/^@/,'').toLowerCase();
+    const key=normalize(query.value);
+    const found=roster.filter(actor=>[actor.name,actor.id,actor.number?actor.number+'号室':''].some(field=>normalize(field).includes(key)));
     result.replaceChildren(...found.map(neighbor));
     if (!found.length) result.append(hint('該当する作者が見つかりません。'));
   };
@@ -240,7 +247,7 @@ function people() {
 }
 
 function album(preselected,friend) {
-  show('album','旅のアルバム');
+  show('album','思い出アルバム');
   const view=renderId;
   if (!rosterReady) {
     content.append(hint('街の仲間を呼んでいます…'));
@@ -248,18 +255,19 @@ function album(preselected,friend) {
     return;
   }
   const player=traveler();
-  const opening={zone:'studio',id:'gate',date:trip.today(),title:'星灯りの街',art:'journey/starlight.webp'};
+  const opening={zone:'studio',id:'gate',date:trip.today(),title:'魔法の入口',art:'journey/door.webp'};
   const entries=trip.events();
   const selected=preselected ? entries.find(item=>item.id===preselected.id && item.date===preselected.date && item.zone===preselected.zone) : null;
-  const current=preselected?.zone==='studio' || friend ? opening : selected || entries[0] || opening;
+  const current=preselected?.zone==='studio' ? preselected : friend ? opening : selected || entries[0] || opening;
+  if(current.id==='festival') content.append(make('p','三つの印を集めた記念に。好きな仲間を2人まで選べます。','challenge'));
   const slot=make('div');
   const status=make('p');status.id='status';status.setAttribute('role','status');
   const stamp=make('input');stamp.maxLength=36;stamp.placeholder='絵はがきにひとこと（任意）';stamp.setAttribute('aria-label',stamp.placeholder);
   const guests=make('select');guests.setAttribute('aria-label','一緒に写るキャラクター');
-  guests.add(new Option('自分だけで写る',''));
+  guests.add(new Option(player.avatar?'自分だけで写る':'風景だけを写す',''));
   const cast=roster.filter(person=>person.avatar && player.avatar!==new URL(person.avatar,trip.home).href);
   for (const person of cast) guests.add(new Option('一緒に写る　'+person.name,person.id));
-  const match=friend||cast.find(person=>current.url?.startsWith('https://note.com/'+person.id+'/n/') || current.id==='house-'+person.id || (person.number && current.title===person.number+'号室'));
+  const match=friend||(player.avatar && cast.find(person=>current.url?.startsWith('https://note.com/'+person.id+'/n/') || current.id==='house-'+person.id || (person.number && current.title===person.number+'号室')));
   if (match && cast.includes(match)) guests.value=match.id;
   const extra=make('select');extra.setAttribute('aria-label','もう一人一緒に写るキャラクター');
   function updateCast() {
@@ -277,11 +285,11 @@ function album(preselected,friend) {
     try {await download(board,current);status.textContent='絵はがきをPNGで書き出しました。';}
     catch {status.textContent='画像を保存できません。もう一度お試しください。';}
   },'gold');
-  const draft=make('textarea');draft.readOnly=true;draft.rows=6;draft.hidden=true;draft.setAttribute('aria-label','note用の旅の記録');
+  const draft=make('textarea');draft.readOnly=true;draft.rows=6;draft.hidden=true;draft.setAttribute('aria-label','note用の街の記録');
   const share=action('note用にコピー',async()=>{
     const text=diary(current,entries,player,companions(),names.checked,stamp.value.trim());
     draft.value=text;draft.hidden=false;
-    try {await navigator.clipboard.writeText(text);status.textContent='旅の記録をコピーしました。';}
+    try {await navigator.clipboard.writeText(text);status.textContent='街の記録をコピーしました。';}
     catch {draft.focus();draft.select();status.textContent='下の文章を選択してコピーしてください。';}
   });
   let board,revision=0;
@@ -300,12 +308,19 @@ function album(preselected,friend) {
   guests.onchange=()=>{updateCast();void redraw();};
   stamp.oninput=extra.onchange=names.onchange=redraw;
   content.append(slot,stamp,guests,extra,toggle,group(save,share),status,draft);
+  if(player.guest && !player.avatar) {
+    content.append(action('自分の姿も入れたい方へ',()=>profile(()=>album(current,friend))));
+  }
   if (current.url) content.append(link('この作品をnoteで開く ↗',current.url));
   if (current.zone==='post') content.append(make('div',dateMessage[Math.floor(Date.parse(current.date)/86400000)%dateMessage.length][3],'notePaper'));
-  content.append(action('猫の手紙と集めた灯り',()=>go('letter')),make('h3','旅の記録'),hint('訪問先はこのブラウザに最大320件残ります。絵はがきは画像で保存できます。'));
+  content.append(action('街の手紙と集めた灯り',()=>go('letter')),action('黄金世代の広場と三つの印',()=>go('flags')),make('h3','街の記録'),hint('訪問先はこのブラウザに最大320件残ります。絵はがきは画像で保存できます。'));
   const list=make('div','','set');
   content.append(list);
   const items=[opening,...entries];
+  if(current.id==='festival') content.append(action('黄金世代の広場に戻る',()=>go('flags')));
+  else if (['playground-slide','park-bench','fair-wheel'].every(id=>entries.some(e=>e.zone==='city'&&e.id===id))) {
+    content.insertBefore(action('黄金の広場で記念撮影',()=>go('festivalPhoto'),'gold'),list);
+  }
   let limit=0;
   function more() {
     const page=items.slice(limit,limit+12);
@@ -329,15 +344,24 @@ function album(preselected,friend) {
 function menu() {
   show('menu','街の案内');
   const routes=make('div','','set');
-  routes.append(action('旅人の設定',()=>go('profile')),action('旅のアルバム',()=>go('album')),action('作者・部屋を探す',()=>go('people')));
+  routes.append(action('入居と参加方法',()=>go('join')),action('黄金世代の広場',()=>go('flags')),action('街の地図をひらく',openCity),action('街の住人からの手紙',()=>go('letter')),action('名前と姿を選ぶ',()=>go('profile')),action('思い出アルバム',()=>go('album')),action('作者・部屋を探す',()=>go('people')));
   for (const a of document.querySelectorAll('.places a')) routes.append(link(a.querySelector('strong').textContent+'　→',a.href));
   routes.append(link('水辺のカフェ',district+'?spot=cafe.counter'),link('地下駐車場','tower/?space=parking'),link('イラスト作成ツール','halloween/'),link('共同マガジン 魔法の入口 ↗','https://note.com/ss_yr/m/m642b82518aeb'),link('AI CREATIVE WORKS SELECT ↗','https://mumei-s.github.io/ai-creative-works-select/'),link('冒険クリエイター名鑑・対戦','directory.html'));
   content.append(routes);
 }
-const panels={people,profile,menu,letter,album};
+function openCity() {
+  close();
+  city();
+}
+bindMap();
+const panels={people,profile,menu,letter,album,...community({show,make,content,go,action,link,hint,album,map:openCity})};
 function route() {
   const id=location.hash.slice(1);
-  if (Object.hasOwn(panels,id)) panels[id]();
+  if (id==='city') {
+    if (panel.open) panel.close();
+    currentPanel='';
+    $('#city').scrollIntoView();
+  } else if (Object.hasOwn(panels,id)) panels[id]();
   else close();
 }
 for (const button of document.querySelectorAll('[data-panel]')) button.onclick=()=>go(button.dataset.panel);
@@ -353,6 +377,7 @@ window.addEventListener('storage',e=>{
   if (e.key?.startsWith('atelier-starlight-v1:')) {
     refresh();
     if (currentPanel==='letter') letter();
+    if (currentPanel==='rally' || currentPanel==='flags') panels[currentPanel]();
   }
 });
 function neighbors() {

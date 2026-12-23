@@ -144,11 +144,13 @@
       return item;
     };
     const home = globalThis.AtelierJourney?.home || new URL('../../', location.href).href;
+    menu.insertBefore(link(home+'#join','初めての方へ・入居と参加方法'),creatorDistrict);
+    menu.insertBefore(link(home+'#flags','2026年下半期 黄金世代の広場'),creatorDistrict);
     const street = document.getElementById('palace-town-entrance');
     const maze = document.getElementById('palace-maze-entrance');
     street.textContent = '街';
     maze.textContent = '宮殿の地下';
-    routes.replaceChildren(link(home,'旅の入口'), street, link(home+'tower/','マンション'), maze, link(home+'#album','アルバム'));
+    routes.replaceChildren(link(home,'魔法の入口'), street, link(home+'tower/','マンション'), maze, link(home+'#album','アルバム'));
     header.classList.add('journey-header');
   }
   function arrangeControls() {

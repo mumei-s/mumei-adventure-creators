@@ -140,7 +140,7 @@ async function openStory(){if(Date.now()<suppressClickUntil||$('detail').open)re
      area.append(room);
    }
    if(entry.submissionStatus==='submitted'){
-     const album=node('a','旅のアルバムで記念画像をつくる','work-link');
+     const album=node('a','思い出アルバムで記念画像をつくる','work-link');
      album.href=globalThis.AtelierJourney.home+'#album';
      area.append(album);
    }

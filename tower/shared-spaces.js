@@ -103,9 +103,15 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       links.replaceChildren();
       const floor=facilityFloors[stage.dataset.space];
       const rooms=(catalog?.rooms??[]).filter(room=>(room.avatarVersion||room.photo)&&room.id!==playerId).slice(0,floor.guests.length);
-      if(rooms.length)links.append(make('p','muted','名前を選ぶと、その住人の部屋を訪ねられます。'));
+      if(rooms.length)links.append(make('p','muted','ここで出会える住人　·　人物か名前を選ぶと部屋へ移動します。'));
       rooms.forEach((room,index)=>{
-        const guest=make('span','lounge-guest');
+        const visit=()=>{hideSpace();visitRoom(room.id);};
+        const guest=action('',visit,'lounge-guest');
+        const number=parkingNumber(room.slot,catalog.perFloor);
+        const label=room.avatarName || (room.noteId==='ss_yr'?'無名S note':room.name) || room.noteId;
+        guest.setAttribute('aria-label',number+'号室 '+label+'を訪ねる');
+        guest.title=number+'号室 '+label;
+        guest.addEventListener('pointerdown',event=>event.stopPropagation());
         const [u,v]=floor.guests[index],height=facilityActorHeight(floor,v);
         guest.style.left=`${100*u}%`;guest.style.top=`${100*v}%`;
         guest.style.height=`${100*height}%`;guest.style.width=`${100*height*.56/floor.aspect}%`;
@@ -114,10 +120,13 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         image.alt=room.name||room.noteId;
         if(room.avatarVersion)image.crossOrigin='anonymous';
         setArtworkSource(image,room.avatarVersion ? avatarImageUrl(room.id,room.avatarVersion) : room.photo);
-        guest.append(image,make('small','',room.name||room.noteId));
+        guest.append(image,make('small','',number+' · '+label));
         stage.append(guest);
         if(room.avatarVersion)autoResidentWalker(image,{atlas:room.world?.atlas===true})(0,false);
-        links.append(action(`${parkingNumber(room.slot,catalog.perFloor)} · ${room.name||room.noteId}`,()=>{hideSpace();visitRoom(room.id);}));
+        const link=action('',visit);
+        link.title=guest.title;
+        link.append(make('span','',number),make('strong','',label));
+        links.append(link);
       });
     };
   }
@@ -593,9 +602,12 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         backgroundUrl:new URL(`./assets/${space.image}.webp`,location.href).href,occupied:Boolean(actor?.id)});
     });
     details.append(create);
-    const album=make('a','button outline','旅のアルバム →');
+    const album=make('a','button outline','思い出アルバム →');
     album.href='../#album';
     details.append(album);
+    const entranceLink=make('a','quiet','魔法の入口へ →');
+    entranceLink.href='../';
+    details.append(entranceLink);
     if(id==='owner'){
       const link=make('a','button outline','無名S noteの作品を読む ↗');link.href='https://note.com/ss_yr';link.target='_blank';link.rel='noopener';details.append(link);
     }
@@ -635,6 +647,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         }
       }
       if(!dialog.open)dialog.showModal();
+      centerDestination();
       content.closest('.shared-scroll').scrollTop=0;
       if(id!=='owner'){render(id);return;}
       // The server validates the resident's key before returning isOwner.
@@ -656,10 +669,52 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     else if(animate)travel(levelFor(id),arrive);
     else arrive();
   }
+  function centerDestination(){
+    const active=nav.querySelector('[aria-current="location"]');
+    if(active && nav.clientWidth){
+      const box=active.getBoundingClientRect();
+      nav.scrollLeft+=box.left-nav.getBoundingClientRect().left+(box.width-nav.clientWidth)/2;
+    }
+  }
+  const shortcuts=document.querySelector('.shared-shortcuts');
+  // Tiny previews are enough behind the game. Sharpen the wide cards when they become visible.
+  const showPhotograph=typeof IntersectionObserver==='undefined' ? null : new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting || dialog.open)continue;
+      const photo=target.querySelector('img');
+      const original='./assets/'+sharedSpaces[target.dataset.space].image+'.webp';
+      if(photo.clientWidth>240 && photo.getAttribute('src')!==original){
+        const preview=photo.src;
+        photo.addEventListener('error',()=>{photo.src=preview;},{once:true});
+        photo.src=original;
+      }
+      showPhotograph.unobserve(target);
+    }
+  });
+  const stops=[
+    ['lobby','住人に会う'],['sky','空から街を眺める'],['concierge','モニターをのぞく'],
+    ['driveway','雨上がりの玄関へ'],['bicycle','自転車を飾る'],['motorcycle','バイクを並べる'],
+    ['parking','車を見学する'],['parkingTower','愛車を登録する'],['boiler','配管をたどる'],
+    ['seismic','免震装置を動かす'],['owner','オーナー専用']
+  ];
+  for(const [id,caption] of stops){
+    const space=sharedSpaces[id];
+    const card=action('',()=>open(id),'facility-stop');
+    card.dataset.space=id;
+    const image=make('img');
+    image.loading='lazy';image.alt='';
+    image.src='./assets/'+(id==='owner'?'':'thumbs/')+space.image+'.webp';
+    card.append(image,make('span','level'),make('strong','',space.title),make('small','',caption));
+    shortcuts.append(card);
+    showPhotograph?.observe(card);
+  }
   function refreshNav(){
     for(const item of nav.children){
       const id=item.dataset.destination;
       item.textContent=`${floorLabel(levelFor(id))} ${sharedSpaces[id].title}`;
+    }
+    for(const card of shortcuts.children){
+      card.querySelector('.level').textContent=floorLabel(levelFor(card.dataset.space));
     }
     if(session?.arrived)title.textContent=`${floorLabel(levelFor(current))} · ${sharedSpaces[current].title}`;
   }
@@ -668,7 +723,6 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     item.dataset.destination=id;nav.append(item);
   }
   refreshNav();
-  document.querySelectorAll('[data-space]').forEach(item=>item.addEventListener('click',()=>open(item.dataset.space)));
   document.getElementById('shared-back').addEventListener('click',goBack);
   dialog.addEventListener('cancel',event=>{
     if(event.target!==dialog)return;
@@ -678,6 +732,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
   document.getElementById('shared-info').addEventListener('click',event=>{
     const open=dialog.dataset.info==='closed';dialog.dataset.info=open?'open':'closed';
     event.currentTarget.setAttribute('aria-expanded',String(open));event.currentTarget.textContent=open?'案内をしまう':'案内を開く';
+    if(open)centerDestination();
   });
   document.getElementById('shared-exit').addEventListener('click',()=>{hideSpace();entrance(()=>{
     const destination=new URL('../halloween-exhibition/preview/diorama-city/?arrival=tower',location.href);

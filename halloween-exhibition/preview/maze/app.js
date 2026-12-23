@@ -247,7 +247,7 @@ function showExploreMenu(){
   menu.append(add('地図',()=>{showMap();panel.querySelector('.close').focus();}),lanternButton,add('歩く速さ',showWalkingSpeed),add('パッド・拡大縮小',showControlSettings),add('明るさ・音・表示',()=>{showLighting();panel.querySelector('.close').focus();}));
   const overlord=add('覇王Sに会う・対戦',meetOverlord);overlord.id='overlord-direct-open';overlord.className='primary';menu.append(overlord);
   for(const [label,action]of[['記事一覧',()=>{showCatalog();panel.querySelector('.close').focus();}],['冒険の物語',showStory],['物語の仲間',showCreators],['宮殿の住人',showResidents],['モンスターと遊ぶ',()=>{showEncounters();panel.querySelector('.close').focus();}],['地下の入口へ',()=>{panel.close();resetPosition();}]])menu.append(add(label,action));
-  for(const [label,path] of [['旅の入口',''],['マンション','tower/'],['旅のアルバム','#album']]){
+  for(const [label,path] of [['魔法の入口',''],['マンション','tower/'],['思い出アルバム','#album']]){
     const link=element('a',label);link.href='../../../'+path;menu.append(link);
   }
   const compare=element('a','キャラ見比べ');compare.href='../characters/';const clearGallery=element('a','クリア名鑑');clearGallery.href='./clear-gallery/';menu.append(compare,clearGallery);
@@ -571,7 +571,7 @@ async function init(){
   catalog=libraryFromArchive(archive,undefined,supplemental);year=catalog.selectedYear;
   creatorRoster=compileCharacterRoster(archive,manifest,year);const placements=placeCreatorNPCs(creatorRoster.npcs,manifest.slotAssignments);creatorRoster.npcs=placements.placed;creatorRoster.omitted.push(...placements.omitted);companions=compileCompanions(manifest);
   if(!creatorRoster.hero)throw Error('Owner character is not ready');
-  phase='hero';if(label)label.textContent='主人公と黒猫、回廊の姿を準備しています…';
+  phase='hero';if(label)label.textContent='地下の回廊を準備しています…';
   const required=[creatorRoster.hero,...companions];characterAssets.setPinned(required.map(character=>character.asset.src));
   const [heroImage]=await loadRequiredCharacters(characterAssets,required.map(character=>character.asset),{signal:abort.signal,onRetry:()=>{if(current()&&label)label.textContent='通信を確かめて、主人公の姿をもう一度準備しています…';}});if(!current())return;
   const traveler=await travelerTask;if(!current())return;

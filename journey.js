@@ -10,15 +10,15 @@
     halloween: preview + 'assets/palace/magic-courtyard.webp',
     palace: preview + 'assets/palace/palace-interior.webp',
     maze: preview + 'maze/assets/rpg/battle-library.webp',
-    studio: 'journey/starlight.webp',
+    studio: 'journey/door.webp',
     post: preview + 'diorama-city/assets/ferris-view.webp',
   };
   const outfits = [
-    ['黒猫', 'creator-npcs/owner-black-cat-walk.webp'],
+    ['指定なし', ''],
     ['灯守', 'rpg/lantern-keeper-atlas.webp'],
     ['司書', 'residents/resident-archivist-walk.webp'],
     ['庭師', 'residents/resident-gardener-walk.webp'],
-  ].map(([label,path]) => ({label,avatar:home + preview + 'maze/assets/' + path}));
+  ].map(([label,path]) => ({label,avatar:path ? home + preview + 'maze/assets/' + path : ''}));
   const memory = new Map();
   let storage, persistent = false;
   for (const type of ['localStorage', 'sessionStorage']) {
@@ -58,11 +58,13 @@
     } catch { return ''; }
   }
   function artFor(event) {
-    return home + (localImage(event?.art) || backdrops[event?.zone] || 'journey/starlight.webp');
+    return home + (localImage(event?.art) || backdrops[event?.zone] || 'journey/door.webp');
   }
   function entry(data) {
     if (!data || !Object.hasOwn(backdrops,data.zone)) return null;
-    const id = clean(data.id,120), title = clean(data.title,160);
+    const id = clean(data.id,120);
+    let title = clean(data.title,160);
+    if (data.zone==='city' && id.startsWith('letter-')) title=title.replace(/^黒猫の手紙「/,'街の手紙「');
     if (!id || !title || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return null;
     const url = typeof data.url === 'string' && /^https:\/\/note\.com\/[\w-]+\/(?:n|m)\/[\w-]+(?:[?#].*)?$/i.test(data.url) ? data.url.split(/[?#]/)[0] : '';
     return {zone:data.zone,id,title,name:clean(data.name,48),url,art:localImage(data.art),date:data.date};
@@ -74,11 +76,11 @@
   }
   const dateMessage = [
     ['しおり','読みかけの本で、続きのページを教えてくれるもの。','星のしおり','窓辺の本に、星型のしおりが挟まっていた。裏には、まだ行ったことのない番地がひとつ。', 'cafe'],
-    ['あかり','日が沈むころ、街の窓にともるもの。','水面を渡る灯り','最後の一軒に灯がともると、運河の向こうから、もう一匹の猫が手を振った。','street-deck'],
+    ['あかり','日が沈むころ、街の窓にともるもの。','水面を渡る灯り','最後の一軒に灯がともった。対岸の窓に向かって手を振ると、屋根裏部屋の明かりが二度またたいた。','street-deck'],
     ['てがみ','封筒に入れて、切手を貼って、大切な人へ。','宛名のない手紙','開いた封筒から花びらが舞った。最後の一枚だけが、次の誰かへ宛てた便せんになった。','park'],
     ['きって','封筒の隅に貼る小さな絵。','空までの切符','古い切手をかざすと、観覧車の最後の一席に明かりがついた。今夜は空まで配達だ。','ferris-view'],
     ['とびら','鍵で開ける、部屋の入り口。','真夜中の合鍵','閉店後の商店街。小さな金色の鍵がひとりでに回り、秘密の画廊が姿を現した。','street-avenue'],
-    ['つばさ','鳥が空を飛ぶとき、左右に広げるもの。','月まで飛んだ封筒','封筒の両端がふわりと開いた。宛先は月。猫は橋の上で、光が消えるまで見送った。','street-canal-plaza'],
+    ['つばさ','鳥が空を飛ぶとき、左右に広げるもの。','月まで飛んだ封筒','封筒の両端がふわりと開いた。宛先は月。橋の上には、封をしたときの赤い蝋がひとかけら。','street-canal-plaza'],
     ['ひかり','窓に差し込み、影をつくるもの。','夜明け前の花市場','ガラスの天井に、一筋の金色が差し込んだ。かばんを開くと、昨日はつぼみだった花が咲いていた。','street-market']
   ];
   function adventure(list = events()) {
@@ -131,7 +133,9 @@
   }
   function person(data,resident) {
     const noteId = /^[a-z0-9_]{1,32}$/.test(data?.noteId || '') ? data.noteId : '';
-    const name = clean(data?.name,28) || noteId || '旅人';
+    const fallback = outfits.find(item=>item.avatar && item.avatar===data?.avatar)?.label || 'ゲスト';
+    const previous = clean(data?.name,28);
+    const name = (!resident && ['旅人','見習い黒猫'].includes(previous) ? '' : previous) || noteId || fallback;
     let avatar = outfits.find(outfit => outfit.avatar === data?.avatar)?.avatar || '';
     if (resident) {
       const source = localImage(data?.avatar);

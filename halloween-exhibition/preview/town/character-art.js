@@ -26,13 +26,13 @@ export function createTownCharacterArt({onState=()=>{},fetcher,signal,loadMonste
   const [manifest,source]=bundled?[globalThis.__ATELIER_CHARACTER_MANIFEST__,globalThis.__ATELIER_ARCHIVE__]:await Promise.all([data('../maze/data/creator-characters.json?v=f80bc02199db',{signal}),data('../data/archive.json',{signal})]);archive=source;roster=compileCharacterRoster(archive,manifest);const placement=placeTownVisitors(roster),homePlacement=placeCreatorHomeVisitors(roster);placed=[...placement.visitors,...homePlacement.visitors];
   if(placement.omitted.length||homePlacement.omitted.length||roster.missingCreators?.length)throw Error('街の仲間の配置を完了できませんでした。');
   hero=roster.hero;cat=compileCompanions(manifest).find(character=>character.id==='owner-black-cat');
-  if(!hero||!cat)throw Error('採用済みの主人公と黒猫を読み込めませんでした。');
+  if(!hero||!cat)throw Error('街のキャラクターを読み込めませんでした。');
   assets.setPinned([hero.asset.src,cat.asset.src]);
   const [images,traveler]=await Promise.all([
    loadRequiredCharacters(assets,[hero.asset,cat.asset],{signal,onRetry:()=>onState('retry')}),
    loadTravelerAtlas()
   ]);
-  if(destroyed)return;if(images.some(image=>!image))throw Error('主人公と黒猫の画像を読み込めませんでした。');
+  if(destroyed)return;if(images.some(image=>!image))throw Error('キャラクターの画像を読み込めませんでした。');
   art.travelerAtlas=!!traveler;
   art.images.playerAtlas=traveler?.image||images[0];
   art.playerLayout=traveler?.layout||scaledCharacterLayout(hero.asset,images[0]);art.version++;onState('ready');

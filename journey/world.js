@@ -91,7 +91,7 @@ function refresh() {
   $('#quick').textContent = trip.events().length ? '旅のアルバムを見る　›' : '旅の絵はがきをつくる　›';
 }
 function letter() {
-  show('letter','猫の郵便屋からの手紙');
+  show('letter','郵便猫ルカの手紙');
   const quest = adventure();
   if (quest.reward) {
     content.append(make('div',quest.story[3],'notePaper'),hint('今日の配達は完了。次の手紙は日本時間の午前0時に届きます。'),
@@ -110,7 +110,7 @@ function letter() {
   const writer = creators[seed%creators.length];
   const resident = doors[seed%doors.length];
   const tripStops = [
-    ['town',writer ? writer.name+'の家へ' : '作家の街へ','玄関から家に入る',writer ? house(writer.id) : gallery+'town/?area=creators'],
+    ['town',writer ? writer.name+'の家へ' : '作家の街へ','玄関で「調べる」を押す',writer ? house(writer.id) : gallery+'town/?area=creators'],
     ['tower',resident ? resident.number+'号室　'+resident.name : 'マンションへ','部屋を訪ねる',resident ? room(resident.room) : 'tower/?space=sky'],
     ['halloween',writer ? writer.name+'の展示へ' : 'ハロウィンの宮殿へ','作品の扉をひらく',writer ? exhibit(writer.id) : gallery+'?theme=halloween']
   ];

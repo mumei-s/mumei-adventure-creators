@@ -111,13 +111,19 @@ textarea{resize:vertical}
  .choices button{font-size:13px}.sub,.gold{font-size:14px;padding:11px 12px}.tip .face{width:56px;height:56px}
  footer{margin-top:28px;gap:14px 22px}.stops a{gap:10px}.stops strong{font-size:14px}.stops a img{width:50px;height:50px}
 }
+@media(max-width:360px){
+ .mast{padding:8px 3vw}.mast nav{gap:6px}.brand{font-size:14px}
+ .panelHeader h2{font-size:17px;letter-spacing:.035em}.panelHeader #dismiss{flex-shrink:0}
+ .stops a{padding:8px}.stops a img{width:40px;height:46px}.stops i{font-size:15px;flex-shrink:0}
+ .places strong{font-size:16px}.places small{font-size:10px}.sectionHead{gap:6px}
+}
 @media(max-width:680px) and (orientation:portrait){
  .sky{height:clamp(515px,148vw,780px);align-items:flex-start}
  .skyArt{object-position:50% 63%}
  .sky:after{background:linear-gradient(0deg,var(--night),transparent 15%,transparent 50%,#04112c33 70%,#04112c05)}
  .intro{margin-top:clamp(81px,21vw,115px)}h1{font-size:clamp(49px,13.4vw,78px);line-height:1.42}
  .intro p{font-size:clamp(14px,3.9vw,21px);line-height:1.68}.ribbon{font-size:10px}
- #start{min-height:48px;width:240px;font-size:15px;margin-top:18px}#quick{font-size:13px;min-height:39px}
+ #start{min-height:48px;width:240px;font-size:15px;margin-top:18px}#quick{font-size:13px;min-height:34px;margin-top:6px;padding:0 14px;background:#071329ab;border-radius:20px;text-shadow:0 1px 4px #061029}
  .destinations{margin-top:-20px}
 }
 @media(max-height:520px) and (orientation:landscape){

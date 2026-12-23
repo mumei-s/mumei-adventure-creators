@@ -105,7 +105,11 @@
     badge.textContent = '✦　「'+before.code[index]+'」を発見　'+(before.count+1)+' / 3'
       + (before.count===2?'　手紙の謎を解こう':'');
     badge.style.cssText='position:fixed;z-index:99999;top:max(12dvh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#0b1935f5;color:#ffdf96;border:1px solid #edc583;border-radius:22px;padding:11px 16px;font:600 14px/1.5 system-ui;text-align:center;box-shadow:0 6px 22px #07122670;max-width:94vw;width:max-content;pointer-events:none';
-    document.body.append(badge);
+    // The door or room can open a modal in the same frame. Show the clue above it.
+    requestAnimationFrame(()=>{
+      const host = document.querySelector('dialog[open]') || document.body;
+      host.append(badge);
+    });
     setTimeout(()=>badge.remove(),3600);
   }
   function visit(data) {

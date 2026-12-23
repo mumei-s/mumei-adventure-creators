@@ -68,7 +68,7 @@ export function community({show,make,content,go,action,link,hint,album,map}) {
     content.append(pic('journey/square.webp'),make('h3','2026年下半期 黄金世代'),
       make('p','わかモンさんとこあく まこさんの同期企画を、無名S noteがこの街で応援しています。','guideCopy'),
       menu(['atlas','同期として参加','2026年7〜12月にnoteを始めた方。','#classmates'],
-           ['starlight','サポーターとして参加','ほかの時期に始めた方も、応援やコラボで参加できます。','#support'],
+           ['fair','サポーターとして参加','ほかの時期に始めた方も、応援やコラボで参加できます。','#support'],
            [district+'assets/playground.webp','あの日の滑り台　'+count+' / 3','サポーター記事の舞台で遊んで、広場の記念写真を撮ろう。','#rally',count===3]),
       jump('どの世代も歓迎　マンションに入居する','resident','gold'),
       link('無名S noteのサポーター記事を読む ↗',support,'source'),

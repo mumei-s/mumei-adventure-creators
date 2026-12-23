@@ -571,7 +571,7 @@ async function init(){
   catalog=libraryFromArchive(archive,undefined,supplemental);year=catalog.selectedYear;
   creatorRoster=compileCharacterRoster(archive,manifest,year);const placements=placeCreatorNPCs(creatorRoster.npcs,manifest.slotAssignments);creatorRoster.npcs=placements.placed;creatorRoster.omitted.push(...placements.omitted);companions=compileCompanions(manifest);
   if(!creatorRoster.hero)throw Error('Owner character is not ready');
-  phase='hero';if(label)label.textContent='主人公と黒猫、回廊の姿を準備しています…';
+  phase='hero';if(label)label.textContent='地下の回廊を準備しています…';
   const required=[creatorRoster.hero,...companions];characterAssets.setPinned(required.map(character=>character.asset.src));
   const [heroImage]=await loadRequiredCharacters(characterAssets,required.map(character=>character.asset),{signal:abort.signal,onRetry:()=>{if(current()&&label)label.textContent='通信を確かめて、主人公の姿をもう一度準備しています…';}});if(!current())return;
   const traveler=await travelerTask;if(!current())return;

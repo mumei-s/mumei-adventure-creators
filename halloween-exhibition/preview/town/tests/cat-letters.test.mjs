@@ -4,7 +4,7 @@ import {letterIn} from '../cat-letters.js';
 import {CREATOR_HOMES} from '../creator-homes.js';
 import {getTownMap} from '../story-data.js';
 
-test('every exhibition has its own cat letter on a real furnishing, independent of reading progression',()=>{
+test('every exhibition has its own town letter on a real furnishing, independent of reading progression',()=>{
  const titles=new Set(),stories=new Set();
  for(const home of CREATOR_HOMES){
   const map=getTownMap(home.interiorId),before=JSON.stringify(map);

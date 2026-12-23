@@ -22,6 +22,7 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="profileIcon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
  <symbol id="key" viewBox="0 0 24 24"><path d="M13 11a5.6 5.6 0 1 0-2.7 2.7L4 20l-2-.2.2-3 1.9-.3.4-2.1 1.9.1 2.8-2.7"/><circle cx="16.2" cy="7.6" r="1.6"/></symbol>
  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3m0 1c6-6 8 4 16 0l-3 5 2 4c-7 4-10-6-15 0"/></symbol>
  <symbol id="star" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor" stroke="none"/></symbol>
@@ -37,13 +38,13 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
  <nav aria-label="街のメニュー">
   <button data-panel="join" class="guideButton">参加方法</button>
   <button data-panel="album" class="albumButton" aria-label="思い出アルバム"><svg><use href="#book"/></svg><span>思い出アルバム</span></button>
-  <button data-panel="profile" id="person" aria-label="名前と姿を選ぶ"><span id="portrait"></span><span id="traveler">見習い黒猫</span></button>
+  <button data-panel="profile" id="person" aria-label="名前と姿を選ぶ"><span id="portrait"><svg aria-hidden="true"><use href="#profileIcon"/></svg></span><span id="traveler">自分の設定</span></button>
   <button data-panel="menu" aria-label="メニュー"><svg><use href="#menu"/></svg></button>
  </nav>
 </header>
 <main>
  <section class="sky" aria-labelledby="title">
-  <picture><source media="(max-width:680px) and (orientation:portrait)" srcset="journey/door-phone.webp"><img class="skyArt" src="journey/door.webp" fetchpriority="high" alt="郵便猫ルカが魔法の扉を開けた。光の向こうに宮殿と列車が見える"></picture>
+  <picture><source media="(max-width:680px) and (orientation:portrait)" srcset="journey/door-phone.webp"><img class="skyArt" src="journey/door.webp" fetchpriority="high" alt="図書館の大扉の向こうに、花の咲く水の街と宮殿が広がる"></picture>
   <div id="glimmers" aria-hidden="true"></div>
   <button class="magicDoor" aria-label="扉の先の地図へ" data-map></button>
   <div class="intro">
@@ -73,7 +74,7 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
    <a style="--x:74;--y:83" href="halloween/">イラスト工房</a>
   </div>
   <div class="mapQuick">
-   <button data-panel="letter" id="start" class="gold"><svg><use href="#mail"/></svg><span>猫の手紙をひらく</span></button>
+   <button data-panel="letter" id="start" class="gold"><svg><use href="#mail"/></svg><span>街の手紙をひらく</span></button>
    <a href="halloween-exhibition/preview/diorama-city/">運河の街を歩く　›</a>
    <button data-panel="album" id="quick">絵はがきをつくる　›</button>
   </div>

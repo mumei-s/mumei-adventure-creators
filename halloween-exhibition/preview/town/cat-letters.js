@@ -2,26 +2,26 @@ import {drawCreatorHome2D} from './creator-home-painter.js';
 import {CREATOR_HOMES} from './creator-homes.js';
 import {getTownMap} from './story-data.js';
 
-// All letters are written by the fictional cat. They never describe an
-// author's real address or imply that they have joined Atelier Tower.
+// Fictional notes discovered in each exhibition. No note is attributed
+// to a participating creator or to an Atelier Tower resident.
 const letters={
- 'lantern-cat':[4,'灯りのしっぽ','クッションに残った丸いくぼみから、金色の糸が一本。そっと引くと、消えていた街灯が端から順にともったよ。'],
- devil:[3,'羽のある絵の具','赤い絵の具を一滴落としたら、翼を広げて天井へ。夜明けまでに捕まえないと、空がぜんぶ赤くなる。'],
- tide:[0,'汐風の封筒','波を描いた絵の裏から、貝殻の切手がこぼれた。耳に当てると、まだ描いていない海の音がする。'],
- candy:[0,'星の焼き上がり','オーブンの窓に一番星が映ったところで、ちん。三日月のクッキーは半分こにしよう。'],
- story:[5,'余白の庭','原稿の最後に空いた一行。そこへ窓の葉っぱの影が届いて、物語に小さな森が生まれた。'],
- bread:[3,'パンの足あと','観察ノートのすみっこに、粉まみれの足あとが四つ。ぼくじゃないよ。ほら、あと二つ増えた。'],
- companions:[2,'ふたつ星の机','向かいの机に星を一つ置くと、こちらの机にも星が一つ。二つの光の間に、細い橋が架かったよ。'],
- moon:[2,'一分だけの月','望遠鏡をのぞくと、月の上に黒い耳が二つ。零時一分、あの子はぴょんと屋根に飛び降りた。'],
- 'cat-garden':[0,'若葉の傘','鉢の陰で雨宿りしていたら、小さな芽がすっと傘を開いた。明日はぼくが水を運ぶ番。'],
- chamomile:[4,'眠らない花','温室の本を閉じても、一輪だけ起きている。続きを読んであげたら、ようやく花びらが閉じた。'],
- hedgehog:[0,'針の星座','小物棚の針山がもぞもぞ動く。落ちた針をつないだら、空にはない星座ができた。'],
- shiba:[4,'昼寝の相談','クッションに耳を当てたら、寝言の会議が始まった。今日の議題は、どの日だまりが一番あったかいか。'],
- 'violet-knit':[0,'夕焼けの織り機','窓から伸びたすみれ色の光を織り込んだ。今夜は空とおそろいのマフラーで散歩しよう。'],
- trio:[0,'三つ目の音','鍵盤の上を二歩だけ歩いた。三つ目の音は、窓をたたいた夜風が弾いてくれた。'],
- iris:[3,'窓の向こうの花','鉢から一枚、花びらが舞い上がる。スケッチの白いところにぴたりと重なって、窓が一つ増えた。'],
- lion:[2,'最後のひとこま','上映が終わったはずなのに、カメラの奥でたてがみが揺れた。振り向いたら、朝日が昇るところだった。'],
- 'pumpkin-library':[3,'かぼちゃの貸出券','飾り棚のかぼちゃが口を開けた。中から出てきた貸出券には「返却は次の満月まで」と書いてある。'],
+ 'lantern-cat':[2,'一枚目の招待状','最初の一枚は、宛名を書かずに飾り棚へ。今夜、扉を開けてくれたあなたに届くように。'],
+ devil:[3,'羽のある絵の具','赤い絵の具が一滴、イーゼルを離れて夜空へ。明日の朝、東の空に赤い羽を見つけたら、ここから飛び立った色です。'],
+ tide:[0,'汐風の封筒','波を描いた絵の裏に、貝殻の切手を貼りました。耳を寄せてみてください。まだ描いていない海の音がします。'],
+ candy:[0,'星の焼き上がり','オーブンの窓に一番星が映ったら、焼き上がりの合図。三日月のクッキーを二枚、向かい合わせて満月にどうぞ。'],
+ story:[5,'余白の庭','原稿の最後は一行だけ空けておきます。夕方になると庭の葉っぱの影が届いて、物語の続きが読めるのです。'],
+ bread:[3,'観察日記の続き','夜明け前、生地の高さは指一本ぶん。日が昇るころには二本ぶん。次のページに、焼きたての香りを閉じ込めておきました。'],
+ companions:[2,'ふたつ星の机','向かいの机に星を一つ置いたら、こちらの机にも一つ。二つの光の間に架かった細い橋を渡って、この手紙が届きます。'],
+ moon:[2,'一分だけの月','午前零時に望遠鏡をのぞくと、月の海を小舟が一艘、横切ります。次の便は明日の同じ時刻に。'],
+ 'cat-garden':[0,'若葉の傘','今朝、鉢の隅で生まれた小さな芽が、雨を受けて傘を開きました。明日はどんな形の影を落とすでしょう。'],
+ chamomile:[4,'眠らない花','本を閉じても、一輪だけ起きています。栞を挟んだところから、あと一行だけ読んであげてください。'],
+ hedgehog:[0,'針の星座','小物棚に並ぶ針の頭を、金の糸で結んでみました。空にはない星座です。名前を一つ、考えてもらえませんか。'],
+ shiba:[4,'昼寝の相談','クッションに耳を当てると、寝言の会議が聞こえます。今日の議題は、どの日だまりが一番あたたかいか。'],
+ 'violet-knit':[0,'夕焼けの織り機','窓から伸びたすみれ色の光を、最後の一段に織り込みました。今夜は空とおそろいのマフラーで散歩に出ませんか。'],
+ trio:[0,'三つ目の音','鍵盤で二つ、音を鳴らしたら、少し待ってみてください。三つ目の音は窓をたたく夜風が奏でます。'],
+ iris:[3,'窓の向こうの花','鉢から一枚、花びらが舞い上がって、スケッチの白いところにぴたり。今日、この部屋に窓が一つ増えました。'],
+ lion:[2,'最後のひとこま','上映が終わったら、カメラの奥ものぞいてみてください。朝日を浴びた獅子のたてがみが、まだ風に揺れています。'],
+ 'pumpkin-library':[3,'かぼちゃの貸出券','飾り棚のかぼちゃが口を開けたら、貸出券を一枚どうぞ。お好きな物語を一冊。返却は次の満月まで。'],
 };
 export function letterIn(map){
  const [index,title,story]=letters[map.homeTheme];
@@ -48,7 +48,7 @@ function paintHouse(canvas,home){
  drawCreatorHome2D(c,{...home,x:0,z:-5,door:{x:3.5,z:.5}},{tile:320/7});
 }
 
-export function createCatLetters({beginPanel,content,el,button,visitCreatorHome,showCreatorHome,showCreatorHomes,closePanel,showHelp}){
+export function createTownLetters({beginPanel,content,el,button,visitCreatorHome,showCreatorHome,showCreatorHomes,closePanel,showHelp}){
  const gallery=document.getElementById('letter-gallery'),seal=document.getElementById('letter-seal');
  const square=document.getElementById('golden-square');
  const key='mumei:town:cat-letters:v1';
@@ -64,7 +64,7 @@ export function createCatLetters({beginPanel,content,el,button,visitCreatorHome,
  function next(from){return CREATOR_HOMES.slice(from).concat(CREATOR_HOMES.slice(0,from)).find(home=>!found.has(home.creatorId))||CREATOR_HOMES[from%CREATOR_HOMES.length];}
  function show(home=next(0),opening=false){
   const index=CREATOR_HOMES.indexOf(home),map=getTownMap(home.interiorId),letter=letterIn(map),inside=current===home.creatorId&&found.has(current);
-  beginPanel(inside?letter.title:opening?'星灯りの街へようこそ':'黒猫の手紙',{kind:'letters',eyebrow:'星灯りの街　／　手紙 '+found.size+' 通'+' ・ 全'+CREATOR_HOMES.length+'通'});
+  beginPanel(inside?letter.title:opening?'星灯りの街へようこそ':'街の手紙',{kind:'letters',eyebrow:'街の手紙　／　'+found.size+'通開封 ・ 全'+CREATOR_HOMES.length+'通'});
   const panel=el('section',undefined,'letters-panel');
   const slide=el('div',undefined,'letters-slide');
   const turn=delta=>show(CREATOR_HOMES[(index+delta+CREATOR_HOMES.length)%CREATOR_HOMES.length]);
@@ -73,7 +73,7 @@ export function createCatLetters({beginPanel,content,el,button,visitCreatorHome,
   slide.append(portrait(home),prev,forward);
   const picked=found.has(home.creatorId);
   panel.append(slide,el('h3',home.creatorName+'の家'),el('small',(picked?'開封済み　':'')+home.homeLabel+'　·　'+(index+1)+' / '+CREATOR_HOMES.length));
-  panel.append(el('p',picked?'「'+letter.story+'」　黒猫より':'黒猫がこの家の「'+letter.item.label+'」に手紙を隠しました。家に入り、光る封筒をタップしてみよう。'));
+  panel.append(el('p',picked?letter.story:'この家の「'+letter.item.label+'」に一通の手紙が届いています。中に入って、光る封筒をタップしてみよう。'));
   if(inside||picked){
    panel.append(button('作者と作品を見る',()=>showCreatorHome(home.creatorId),'primary'));
    if(inside&&found.size<CREATOR_HOMES.length)panel.append(button('次の家を選ぶ',()=>show(next(index+1))));
@@ -114,7 +114,7 @@ export function createCatLetters({beginPanel,content,el,button,visitCreatorHome,
   const {title}=letterIn(getTownMap(home.interiorId));
   found.add(current);
   try{localStorage.setItem(key,JSON.stringify([...found]));}catch{}
-  globalThis.AtelierJourney?.visit({zone:'city',id:'letter-'+current,title:'黒猫の手紙「'+title+'」',name:home.creatorName,art:'halloween-exhibition/preview/assets/palace/host-invitation.webp'});
+  globalThis.AtelierJourney?.visit({zone:'city',id:'letter-'+current,title:'街の手紙「'+title+'」',name:home.creatorName,art:'halloween-exhibition/preview/assets/palace/host-invitation.webp'});
   show(home);
  };
  let last='';
@@ -136,7 +136,7 @@ export function createCatLetters({beginPanel,content,el,button,visitCreatorHome,
   const count=String(found.size);
   if(last!==count){
    gallery.hidden=false;
-   gallery.textContent='黒猫の手紙　'+count+' / '+CREATOR_HOMES.length;
+   gallery.textContent='街の手紙　'+count+' / '+CREATOR_HOMES.length;
    last=count;
   }
   if(!id)return;

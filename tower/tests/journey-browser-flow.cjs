@@ -66,7 +66,7 @@ async function journey(browser, viewport) {
     window.AtelierJourney.visit({zone:'city', id:'fixture-city', title:'運河の街'});
     window.AtelierJourney.visit({zone:'halloween', id:'fixture-halloween', title:'宮殿の展示'});
   });
-  await button('猫の手紙と集めた灯り').click();
+  await button('街の手紙と集めた灯り').click();
   await page.locator('.stops a.done').nth(2).waitFor();
   for (const letter of 'ひかり') await button(letter).click();
   await button('配達記念の絵はがきへ').waitFor();

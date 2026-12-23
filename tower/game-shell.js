@@ -9,10 +9,12 @@ export const gameDestinations = Object.freeze([
   { label: '思い出アルバム', url: new URL('../#album', import.meta.url).href },
   { label: 'INSIGHT', url: 'https://mumei-s.github.io/note-insight/' },
   { label: 'Atelier（イラスト作成ツール）', url: new URL('../halloween/', import.meta.url).href },
-  { label: '元の街へ戻る（時空の歪みの手前）', url: new URL('../halloween-exhibition/preview/town/?arrival=future-gate', import.meta.url).href },
+  { label: '元の街へ戻る（時空の歪みの手前）', description: 'ハロウィンの作家街', url: new URL('../halloween-exhibition/preview/town/?arrival=future-gate', import.meta.url).href },
   { label: 'Atelier Tower トップ', url: new URL('./', import.meta.url).href },
   { label: '近未来街区', url: new URL('../halloween-exhibition/preview/diorama-city/?arrival=tower', import.meta.url).href },
   { label: '魔法の入口（通常の入口）', url: new URL('../halloween-exhibition/preview/', import.meta.url).href },
+  { label: '星灯りの天文台', url: new URL('../observatory/', import.meta.url).href },
+  { label: '企画一覧', url: new URL('../#events', import.meta.url).href },
 ]);
 
 export function initGameShell({ page = 'tower' } = {}) {
@@ -50,6 +52,13 @@ export function initGameShell({ page = 'tower' } = {}) {
   const nav = element('nav', '', 'game-menu-links'); nav.setAttribute('aria-label', 'Atelierの入口と街');
   for (const item of gameDestinations) {
     const link = element('a', item.label); link.href = item.url; nav.append(link);
+    if (item.description) {
+      const description = element('strong', item.description);
+      description.id = 'game-town-description';
+      description.setAttribute('aria-hidden', 'true');
+      link.setAttribute('aria-describedby', description.id);
+      link.prepend(description);
+    }
   }
   const installOpener = element('button', 'ホーム画面に追加');
   installOpener.type = 'button'; installOpener.dataset.gameInstall = ''; nav.append(installOpener);
@@ -184,6 +193,47 @@ export function initGameShell({ page = 'tower' } = {}) {
     }
   });
   const mute = () => audio.stop({ resetVolume: true });
+  function endGame() {
+    mute();
+    if (win.AtelierNav?.end) win.AtelierNav.end();
+    else win.location.assign(new URL('../',import.meta.url));
+  }
+  function back() {
+    const destination = doc.querySelector('#destination-menu[open]');
+    if (destination) { destination.open = false; return; }
+    for (const id of ['end-motion','leave-venue']) {
+      const el = doc.getElementById(id);
+      if (el?.getClientRects().length && !el.disabled) { el.click(); return; }
+    }
+    if (win.AtelierNav?.back) win.AtelierNav.back();
+    else win.location.assign(new URL('../',import.meta.url));
+  }
+  const routeBars = [];
+  function routeBar(withBack) {
+    const bar = element('nav','','game-routebar');
+    bar.setAttribute('aria-label','ゲーム操作');
+    if (withBack) bar.append(button('← 戻る',back));
+    const end = button('終了',endGame);
+    end.title = '遊びを終了して魔法の入口へ戻る';
+    const note = element('a','noteへ ↗');
+    note.href = 'https://note.com/ss_yr';
+    note.target = '_blank';
+    note.rel = 'noopener noreferrer';
+    bar.append(end, button('ホーム画面に追加',() => {
+      if (win.AtelierNav?.install) win.AtelierNav.install();
+      else installOpener.click();
+    }), note);
+    routeBars.push(bar);
+    return bar;
+  }
+  if (page === 'city') doc.querySelector('#district .bar')?.append(routeBar(true));
+  else {
+    doc.querySelector('.site-header')?.after(routeBar(true));
+    // Native modal dialogs make the page inert. Keep the same controls in reach.
+    for (const id of ['room-dialog','shared-dialog']) {
+      doc.querySelector('#'+id+' .dialog-bar')?.append(routeBar(false));
+    }
+  }
   listen(win, 'blur', mute); listen(win, 'pagehide', mute);
   listen(doc, 'visibilitychange', () => { if (doc.hidden) mute(); });
   listen(win, 'pageshow', () => {
@@ -193,6 +243,6 @@ export function initGameShell({ page = 'tower' } = {}) {
   return {
     audio, display, get preferences() { return { ...preferences }; },
     motionAllowed: () => !reduced.matches && preferences.motion,
-    destroy() { abort.abort(); audio.destroy(); settings.remove(); install.remove(); },
+    destroy() { abort.abort(); audio.destroy(); settings.remove(); install.remove(); routeBars.forEach(bar=>bar.remove()); },
   };
 }

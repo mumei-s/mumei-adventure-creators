@@ -107,7 +107,7 @@ test('a long creator name keeps whole characters and stays inside its facade sig
 });
 
 test('quarter travel gates name both destinations while keeping the center passage open',()=>{
- for(const [to,label]of[['creator-quarter','参加者の住宅街 →'],['lantern-town','← 星灯りの街']]){
+ for(const [to,label]of[['creator-quarter','作家の展示通り →'],['lantern-town','← 作家街の広場']]){
   const {context,records}=harness({cache:false}),portal={x:18.5,z:43.5,to};assert.equal(drawCreatorQuarterGate2D(context,portal),true);
   const calls=records[0].calls;assert.deepEqual(calls[1],['translate',portal.x*64,portal.z*64]);assert.equal(calls.find(call=>call[0]==='fillText')[1],label);
   let depth=0;const boxes=calls.filter(call=>{if(call[0]==='save')depth++;if(call[0]==='restore')depth--;return call[0]==='roundRect'&&depth===1;});assert.ok(boxes.every(call=>call[2]+call[4]<-20||call[1]>30||call[1]+call[3]<-30),'no solid sign or base blocks the travel point');assert.equal(records[0].depth(),0);

@@ -14,17 +14,19 @@
   const note = document.querySelector('.palace-scene-note');
   const originalNote = note?.textContent || '';
 
-  // Keep the existing switch size and styling; only rename the paused normal slot.
-  magic.textContent = '通常';
-  magic.setAttribute('aria-label', '通常Atelierのテーマ');
-  halloween.setAttribute('aria-label', 'ハロウィーンのテーマ');
+  magic.textContent = '通常版';
+  halloween.textContent = 'ハロウィン';
+  let updateRoutes = () => {};
+  magic.setAttribute('aria-label', '通常版の入口');
+  halloween.setAttribute('aria-label', 'ハロウィン展示の入口');
 
   let theme = 'fantasy';
   try {
     if (localStorage.getItem(key) === 'halloween') theme = 'halloween';
   } catch { /* A blocked local store must not disable navigation. */ }
 
-  const requestedTheme = new URLSearchParams(location.search).get('theme');
+  const search = new URLSearchParams(location.search);
+  const requestedTheme = search.get('theme') || (search.get('mode')==='halloween'||search.get('return')==='palace'?'halloween':'');
   if (requestedTheme === 'normal') theme = 'fantasy';
   if (requestedTheme === 'halloween') theme = 'halloween';
 
@@ -41,6 +43,8 @@
     if (status) status.textContent = isHalloween ? '星あかりのハロウィン宮殿' : '魔法の入口';
     if (note) note.textContent = isHalloween ? originalNote : '扉の向こうで、物語が待っています。';
     document.title = isHalloween ? defaultTitle : magicTitle;
+    updateRoutes(isHalloween);
+    document.getElementById('palace-gate').setAttribute('aria-label',isHalloween?'大きな門をひらいて、ハロウィン展示へ入る':'大きな門をひらいて、通年の企画紹介と本棚へ入る');
     const image = document.getElementById('palace-image');
     const source = image?.parentElement?.querySelector('source');
     const prefix = isHalloween ? 'palace' : 'palace-normal';
@@ -54,6 +58,7 @@
       if (url.searchParams.has('theme') || url.searchParams.has('creator')) {
         url.searchParams.set('theme', isHalloween ? 'halloween' : 'normal');
         url.searchParams.delete('creator');
+        url.searchParams.delete('door');
         history.replaceState(null, '', url);
       }
     }
@@ -68,6 +73,12 @@
     try { halloween.click(); } finally { restoringArchive = false; }
   }
   magic.addEventListener('click', event => {
+    if(root.dataset.palaceState==='gallery'&&root.dataset.mode==='halloween'){
+      event.preventDefault();event.stopImmediatePropagation();
+      document.getElementById('palace-return').click();
+      apply('fantasy');
+      return;
+    }
     if (root.dataset.palaceState !== 'palace') {
       queueMicrotask(() => apply('fantasy'));
       return;
@@ -78,7 +89,6 @@
     apply('fantasy');
   }, true);
   halloween.addEventListener('click', () => {
-    // The legacy gallery handler remains responsible for selecting the archive.
     if (!restoringArchive) queueMicrotask(() => apply('halloween'));
   }, true);
 
@@ -90,7 +100,7 @@
   titleObserver.observe(document.getElementById('site-title'), { childList: true, subtree: true });
   window.addEventListener('pagehide', () => titleObserver.disconnect(), { once: true });
   // Move the original live controls; retain their handlers, count and lifecycle.
-  // The creator district is a real town route; the roster remains in Settings.
+  // Show the active collection's shortcuts beside the shared actions.
   function arrangeTravelHeader() {
     const header = root.querySelector('.masthead');
     const routes = document.getElementById('palace-world-links');
@@ -144,13 +154,70 @@
       return item;
     };
     const home = globalThis.AtelierJourney?.home || new URL('../../', location.href).href;
+    const actionExit=document.getElementById('app-exit');
+    actionExit.addEventListener('click',event=>{
+      if(!window.AtelierNav)return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.AtelierNav.end();
+    },true);
     menu.insertBefore(link(home+'#join','初めての方へ・入居と参加方法'),creatorDistrict);
+    menu.insertBefore(link(home+'#events','これからの企画・企画一覧'),creatorDistrict);
+    menu.insertBefore(link(home+'observatory/','天文台へ'),creatorDistrict);
+    menu.insertBefore(link(home+'tower/','マンションへ'),creatorDistrict);
+    creatorDistrict.textContent='ハロウィンの作家街へ';
+    note.target='_blank';note.rel='noopener noreferrer';note.textContent='無名S noteへ';
     menu.insertBefore(link(home+'#flags','2026年下半期 黄金世代の広場'),creatorDistrict);
     const street = document.getElementById('palace-town-entrance');
     const maze = document.getElementById('palace-maze-entrance');
-    street.textContent = '街';
     maze.textContent = '宮殿の地下';
-    routes.replaceChildren(link(home,'魔法の入口'), street, link(home+'tower/','マンション'), maze, link(home+'#album','アルバム'));
+    const events=link(home+'#events','企画一覧');
+    const tower=link(home+'tower/','マンション');
+    const observatory=link(home+'observatory/','天文台');
+    const album=link(home+'#album','アルバム');
+    album.setAttribute('aria-label','思い出アルバム');
+    header.querySelector('.brand').href=home;
+    header.querySelector('.brand').setAttribute('aria-label','魔法の入口へ');
+    updateRoutes=seasonal=>{
+      const title=seasonal?'ハロウィンの作家街':'通常の街';
+      maze.textContent=seasonal?'宮殿の地下':'ハロウィンの地下迷宮へ';
+      const href=seasonal?'./town/?return=theatre':'./diorama-city/';
+      for(const button of [street,document.getElementById('town-entrance')]){
+        button.href=href;
+        button.setAttribute('aria-label',title+'へ');
+        button.textContent=seasonal?'作家街':'街';
+      }
+      if(menu.dataset.collection!==(seasonal?'halloween':'normal')){
+        menu.dataset.collection=seasonal?'halloween':'normal';
+        routes.replaceChildren(events,street,tower,seasonal?maze:observatory,album);
+        if(!seasonal)menu.insertBefore(maze,creatorDistrict);
+      }
+      document.getElementById('year-open').hidden=!seasonal;
+    };
+    updateRoutes(theme==='halloween');
+
+    const actions=document.createElement('nav');
+    actions.id='palace-actions';actions.setAttribute('aria-label','基本操作');
+    function action(text,handler){
+      const item=document.createElement('button');item.type='button';item.textContent=text;
+      item.addEventListener('click',handler);actions.append(item);
+    }
+    action('戻る',()=>{
+      const current=document.querySelector('dialog[open]');
+      if(current){current.close();return;}
+      if(root.dataset.palaceState==='gallery'){document.getElementById('palace-return').click();return;}
+      if(window.AtelierNav)window.AtelierNav.back();else location.assign(home);
+    });
+    action('終了',()=>{
+      if(window.AtelierNav)window.AtelierNav.end();else document.getElementById('app-exit').click();
+    });
+    action('ホーム画面に追加',()=>{
+      if(window.AtelierNav)window.AtelierNav.install();
+      else document.getElementById('atelier-install-open')?.click();
+    });
+    const author=link('https://note.com/ss_yr','noteへ');author.target='_blank';author.rel='noopener noreferrer';
+    actions.append(author);
+    header.append(actions);
     header.classList.add('journey-header');
   }
   function arrangeControls() {

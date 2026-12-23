@@ -385,7 +385,7 @@ export function drawCreatorHome2D(c,b,{tile=64}={}){
 /** A small open gate identifies map travel while leaving the walking path visible. */
 export function drawCreatorQuarterGate2D(c,portal,{tile=64}={}){
   if(!c||!Number.isFinite(tile)||tile<=0||!portal||!Number.isFinite(portal.x)||!Number.isFinite(portal.z))return false;
-  const outbound=portal.to==='creator-quarter',label=outbound?'参加者の住宅街 →':'← 星灯りの街',x=portal.x*tile,y=portal.z*tile,scale=tile/64;
+  const outbound=portal.to==='creator-quarter',label=outbound?'作家の展示通り →':'← 作家街の広場',x=portal.x*tile,y=portal.z*tile,scale=tile/64;
   c.save();c.translate(x,y);c.scale(scale,scale);
   for(const side of[-1,1]){
     const xx=side*69;poly(c,[[xx-6,3],[xx+6,3],[xx+5,-95],[xx-5,-95]],'#5b4637','#bb9a65',1.5);box(c,xx-9,-98,18,7,'#806044','#c2a775');

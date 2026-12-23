@@ -4,13 +4,14 @@ import {autoResidentWalker} from '../halloween-exhibition/preview/diorama-city/h
 import { trimTransparentEdges } from './vehicle-display.js?v=20261121-garage-lines';
 import { scanAtlas } from '../halloween-exhibition/preview/diorama-city/atlas-layout.js?v=20261118-sprites-2';
 import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261121-garage-view';
-import { cutaway, dailyStory, makeElevator } from './building.js?v=20261121-garage-view';
-import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261223-doorway';
+import { cutaway, dailyStory, makeElevator } from './building.js?v=20261223-night';
+import { bindNightTour, floorNames, setFloorImage, visitedSlots } from './night-tour.js?v=20261223-1';
+import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261223-night';
 import { bindSpotIllustration } from '../halloween-exhibition/preview/diorama-city/spot-illustration.js?v=20261204-article-confirm';
 import { chatgptAppLink, makeArtifactPrompt, makeRoomPrompt, makeMoveInArticlePrompt, articleCardEntries, bindArticleDraft, parseNoteId, creatorReference, residentPost, towerUrl, hostNoteUrl, insightUrl, bindCardButtons } from './prompt-play.js?v=20261204-article-confirm';
 import { bindQualityAssist, inspectImage, imageContentChecks, sampleArtwork, artworkMatch, artworkMime, articleChecks } from './quality-assist.js?v=20261119-scene';
 import { TOWER_API, OWNER_STORAGE, avatarImageUrl, readWalkDraft, saveWalkDraft, clearWalkDraft, visitor, draftTraveler, residentTraveler, hasRoomKey, createPlayerSession } from './avatar-travel.js?v=20261223-doorway';
-import { initGameShell } from './game-shell.js?v=20261223-doorway';
+import { initGameShell } from './game-shell.js?v=20261223-night';
 
 const gameShell = initGameShell({ page: 'tower' });
 
@@ -76,7 +77,7 @@ function setStored(storageName, key, value) {
 }
 
 const state = {
-  catalog: null, catalogError: false, catalogRequest: 0, catalogCheckedAt: 0, floor: 1, query: '', residentsOnly: false, preferredSlot: null, owner: getStored('localStorage', OWNER_STORAGE),
+  catalog: null, catalogError: false, catalogRequest: 0, catalogCheckedAt: 0, floor: 1, query: '', filter: '', preferredSlot: null, owner: getStored('localStorage', OWNER_STORAGE),
   room: null, mode: '', proofIntent: null, proof: null, request: 0, picture: null, entryPicture: null, story: null, storyVisit: null,
 };
 
@@ -217,7 +218,6 @@ function formatRoom(slot) {
   return slot ? `${Math.floor((slot - 1) / perFloor) + 1}${String((slot - 1) % perFloor + 1).padStart(2, '0')}` : '';
 }
 
-const floorNames = ['木漏れ日','若葉','花の小径','水鏡','潮風','水平線','街灯','時計台','夕空','月影','流れ星','天の川'];
 const roomTerm = value => String(value || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/^@/, '');
 
 function card({ id, slot, title, name, theme, ...appearance }) {
@@ -277,9 +277,13 @@ function updateEmptyRooms() {
 
 function renderDirectory() {
   updateEmptyRooms();
-  const { catalog, catalogError, floor, query, residentsOnly } = state;
-  const browsing = residentsOnly || !!query;
-  $('#all-residents').setAttribute('aria-pressed', String(residentsOnly));
+  const { catalog, catalogError, floor, query, filter } = state;
+  const browsing = !!(filter || query);
+  for (const option of document.querySelectorAll('.directory-tools [aria-pressed]')) {
+    option.setAttribute('aria-pressed',String(filter===option.id));
+  }
+  setFloorImage($('#corridor-view'),floor);
+  $('#corridor-view').hidden = browsing;
   $('#floor-empty').hidden = true;
   $('#floor-name').textContent = !browsing && floorNames[floor-1] ? floorNames[floor-1]+'の階' : '';
   $('.floor-main').dataset.view = browsing ? 'all' : ['grove','coast','city','stars'][Math.min(3,Math.floor((floor-1)/3))];
@@ -307,14 +311,37 @@ function renderDirectory() {
     item.setAttribute('aria-pressed', String(!browsing && floor === n));
     floors.append(item);
   }
-  $('#current-floor').textContent = query ? '検索結果' : residentsOnly ? '住人の一覧' : `${floor}F`;
+  $('#current-floor').textContent = query ? '検索結果' : filter ? document.getElementById(filter).textContent : `${floor}F`;
+  if (filter === 'empty-rooms' && catalog) {
+    const occupied = new Set(rooms.map(room=>room.slot));
+    let total = 0;
+    for (let level = 1; level <= count; level++) {
+      let available = 0;
+      for (let unit=1; unit<=perFloor; unit++) if (!occupied.has((level-1)*perFloor+unit)) available++;
+      if (!available) continue;
+      total += available;
+      const key = button('vacant-level','',()=>travel(level,()=>showFloor(level,true)));
+      const art = node('span','gallery-view');
+      setFloorImage(art,level);
+      key.append(art,node('strong','',level+'F　'+(floorNames[level-1]||'住居')+'の階'),node('small','',available+'室の空室を見る →'));
+      list.append(key);
+    }
+    status($('#floor-status'),total ? '全館で'+total+'室の空きがあります。' : '現在、満室です。');
+    return;
+  }
   if (browsing) {
     const term = roomTerm(query);
-    const found = rooms.filter(room => !query || [room.noteId, room.name, room.title, room.avatarName, formatRoom(room.slot)+'号室']
-      .some(value => roomTerm(value).includes(term))).sort((a,b) => a.slot-b.slot);
+    const visited = visitedSlots();
+    const found = rooms.filter(room => {
+      if (filter==='unvisited-rooms') return !visited.has(room.slot);
+      if (/^\d{3,4}(号室)?$/.test(term)) return formatRoom(room.slot)===term.replace(/号室$/,'') || room.noteId===term;
+      return !query || [room.noteId,room.name,room.title,room.avatarName,formatRoom(room.slot)+'号室']
+        .some(value=>roomTerm(value).includes(term));
+    }).sort((a,b) => a.slot-b.slot);
     if (catalog && !found.length) {
       $('#floor-empty').hidden = false;
       $('#floor-empty').textContent = rooms.length ? '一致する部屋が見つかりません。名前の一部や号室で検索するか、住人の一覧から探してください。' : 'まだ住人がいません。階を選んで、最初の部屋をひらきませんか。';
+      if (rooms.length && filter==='unvisited-rooms') $('#floor-empty').textContent = 'すべての部屋を訪ねました。思い出アルバムから振り返れます。';
     }
     for (const room of found) list.append(card(room));
     status($('#floor-status'), catalog ? `${found.length}件` : catalogError ? '入居状況を確認できません。' : '住人を探しています。', catalogError);
@@ -366,28 +393,34 @@ function floorFor(slot) {
   return slot ? Math.ceil(slot / (state.catalog?.perFloor ?? 12)) : 1;
 }
 
-function listResidents() {
-  state.residentsOnly = true;
+function listResidents(filter = 'all-residents') {
+  state.filter = filter;
   state.query = '';
   $('#resident-search').value = '';
   renderDirectory();
 }
 
 function showFloor(floor, focus) {
-  state.residentsOnly = false;
+  state.filter = '';
   state.floor = floor;
   state.query = '';
   $('#resident-search').value = '';
   renderDirectory();
+  tour.selectFloor(floor);
   if (focus) $(`[data-floor="${floor}"]`).focus({ preventScroll: true });
 }
 
 function renderBuilding(rebuild = true) {
   if (rebuild) {
+    tour.rebuild(state.catalog,state.floor);
     cutaway($('#cutaway-building'), state.catalog, showroom, {
       avatar: avatarUrl,
       visit: room => travel(room.slot ? floorFor(room.slot) : (state.catalog?.floors ?? 12), () => void openPublished(room.id)),
       enter: focusEntry,
+      chooseFloor: floor => travel(floor, () => {
+        showFloor(floor,true);
+        $('#floors').scrollIntoView({block:'start'});
+      }),
       space:id=>shared.open(id),
     });
     const pick = $('#cutaway-floor');
@@ -584,13 +617,13 @@ async function addExhibitLink(actions, noteId, signal) {
       return response.json();
     })
     .then(archive => new Set(archive.years.flatMap(year => year.entries)
-      .filter(entry => entry.submissionStatus === 'submitted').map(entry => entry.creatorId)))
+      .filter(entry => entry.submissionStatus === 'submitted' && entry.visible !== false).map(entry => entry.creatorId)))
     .catch(() => { halloweenParticipants = null; });
   const participants = await halloweenParticipants;
   if (signal.aborted || !participants?.has(noteId)) return;
   const url = new URL('../halloween-exhibition/preview/?theme=halloween', location.href);
   url.searchParams.set('creator', noteId);
-  actions.append(link('quiet', 'この住人のハロウィン作品へ →', url.href));
+  actions.append(link('quiet', '別企画・この住人のハロウィン作品へ →', url.href));
 }
 
 function rememberRoom(room, url = '') {
@@ -1878,10 +1911,16 @@ $('#stair-exit').addEventListener('click',()=>{
   shared.open(space,false);
 });
 $('#retry-list').addEventListener('click', () => void loadDirectory());
-$('#explore-tower').addEventListener('click', listResidents);
-$('#all-residents').addEventListener('click', () => state.residentsOnly ? showFloor(state.floor, false) : listResidents());
+$('#explore-tower').addEventListener('click', () => listResidents());
+for (const option of document.querySelectorAll('.directory-tools [aria-pressed]')) {
+  option.addEventListener('click',()=>state.filter===option.id ? showFloor(state.floor,false) : listResidents(option.id));
+}
+$('#reset-directory').addEventListener('click',()=>showFloor(state.floor,false));
+window.addEventListener('atelier:visit',event=>{
+  if (state.filter==='unvisited-rooms' && event.detail.zone==='tower') renderDirectory();
+});
 $('#search-form').addEventListener('submit', (event) => {
-  state.residentsOnly = false;
+  state.filter = '';
   event.preventDefault();
   state.query = $('#resident-search').value.trim();
   renderDirectory();
@@ -2004,6 +2043,9 @@ const shared=bindSharedSpaces({
   visitRoom:id=>void openPublished(id),
   illustrate:bindSpotIllustration($('#spot-dialog')),
   travel,
+});
+const tour=bindNightTour({
+  formatRoom,enter:focusEntry,travel,visit:room=>void openPublished(room.id),showFloor,shared,
 });
 renderDirectory();
 renderBuilding();

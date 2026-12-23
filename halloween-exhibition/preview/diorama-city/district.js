@@ -14,7 +14,7 @@ import { bindActivities, createCityVisit, playgroundPose } from './district-acti
 import { bindSpotIllustration } from './spot-illustration.js?v=20261204-article-confirm';
 import { districtCamera, exteriorHeight } from './camera.js?v=20261118';
 import { TOWER_API, OWNER_STORAGE, readWalkDraft, draftTraveler, visitor, residentTraveler, hasRoomKey, createPlayerSession } from '../../../tower/avatar-travel.js?v=20261223-journey';
-import { initGameShell } from '../../../tower/game-shell.js?v=20261223-journey';
+import { initGameShell } from '../../../tower/game-shell.js?v=20261223-night';
 
 const gameShell=initGameShell({page:'city'});
 
@@ -308,7 +308,7 @@ function renderLocations() {
   }
   const heading=document.createElement('strong');heading.textContent='魔法の扉でひとっとび';
   guide.prepend(heading,shortcuts);
-  for(const [label,href] of [['参加するには','../../../#join'],['星灯りの街へ','../town/?arrival=future-gate'],['マンションへ','../../../tower/?from=diorama'],['ハロウィンの宮殿へ','../?theme=halloween'],['思い出アルバム','../../../#album']]){
+  for(const [label,href] of [['参加するには','../../../#join'],['天文台で遊ぶ','../../../observatory/'],['企画の広場へ','../../../#events'],['ハロウィンの作家街へ','../town/?arrival=future-gate'],['マンションへ','../../../tower/?from=diorama'],['ハロウィンの宮殿へ','../?theme=halloween'],['思い出アルバム','../../../#album']]){
     if(href.includes('tower/')&&guide.querySelector('[data-head-to="tower"]'))continue;
     const link=document.createElement('a');
     link.textContent=label;
@@ -667,10 +667,10 @@ function openPlace() {
     if (nearby==='reading') {
       spotStatus.textContent='しおりの裏に、小さく部屋番号が書かれていました。マンションの掲示板に手がかりがありそうです。';
       showPlaceLink(cafeStory);
-      const lastRead=album?.events().find(event=>event.zone==='city'&&event.id.startsWith('read-')&&event.url);
+      const lastRead=album?.events().find(event=>event.zone==='halloween'&&event.id.startsWith('read-')&&event.url);
       if(lastRead){
         const author=new URL(lastRead.url).pathname.split('/')[1];
-        el('bookmark-message').textContent=lastRead.name+'の作品に挟んだしおり。次の家を訪ねますか？　宮殿でこの作品の展示も見られます。';
+        el('bookmark-message').textContent=lastRead.name+'のハロウィン作品に挟んだしおり。別企画の作家街や宮殿に戻れます。';
         el('bookmark-palace').href='../?theme=halloween&creator='+encodeURIComponent(author);
       }
       el('bookmark-tower').href=cafeStory.href;

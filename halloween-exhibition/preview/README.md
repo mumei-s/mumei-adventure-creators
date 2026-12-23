@@ -4,11 +4,12 @@ Independent static exhibition at `halloween-exhibition/preview/`. The original f
 
 ## Content boundaries
 
-`data/archive.json` contains nine verified public creator profiles. Profile avatars are not submitted works. There are no invented participants. The owner requested one separate personal-work door marked 作品準備中, without an article URL or invented work image.
+The two entrances use independent catalogues. Choose `?theme=normal` for the year-round reading room or `?theme=halloween` for the seasonal exhibition. Add `&creator=<noteId>` to request a public detail view in that collection. A matching `&door=<doorId>` selects a specific exhibit.
 
-- Halloween reads the selected year's `years[].entries`. The owner's confirmed invitation article `n52be511ec082` and こあく まこ's submitted article `na9731433238f` are available in 2026; seven other creators remain preparation labels and profile links. A separate tenth door reserves the owner’s personal work, independently of the host invitation. There are nine unique participants and ten article doors.
-- Normal mode reads `evergreenEntries`, independent of year. This collection is currently empty. Nine creator profiles remain browsable, with neutral preparation labels. Halloween article images, titles, messages, and article links are never reused as normal content.
-- New actual normal submissions belong in `evergreenEntries`; new Halloween submissions belong in the specified year's entries. The validator checks creator identity, duplicate door IDs, and field structure. Multiple articles from one creator are allowed.
+- The normal catalogue opens with two published project guides by 無名S note. Its registered works come exclusively from visible `evergreenEntries` in `data/archive.json`. The shared creator directory alone never enrolls anyone.
+- A separate 入居者の本棚 section draws from the public tower directory and matching published room snapshots. These guest shelves link to the resident's public biography, articles, and room. The host guides remain available if the directory fails.
+- Halloween reads only the selected year's `years[].entries`. The separate host invitation and personal work remain distinct. The seasonal street and the year selector belong to this edition.
+- Register ordinary works in `evergreenEntries` and seasonal works under the relevant year. Give each article a unique door ID. The guide IDs `atelier-guide`, `atelier-support`, and `tower-<uuid>` for public room cards are reserved.
 
 ## Separate Halloween adventure room
 
@@ -102,7 +103,7 @@ Changed theater/data-model/article-door CSS and editor app/model URLs carry `202
 
 Schema version 1 and existing `links`/`works` remain compatible. Optional `doorId` identifies an article within its collection/year. An older record without it deterministically resolves to `legacy-<collection-scope>-<creatorId>`, independent of ordering and title. The editor preserves that ID on edit and generates a separate stable ID for a new article. A second same-creator record needs a distinct ID. The archive keeps all original nine records unchanged and appends only `owner-work-2026`, labelled 作品準備中, without a work image or unknown article URL.
 
-Roster, dots, history, roulette, slideshow and return selection address individual door IDs. Legacy creator-based return state selects the original door. Existing creator visits migrate only to that original legacy door; a newly added work is never automatically marked viewed. Viewing two doors from one creator records two doors but one participant. Existing browser storage keys stay scoped and are not wiped. Normal mode independently displays every evergreen article, with profile-only fallbacks for creators who have no ordinary article.
+Roster, dots, history, roulette, slideshow and return selection address individual door IDs. Legacy creator-based return state selects the original door. Existing creator visits migrate only to that original legacy door; a newly added work is never automatically marked viewed. Viewing two doors from one creator records two doors but one participant. Existing browser storage keys stay scoped and are not wiped. Normal mode keeps guest shelves separate from registered evergreen works.
 
 `article-doors.css` places both arrow controls in a dedicated flow row below the artwork world, with 44px minimum targets. Both submitted images and profile images use `object-fit: contain`, bounded width/height and no hover enlargement or forward-Z projection. Detail images are also contained. Static sizing guards cover 400×606, 333×619, 320px and desktop contracts; the included browser regression requires real layout execution before visual acceptance.
 

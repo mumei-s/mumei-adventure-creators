@@ -1,4 +1,5 @@
 import { roomStage } from './world.js?v=20261121-garage-view';
+import { floorNames, setFloorImage } from './night-tour.js?v=20261223-1';
 
 function element(tag, css = '', title = '') {
   const item = document.createElement(tag);
@@ -11,7 +12,7 @@ function numberRoom(slot,roomsPerFloor) {
   return `${Math.floor((slot - 1) / roomsPerFloor) + 1}${String((slot-1)%roomsPerFloor+1).padStart(2,'0')}`;
 }
 
-export function cutaway(container, catalog, demo, {avatar, visit, enter, space}) {
+export function cutaway(container, catalog, demo, {avatar, visit, enter, space, chooseFloor}) {
   const floors = catalog?.floors ?? 12;
   const roomsPerFloor = catalog?.perFloor ?? 12;
   const bySlot = new Map((catalog?.rooms ?? []).map(room=>[room.slot,room]));
@@ -23,7 +24,9 @@ export function cutaway(container, catalog, demo, {avatar, visit, enter, space})
   roof.dataset.label = `${floors + 2}F 専用室`;
   const sign = element('span','roof-mark','ATELIER');
   const terrace = element('div','roof-terrace');
-  for(let i=0;i<7;i++) terrace.append(element('i','roof-light'));
+  const observatory=element('a','observatory-link','✦ 星灯りの天文台へ ↗');
+  observatory.href='../observatory/';
+  terrace.append(observatory);
   const model = element('button','bay occupied viewing-room');
   model.type='button';
   model.setAttribute('aria-label',space?'最上階のオーナー専用室の入口へ':'展望ラウンジの見学室を開く');
@@ -49,8 +52,13 @@ export function cutaway(container, catalog, demo, {avatar, visit, enter, space})
     const row=element('div','sectioned-floor');
     row.dataset.level=String(floor);
     row.dataset.stop=String(floor);
-    row.dataset.label=floor===1?'1F 住居':`${floor}F`;
-    row.append(element('span','floor-marker',`${floor}F`));
+    row.dataset.label=floor+'F '+(floorNames[floor-1] || '住居');
+    setFloorImage(row,floor);
+    const marker=element('button','floor-marker',floor+'F');
+    marker.type='button';
+    marker.setAttribute('aria-label',row.dataset.label+'のフロア案内へ');
+    marker.addEventListener('click',()=>chooseFloor?.(floor));
+    row.append(marker);
     const bays=element('div','floor-bays');
     for(let unit=1;unit<=roomsPerFloor;unit++){
       const slot=(floor-1)*roomsPerFloor+unit;
@@ -97,6 +105,8 @@ export function makeElevator(dialog) {
   const label=dialog.querySelector('#lift-status');
   const skip=dialog.querySelector('#lift-skip');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const strip=dialog.querySelector('.lift-route');
+  const opening=dialog.querySelector('.lift-opening');
   let current=1;
   let timer=0;
   let ride=null;
@@ -132,15 +142,22 @@ export function makeElevator(dialog) {
     ride={floor,arrive};
     dialog.dataset.phase='closing';
     const labelFloor=n=>n<0?`B${-n}`:n===0?'G':`${n}F`;
+    const residential=floor>0 && floor<=floorNames.length;
+    opening.classList.toggle('gallery-view',residential);
+    if (residential) setFloorImage(opening,floor);
+    const destination = labelFloor(floor)+(residential?'　'+floorNames[floor-1]+'の階':'');
+    strip.replaceChildren();
+    for(let n=0;n<=distance;n++) strip.append(element('i',n===0?'passed':''));
     display.textContent=labelFloor(from);
-    label.textContent=`${labelFloor(floor)}へ ${direction>0?'↑':'↓'}`;
+    label.textContent=destination+'へ '+(direction>0?'↑':'↓');
     dialog.showModal();
     function advance() {
       if(step===0) dialog.dataset.phase='moving';
       step++;
+      strip.children[step].classList.add('passed');
       display.textContent=labelFloor(from+step*direction);
       if(step<distance){ timer=setTimeout(advance,interval); return; }
-      label.textContent=`${labelFloor(floor)}に到着`;
+      label.textContent=destination+'に到着';
       dialog.dataset.phase='opening';
       timer=setTimeout(finish,500);
     }

@@ -1,4 +1,4 @@
-import {createInvitation,visitExhibit} from './palace-journey.js';
+import {createInvitation,visitExhibit,readShelf} from './palace-journey.js';
 import {createReloadControl} from './safe-page-reload.js?v=20261017-reload1';
 import {initTransitionEffects, withDeadline} from './transition-effects.js?v=20261016-living1';
 import {initViewport} from './viewport.js?v=20261016-ios1';
@@ -59,16 +59,36 @@ function publicEntry(entry,mode=displayMode){
  if(entry.visible===false)return {doorId,creatorId:entry.creatorId,theme:entry.theme,order:entry.order,submissionStatus:'pending',title:'作品準備中',tags:[],links:profile?.profileURL?[{title:'noteプロフィールを見る',url:profile.profileURL}]:[]};
  return {...entry,doorId,works:ordered((entry.works||[]).filter(item=>item.visible!==false)),links:ordered((entry.links||[]).filter(item=>item.visible!==false))};
 }
-let towerDoors=[],refreshInvitation;
+// These are the host's published guides, not applications or seasonal entries.
+const guides=[
+ {guide:'welcome',doorId:'atelier-guide',creatorId:'ss_yr',theme:'forest',submissionStatus:'guide',tags:['企画紹介'],
+  title:'魔法の入口🚪',image:'./assets/atelier-magic-gate-share-wide-20261108.jpg',imageAlt:'陽射しの中の宮殿と、金色の門',
+  summary:'どの扉から入ろう？　創り手の本棚、街歩き、共同マガジンの楽しみ方をご案内します。',
+  message:'街で出会った人の部屋を訪ねて、本棚から気になる一篇を開いてみてください。カードに並ぶのは、入居した人が自分の部屋に置いた記事です。作品を読んだら、次は自分の部屋をつくってみませんか。',
+  links:[{title:'無名S noteの固定記事「魔法の入口」を読む',url:'https://note.com/ss_yr/n/n25eec9b16e76'}]},
+ {guide:'support',doorId:'atelier-support',creatorId:'ss_yr',theme:'star',submissionStatus:'guide',tags:['企画紹介'],
+  title:'黄金世代の広場をたずねて',image:'../../journey/square.webp',imageAlt:'黄金世代の広場の風景',
+  summary:'無名S noteのサポーター記事から、思い出の滑り台、ベンチ、観覧車へ。',
+  message:'2026年7〜12月にnoteを始めた仲間をつなぐ、わかモンさんとこあく まこさんの同期企画。無名S noteはサポーターとして、この街から応援しています。広場から記事の舞台を順に巡ると、３つの思い出を集められます。',
+  links:[{title:'無名S noteのサポーター記事を読む',url:'https://note.com/ss_yr/n/ne9bb9e6f773d'}]}
+];
+let towerDoors=[],refreshInvitation,shelfUnavailable=false;
 function entries(mode=displayMode){
  if(!archive)return [];
- const defaults=archive.creators.flatMap((c,i)=>{
-  const own=(archive.evergreenEntries||[]).filter(e=>e.creatorId===c.id);
-  return own.length?own:[{creatorId:c.id,theme:['moon','violet','star','forest','ghost','pumpkin','letter'][i%7],submissionStatus:'pending',title:'通常作品は準備中',tags:[],links:c.profileURL?[{title:'noteプロフィールを見る',url:c.profileURL}]:[]}];
- });
- const collection = mode==='halloween' ? (year()?.entries||[]) :
-   [...towerDoors,...defaults.filter(entry=>entry.submissionStatus!=='pending' || !towerDoors.some(door=>door.creatorId===entry.creatorId))];
- return ordered(collection).map(entry=>publicEntry(entry,mode));
+ if(mode==='halloween')return ordered(year()?.entries||[]).map(entry=>publicEntry(entry,mode));
+ const host=archive.creators.find(person=>person.id==='ss_yr'&&!person.provisional);
+ const featured=host?guides:[];
+ // A shared creator profile is not evidence of a year-round submission.
+ const ordinary=ordered((archive.evergreenEntries||[]).filter(entry=>entry.visible!==false))
+  .map(entry=>({...entry,tags:['通年作品',...(entry.tags||[])]}));
+ return [...featured,...ordinary,...towerDoors].map(entry=>publicEntry(entry,mode));
+}
+function collectionLabel(list=entries()){
+ if(displayMode==='halloween')return '参加者'+participantCount(list)+'人 · 扉'+list.length+'枚';
+ const regular=list.filter(entry=>!entry.guide&&!entry.towerRoom).length;
+ const guests=list.filter(entry=>entry.towerRoom).length;
+ return '企画紹介 '+list.filter(entry=>entry.guide).length+'件'+(regular?' · 通年作品 '+regular+'件':'')+
+   (guests?' · 本棚 '+guests+'室':'');
 }
 function participantCount(list=entries()){return new Set(list.map(e=>e.creatorId)).size;}
 function legacyDoorIndex(creatorId){const list=entries(),legacy=doorIdFor({creatorId},key()),exact=list.findIndex(e=>e.doorId===legacy);return exact>=0?exact:list.findIndex(e=>e.creatorId===creatorId);}
@@ -86,24 +106,36 @@ function creator(entry){
  const person=entry.resident || archive.creators.find(c=>c.id===entry.creatorId);
  // Use the atelier's short byline in compact cards. The original public
  // profile and its full display name remain available on note.
- return globalThis.AtelierJourney&&person?.id==='ss_yr'?{...person,name:'無名S note'}:person;
+ return (entry.guide||entry.towerRoom||globalThis.AtelierJourney)&&person?.id==='ss_yr'?{...person,name:'無名S note'}:person;
 }
 function key(){return displayMode==='normal'?'evergreen':`archive:${currentYear}`;}
 function stamps(){const value=progress.stamps[key()];return Array.isArray(value)?value:[];}
 function validStamps(){return [...new Set(stamps().filter(id=>entries().some(e=>e.creatorId===id)))];}
 function plannedSlots(){return 0;}
 function doorCaption(entry){return entry.role==='host'?`主催者の企画紹介記事 · ${entryHeading(entry)}`:entry.creatorId==='ss_yr'&&entry.submissionStatus==='pending'?'主催者の個人作品 · 作品準備中':entryHeading(entry);}
+// Shared project art is trusted only for the single built-in guide.
+function artwork(entry){
+ return entry.guide==='support'&&entry.doorId==='atelier-support'?guides[1].image:safeURL(entry.image,{image:true});
+}
 function avatar(entry){return safeURL(creator(entry).avatar,{image:true});}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(progress));return true;}catch{storageOK=false;return false;}}
 function theme(entry){return entry.role==='host'?'host':profiles[entry.theme]?entry.theme:'moon';}
 function displayProfile(entry){return profiles[theme(entry)];}
-function label(entry){const c=creator(entry);return entry.towerRoom?'マンションの入居者の作品':c.provisional?'架空の参加者 · 展示サンプル':entry.role==='host'?'主催者の企画紹介記事':entry.submissionStatus==='pending'?(entry.creatorId==='ss_yr'?'個人作品 · 作品準備中':'プロフィール画像 · 作品準備中'):'参加者の展示';}
+function label(entry){const c=creator(entry);return entry.guide?'無名S noteの企画紹介':entry.towerRoom?'マンションからの紹介':c.provisional?'架空の参加者 · 展示サンプル':entry.role==='host'?'主催者の企画紹介記事':entry.submissionStatus==='pending'?(entry.creatorId==='ss_yr'?'個人作品 · 作品準備中':'プロフィール画像 · 作品準備中'):displayMode==='normal'?'通年作品':'参加者の展示';}
 function palette(entry){const p=displayProfile(entry);return {image:entry.role==='host'?'./assets/manor-hero.webp':`./assets/paper-rooms/${theme(entry)}.svg`,position:'center',size:'cover'};}
 function applyScene(el,entry){const p=palette(entry);el.style.backgroundImage=`url("${p.image}")`;el.style.backgroundPosition=p.position;el.style.backgroundSize=p.size;}
 function entryHeading(entry){return entry.submissionStatus!=='pending'&&entry.title?.trim()?entry.title:`@${creator(entry).id}`;}
 function pendingCopy(){return displayMode==='halloween'?'ハロウィン作品は準備中です。まずはnoteのプロフィールから、この参加者に会いにいけます。':'作品の掲載は準備中です。まずはnoteのプロフィールから、この参加者に会いにいけます。';}
-function refreshModeCopy(){root.dataset.mode=displayMode;document.body.dataset.mode=displayMode;$('mode-halloween').setAttribute('aria-pressed',String(displayMode==='halloween'));$('mode-normal').setAttribute('aria-pressed',String(displayMode==='normal'));$('horror-entrance').hidden=displayMode!=='halloween';for(const id of ['town-entrance','palace-town-entrance','palace-maze-entrance','palace-creators-entrance','year-open'])$(id).hidden=false;$('roster-title').textContent=displayMode==='halloween'?'今夜のアトリエをめぐる':'参加者一覧';$('site-title').replaceChildren(node('span','無名S note'),node('strong',displayMode==='halloween'?'🎃Halloween Atelier':'みんなのアトリエ'),node('small',displayMode==='halloween'?'魔法の入口🚪':'作品との出会い'));document.title=displayMode==='halloween'?'無名S note / 🎃Halloween Atelier / 魔法の入口🚪':'無名S note / みんなのアトリエ / 作品との出会い';$('roulette-open').hidden=displayMode!=='halloween';if(currentYear){$('edition-text').textContent=displayMode==='halloween'?`${currentYear} · HALLOWEEN YEARBOOK`:'CREATORS’ YEARBOOK · 通年';$('invitation-year').textContent=displayMode==='halloween'?`HALLOWEEN ${currentYear}`:'CREATORS’ COLLECTION';}const pending=document.querySelector('.pending-copy');if(pending)pending.textContent=pendingCopy();}
-function setMode(value,{save=true}={}){gateCollection=null;cancelStoryOpening();if(value!=='normal'&&value!=='halloween')return;cancelRoulette();slideshow?.manualNavigation();const previous=displayMode,selectedId=current()?.creatorId,selectedDoor=current()?.doorId;displayMode=value;palace?.setMode(value);refreshModeCopy();if(archive&&previous!==value){turnVersion++;busy=false;root.classList.remove('turning-in','turning-out');currentIndex=Math.max(0,entries().findIndex(e=>e.doorId===selectedDoor));if(!entries().some(e=>e.doorId===selectedDoor))currentIndex=Math.max(0,legacyDoorIndex(selectedId));$('stage').hidden=!entries().length;for(const id of['previous','next','artwork-open'])$(id).disabled=!entries().length;activeTag='';search='';rosterPage=0;$('search').value='';root.dataset.sealRooms=JSON.stringify(entries().length?[0,1,2].map(i=>entries()[Math.floor(i*entries().length/3)].creatorId):[]);refreshSeals();paint();if(!entries().length){$('room-dots').replaceChildren();$('current-index').textContent='00';$('total-index').textContent='00';renderProgress();}renderTags();renderRoster();$('sample-notice').textContent=`参加者${participantCount()}人 · 扉${entries().length}枚`;if($('detail').open)$('detail').close();}slideshow?.setBlocked('empty',entries().length<2);if(save)try{localStorage.setItem(modeStorageKey,displayMode);}catch{};}
+function refreshModeCopy(){root.dataset.mode=displayMode;document.body.dataset.mode=displayMode;$('mode-halloween').setAttribute('aria-pressed',String(displayMode==='halloween'));$('mode-normal').setAttribute('aria-pressed',String(displayMode==='normal'));$('horror-entrance').hidden=displayMode!=='halloween';for(const id of ['town-entrance','palace-town-entrance','palace-maze-entrance','palace-creators-entrance','year-open'])$(id).hidden=false;$('roster-title').textContent=displayMode==='halloween'?'今夜のアトリエをめぐる':'通年展示の目録';$('site-title').replaceChildren(node('span','無名S note'),node('strong',displayMode==='halloween'?'🎃Halloween Atelier':'みんなのアトリエ'),node('small',displayMode==='halloween'?'魔法の入口🚪':'作品との出会い'));document.title=displayMode==='halloween'?'無名S note / 🎃Halloween Atelier / 魔法の入口🚪':'無名S note / みんなのアトリエ / 作品との出会い';$('roulette-open').hidden=displayMode!=='halloween';if(currentYear){$('edition-text').textContent=displayMode==='halloween'?`${currentYear} · HALLOWEEN YEARBOOK`:'CREATORS’ YEARBOOK · 通年';$('invitation-year').textContent=displayMode==='halloween'?`HALLOWEEN ${currentYear}`:'CREATORS’ COLLECTION';}const normal=displayMode==='normal';
+ $('ordinary-chapters').hidden=!normal;
+ $('ordinary-preview').hidden=!normal;
+ $('year-open').hidden=normal;
+ $('roster').dataset.collection=displayMode;
+ $('list-open').textContent=normal?'作品と本棚の目録':'ハロウィン参加者一覧';
+ $('search').setAttribute('aria-label',normal?'企画・通年作品・本棚を検索':'ハロウィン参加者を検索');
+ $('roster-summary').textContent=normal?'主催者の企画、通年の登録作品、マンションの入居者が公開した本棚から選べます。':'ハロウィンの展示を５件ずつ表示します。';
+ const pending=document.querySelector('.pending-copy');if(pending)pending.textContent=pendingCopy();}
+function setMode(value,{save=true}={}){gateCollection=null;cancelStoryOpening();if(value!=='normal'&&value!=='halloween')return;cancelRoulette();slideshow?.manualNavigation();const previous=displayMode,selectedId=current()?.creatorId,selectedDoor=current()?.doorId;displayMode=value;palace?.setMode(value);refreshModeCopy();if(archive&&previous!==value){turnVersion++;busy=false;root.classList.remove('turning-in','turning-out');currentIndex=Math.max(0,entries().findIndex(e=>e.doorId===selectedDoor));if(!entries().some(e=>e.doorId===selectedDoor))currentIndex=Math.max(0,legacyDoorIndex(selectedId));$('stage').hidden=!entries().length;for(const id of['previous','next','artwork-open'])$(id).disabled=!entries().length;activeTag='';search='';rosterPage=0;$('search').value='';root.dataset.sealRooms=JSON.stringify(entries().length?[0,1,2].map(i=>entries()[Math.floor(i*entries().length/3)].creatorId):[]);refreshSeals();paint();if(!entries().length){$('room-dots').replaceChildren();$('current-index').textContent='00';$('total-index').textContent='00';renderProgress();}renderTags();renderRoster();$('sample-notice').textContent=collectionLabel();if($('detail').open)$('detail').close();}slideshow?.setBlocked('empty',entries().length<2);if(save)try{localStorage.setItem(modeStorageKey,displayMode);}catch{};}
 function notice(text){$('toast').textContent=text;$('toast').classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.remove('visible'),3300);}
 function record(entry){
  const seen=viewedDoors();if(seen.includes(entry.doorId))return;
@@ -112,41 +144,107 @@ function record(entry){
  persist();renderProgress();
 }
 function renderProgress(){const valid=validStamps(),seen=viewedDoors(),count=participantCount();root.style.setProperty('--journey-progress',String(count?valid.length/count:0));root.classList.toggle('complete',displayMode==='halloween'&&count>0&&valid.length===count);for(const dot of $('room-dots').children)dot.classList.toggle('visited',seen.includes(dot.dataset.doorId));}
-function renderDots(){const area=$('room-dots');area.replaceChildren();entries().forEach((entry,i)=>{const c=creator(entry),button=node('button',undefined,'room-dot face-dot');button.dataset.creatorId=entry.creatorId;button.dataset.doorId=entry.doorId;button.dataset.creatorName=c.name;button.dataset.creatorColor=displayProfile(entry).color;if(displayMode==='halloween'){button.setAttribute('aria-keyshortcuts','Shift+Enter');button.setAttribute('aria-description','下の魔法ツボへドラッグ、またはShiftとEnterで魔法をかける');}button.setAttribute('aria-label',`${i+1}枚目、${c.name} · ${doorCaption(entry)}の扉へ`);button.setAttribute('aria-current',String(i===currentIndex));button.title=`${c.name} · ${doorCaption(entry)}`;button.append(node('span',Array.from(c.name).slice(0,1).join(''),'face-initial'));const url=avatar(entry);if(url){const img=optionalImage(node('img'),url);button.append(img);}button.addEventListener('click',()=>navigateDoor(entry.doorId,{immediate:true}));area.append(button);});renderProgress();}
+function renderDots(){const area=$('room-dots');area.replaceChildren();entries().forEach((entry,i)=>{const c=creator(entry),button=node('button',undefined,'room-dot face-dot');button.dataset.creatorId=entry.creatorId;button.dataset.doorId=entry.doorId;button.dataset.creatorName=c.name;button.dataset.creatorColor=displayProfile(entry).color;if(displayMode==='halloween'){button.setAttribute('aria-keyshortcuts','Shift+Enter');button.setAttribute('aria-description','下の魔法ツボへドラッグ、またはShiftとEnterで魔法をかける');}button.setAttribute('aria-label',`${i+1}枚目、${c.name} · ${doorCaption(entry)}の扉へ`);button.setAttribute('aria-current',String(i===currentIndex));button.title=`${c.name} · ${doorCaption(entry)}`;button.append(node('span',Array.from(c.name).slice(0,1).join(''),'face-initial'));if(displayMode==='normal')button.append(node('span',entry.guide==='welcome'?'企画紹介':entry.guide?'黄金広場':c.name,'door-byline'));
+ const url=entry.guide?artwork(entry):avatar(entry);if(url){const img=optionalImage(node('img'),url);button.append(img);}button.addEventListener('click',()=>navigateDoor(entry.doorId,{immediate:true}));area.append(button);});renderProgress();}
 const pickDoorPalette=createDoorPalettePicker();let paintedPaletteKey='';
 let storyVersion=0,storyOpening=false;
 function cancelStoryOpening(){storyVersion++;storyOpening=false;root.classList.remove('story-opening');slideshow?.setBlocked('story-opening',false);}
 const doorClock=createDoorRevealClock({setBlocked:value=>slideshow?.setBlocked('door-opening',value)});
 function revealDoor(){doorClock.cancel();root.classList.remove('door-reveal');void $('artwork-open').offsetWidth;if(displayMode==='halloween'&&!reduced.matches&&root.dataset.motionPaused!=='true'){root.classList.add('door-reveal');doorClock.start();}}
 
-function paint({redisplay=false}={}){transitions.enter($('stage'),{kind:'scene'});cancelStoryOpening();const entry=current();if(!entry)return;const paletteKey=`${displayMode}:${currentYear}:${entry.doorId}`;if(redisplay||paintedPaletteKey!==paletteKey){const colors=pickDoorPalette(paletteKey);['--door-color','--door-edge','--door-shadow'].forEach((name,i)=>root.style.setProperty(name,colors[i]));paintedPaletteKey=paletteKey;}const c=creator(entry),p=displayProfile(entry),scene=palette(entry),real=safeURL(entry.image,{image:true}),portrait=avatar(entry);root.dataset.entryKind=entry.role==='host'&&entry.submissionStatus==='introduction'?'introduction':'article';$('host-magazine').hidden=!(root.dataset.entryKind==='introduction'&&displayMode==='halloween'&&currentYear===2026);$('host-illustration-tool').hidden=$('host-magazine').hidden;root.dataset.theme=theme(entry);root.dataset.creatorId=entry.creatorId;root.dataset.doorId=entry.doorId;root.dataset.roomIndex=String(currentIndex);root.dataset.roomCount=String(entries().length);root.dataset.portrait=String(!real);root.style.setProperty('--glow',p.color);root.style.setProperty('--tint',p.tint);root.style.setProperty('--room-image',`url("${scene.image}")`);const architecture=entry.role==='host'?'./assets/manor-hero.webp':`./assets/stage-rooms/${theme(entry)}.svg`;for(const el of[$('world-backdrop'),...document.querySelectorAll('.wall-wing,.back-wall')]){el.style.backgroundImage=`url("${architecture}")`;el.style.backgroundPosition='center';el.style.backgroundSize='cover';}
+function ordinaryPreview(entry,person){
+ if(displayMode!=='normal')return;
+ const kind=entry.guide?'guide':entry.towerRoom?'shelf':'work';
+ const preview=$('ordinary-preview');
+ preview.dataset.kind=kind;
+ const summary=entry.summary||entry.message||person.bio||entry.roomTitle||'記事やプロフィールを読んでみましょう。';
+ $('ordinary-about').textContent=summary;
+ $('ordinary-open').textContent=entry.guide?'企画を読む　›':entry.towerRoom?'本棚をひらく　›':'作品を読む　›';
+ $('ordinary-work').hidden=!entries().some(item=>!item.guide&&!item.towerRoom);
+ $('ordinary-shelf').disabled=!towerDoors.length&&!shelfUnavailable;
+ $('ordinary-shelf').textContent=towerDoors.length?'本棚 '+towerDoors.length+'室':shelfUnavailable?'本棚を再読込':'入居者の本棚';
+ for(const key of ['guide','support','work','shelf']){
+   const active=(entry.guide==='support'?'support':kind)===key;
+   $('ordinary-'+key).setAttribute('aria-pressed',String(active));
+ }
+}
+$('ordinary-open').addEventListener('click',()=>openStory());
+for(const [key,filter] of [
+ ['guide',entry=>entry.guide==='welcome'],['support',entry=>entry.guide==='support'],
+ ['work',entry=>!entry.guide&&!entry.towerRoom],['shelf',entry=>entry.towerRoom]
+]){
+ $('ordinary-'+key).addEventListener('click',()=>{
+  const first=entries().find(filter);
+  if(first)navigateDoor(first.doorId,{immediate:true});
+  else if(key==='shelf'&&shelfUnavailable){
+    shelfUnavailable=false;
+    $('ordinary-shelf').disabled=true;
+    $('ordinary-shelf').textContent='本棚を確認中';
+    refreshInvitation?.({retry:true});
+  }
+ });
+}
+$('ordinary-list').addEventListener('click',()=>$('list-open').click());
+function paint({redisplay=false}={}){transitions.enter($('stage'),{kind:'scene'});cancelStoryOpening();const entry=current();if(!entry)return;const paletteKey=`${displayMode}:${currentYear}:${entry.doorId}`;if(redisplay||paintedPaletteKey!==paletteKey){const colors=pickDoorPalette(paletteKey);['--door-color','--door-edge','--door-shadow'].forEach((name,i)=>root.style.setProperty(name,colors[i]));paintedPaletteKey=paletteKey;}const c=creator(entry),p=displayProfile(entry),scene=palette(entry),real=artwork(entry),portrait=avatar(entry);root.dataset.entryKind=entry.role==='host'&&entry.submissionStatus==='introduction'?'introduction':'article';$('host-magazine').hidden=!(root.dataset.entryKind==='introduction'&&displayMode==='halloween'&&currentYear===2026);$('host-illustration-tool').hidden=$('host-magazine').hidden;root.dataset.theme=theme(entry);root.dataset.creatorId=entry.creatorId;root.dataset.doorId=entry.doorId;root.dataset.roomIndex=String(currentIndex);root.dataset.roomCount=String(entries().length);root.dataset.portrait=String(!real);root.style.setProperty('--glow',p.color);root.style.setProperty('--tint',p.tint);root.style.setProperty('--room-image',`url("${scene.image}")`);const architecture=entry.role==='host'?'./assets/manor-hero.webp':`./assets/stage-rooms/${theme(entry)}.svg`;for(const el of[$('world-backdrop'),...document.querySelectorAll('.wall-wing,.back-wall')]){el.style.backgroundImage=`url("${architecture}")`;el.style.backgroundPosition='center';el.style.backgroundSize='cover';}
  const image=$('artwork-image'),mat=document.querySelector('.artwork-mat');cancelArtworkLoad();pendingArtworkLoad=null;image.onerror=null;image.hidden=true;$('artwork-fallback').hidden=true;$('artwork-loading').hidden=true;mat.style.backgroundImage='none';mat.style.backgroundColor='#25162e';mat.removeAttribute('role');mat.removeAttribute('aria-label');const source=real||portrait;
- $('artwork-fallback').replaceChildren(node('span',Array.from(c.name).slice(0,2).join('')),node('small',real?'画像を表示できません · タップで記事へ':'プロフィール画像 · 読み込めませんでした'));
+ $('artwork-fallback').replaceChildren(node('span',Array.from(c.name).slice(0,2).join('')),node('small',entry.towerRoom?'本棚をひらく　›':real?'画像を表示できません · タップで記事へ':'プロフィール画像 · 読み込めませんでした'));
  if(source){image.alt=real?(entry.imageAlt||entry.title||c.name):`${c.name}のnoteプロフィール画像`;image.referrerPolicy='no-referrer';pendingArtworkLoad=()=>{cancelArtworkLoad=loadArtworkImage(image,source,{onState:state=>{root.dataset.artworkState=state;image.hidden=state!=='ready';$('artwork-loading').hidden=state!=='loading';$('artwork-fallback').hidden=state!=='error';mat.setAttribute('aria-busy',String(state==='loading'));}});};if(root.dataset.palaceState==='gallery')startGalleryArtwork();}else{image.removeAttribute('src');image.alt='';root.dataset.artworkState='error';mat.setAttribute('aria-busy','false');$('artwork-fallback').hidden=false;}
  const hostAvatar=$('host-avatar');hostAvatar.hidden=entry.role!=='host'||!portrait;if(!hostAvatar.hidden){hostAvatar.style.visibility='hidden';hostAvatar.loading='lazy';hostAvatar.fetchPriority='low';hostAvatar.onload=()=>{hostAvatar.style.visibility=hostAvatar.naturalWidth?'visible':'hidden';};hostAvatar.onerror=()=>hostAvatar.hidden=true;hostAvatar.src=portrait;hostAvatar.alt=`${c.name}のnoteプロフィール画像`;hostAvatar.onerror=()=>hostAvatar.hidden=true;}else hostAvatar.removeAttribute('src');
- $('room-title').textContent=c.name;$('room-title').classList.toggle('long-creator-name',Array.from(c.name).length>32);$('room-kicker').textContent=entry.role==='host'?'主催者からの招待状':'';$('creator-name').replaceChildren(node('span',entry.submissionStatus==='pending'?'作品準備中':entryHeading(entry)),node('small',label(entry)));$('current-index').textContent=String(currentIndex+1).padStart(2,'0');$('total-index').textContent=String(entries().length).padStart(2,'0');$('invitation-year').textContent=`HALLOWEEN ${currentYear}`;$('invitation-number').textContent='WELCOME TO THE ATELIER';$('artwork-open').setAttribute('aria-label',`${c.name} · ${doorCaption(entry)}の扉をひらく`);$('stage-status').textContent=`${currentIndex+1} / ${entries().length}、${c.name}、${label(entry)}`;renderDots();refreshModeCopy();revealDoor();}
+ $('room-title').textContent=c.name;$('room-title').classList.toggle('long-creator-name',Array.from(c.name).length>32);$('room-kicker').textContent=entry.role==='host'?'主催者からの招待状':'';$('creator-name').replaceChildren(node('span',entry.submissionStatus==='pending'?'作品準備中':entryHeading(entry)),node('small',label(entry)));$('current-index').textContent=String(currentIndex+1).padStart(2,'0');$('total-index').textContent=String(entries().length).padStart(2,'0');$('invitation-year').textContent=`HALLOWEEN ${currentYear}`;$('invitation-number').textContent='WELCOME TO THE ATELIER';$('artwork-open').setAttribute('aria-label',`${c.name} · ${doorCaption(entry)}の扉をひらく`);$('stage-status').textContent=`${currentIndex+1} / ${entries().length}、${c.name}、${label(entry)}`;renderDots();refreshModeCopy();ordinaryPreview(entry,c);revealDoor();}
 async function navigate(index,{immediate=false,fromRoulette=false,automatic=false,isCurrent=()=>true}={}){cancelStoryOpening();if(!automatic)palace?.enter({immediate:true,focus:false});if(!automatic)slideshow?.manualNavigation();if(!fromRoulette)cancelRoulette();if(!entries().length||!isCurrent())return;const next=(index+entries().length)%entries().length;if(next===currentIndex&&!immediate)return;turnVersion++;busy=false;root.classList.remove('turning-in','turning-out');currentIndex=next;paint({redisplay:true});}
 function showDialog(dialog){cancelStoryOpening();cancelRoulette();slideshow?.setBlocked('dialog',true);returnTarget=document.activeElement;dialog.showModal();transitions.enter(dialog);}
-async function openStory(){if(Date.now()<suppressClickUntil||$('detail').open)return;const entry=current();if(!entry)return;cancelStoryOpening();record(entry);const c=creator(entry),area=$('detail-content');$('detail').dataset.entryKind=root.dataset.entryKind;area.replaceChildren();const real=safeURL(entry.image,{image:true}),portrait=avatar(entry),source=real||portrait;if(source){const img=node('img',undefined,real?'detail-art':'detail-art detail-portrait');img.alt=real?(entry.imageAlt||entry.title||c.name):`${c.name}のnoteプロフィール画像`;img.referrerPolicy='no-referrer';const wait=node('div','作品を招いています…','detail-image-loading');wait.setAttribute('role','status');area.append(wait,img);const cancel=loadArtworkImage(img,source,{onState:state=>{img.hidden=state!=='ready';wait.hidden=state==='ready';wait.dataset.state=state;if(state==='error'){wait.textContent='画像を表示できません。下の記事リンクからご覧ください。';const fallback=node('div',Array.from(c.name).slice(0,2).join(''),'detail-art profile-fallback');img.replaceWith(fallback);}}});$('detail').addEventListener('close',cancel,{once:true});}else area.append(node('div',Array.from(c.name).slice(0,2).join(''),'detail-art profile-fallback'));
- area.append(node('p',`${displayMode==='normal'?'通年':currentYear} · ${label(entry)}`,'eyebrow'));const title=node('h2',c.name);title.id='detail-title';area.append(title,node('p',doorCaption(entry),'detail-creator'));if(entry.submissionStatus==='pending')area.append(node('p',pendingCopy(),'detail-copy pending-copy'));if(c.bio)area.append(node('p',c.bio,'detail-copy'));if(entry.message)area.append(node('p',entry.message,'detail-copy'));
+async function openStory(){if(Date.now()<suppressClickUntil||$('detail').open)return;let entry=current();if(!entry)return;
+ cancelStoryOpening();
+ if(entry.towerRoom&&!entry.loaded){
+   const token=storyVersion;
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3500);
+   $('ordinary-open').textContent='本棚を開いています…';
+   try {
+     const loaded=await readShelf(new URL('../../',location.href),entry,controller.signal);
+     if(token!==storyVersion||entry.doorId!==current()?.doorId)return;
+     towerDoors=towerDoors.map(old=>old.doorId===entry.doorId?loaded:old);
+     entry=loaded;paint();renderRoster();
+   } catch {
+     if(token!==storyVersion)return;
+     $('ordinary-open').textContent='本棚をひらく　›';
+   } finally {clearTimeout(timeout);}
+ }
+ record(entry);const c=creator(entry),area=$('detail-content');$('detail').dataset.entryKind=root.dataset.entryKind;
+ $('detail').dataset.collection=displayMode;area.replaceChildren();const real=artwork(entry),portrait=avatar(entry),source=real||portrait;if(source){const img=node('img',undefined,real?'detail-art':'detail-art detail-portrait');img.alt=real?(entry.imageAlt||entry.title||c.name):`${c.name}のnoteプロフィール画像`;img.referrerPolicy='no-referrer';const wait=node('div','作品を招いています…','detail-image-loading');wait.setAttribute('role','status');area.append(wait,img);const cancel=loadArtworkImage(img,source,{onState:state=>{img.hidden=state!=='ready';wait.hidden=state==='ready';wait.dataset.state=state;if(state==='error'){if(entry.towerRoom)wait.hidden=true;wait.textContent='画像を表示できません。下の記事リンクからご覧ください。';const fallback=node('div',Array.from(c.name).slice(0,2).join(''),'detail-art profile-fallback');img.replaceWith(fallback);}}});$('detail').addEventListener('close',cancel,{once:true});}else area.append(node('div',Array.from(c.name).slice(0,2).join(''),'detail-art profile-fallback'));
+ area.append(node('p',`${displayMode==='normal'?'通年':currentYear} · ${label(entry)}`,'eyebrow'));const title=node('h2',c.name);title.id='detail-title';area.append(title,node('p',doorCaption(entry),'detail-creator'));if(entry.submissionStatus==='pending')area.append(node('p',pendingCopy(),'detail-copy pending-copy'));if(entry.towerRoom){
+   area.append(node('h3',entry.roomTitle||'@'+c.id+' の部屋','shelf-title'));
+   if(entry.message)area.append(node('p',entry.message,'shelf-welcome'));
+   if(c.bio)area.append(node('p',c.bio,'detail-copy'));
+   const room=node('a','マンションの部屋へ　›','work-link shelf-room');
+   room.href='../../tower/?room='+encodeURIComponent(entry.towerRoom);area.append(room);
+   if(entry.links?.length)area.append(node('h3','本棚の読みもの','shelf-title'));
+   else area.append(node('p',entry.loaded?'プロフィールからも記事を探せます。':'本棚の読み込みに時間がかかっています。部屋やプロフィールからも作品を探せます。','detail-copy'));
+ }else{
+   if(c.bio&&!entry.guide)area.append(node('p',c.bio,'detail-copy'));
+   if(entry.message)area.append(node('p',entry.message,'detail-copy'));
+ }
  const detailLinks=[...(entry.works||[]),...(entry.links||[])];if(c.profileURL&&!detailLinks.some(item=>item.url===c.profileURL))detailLinks.push({title:'noteプロフィールを見る',url:c.profileURL});
- for(const item of detailLinks){const url=safeURL(item.url);if(!url)continue;const a=node('a',`${item.title} ↗`,'work-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(node('small','新しいタブでひらきます'));area.append(a);}
+ for(const item of detailLinks){const url=safeURL(item.url);if(!url)continue;const a=node('a',(item.pinned?'★ 本棚の一押し　':'')+item.title+' ↗','work-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(node('small','新しいタブでひらきます'));area.append(a);}
  if(displayMode==='halloween'&&currentYear===2026){const magazine=node('a','共同マガジンを見る 🔗','work-link magazine-link');magazine.href='https://note.com/ss_yr/m/m642b82518aeb';magazine.target='_blank';magazine.rel='noopener noreferrer';magazine.append(node('small','2026年の共同マガジン · 新しいタブでひらきます'));area.append(magazine);}
+ if(entry.guide){
+   const actions=entry.guide==='support'?[['黄金世代の広場で遊ぶ','../../#flags'],['企画一覧へ','../../#events']]:
+    [['参加方法を見る','../../#join'],['企画一覧へ','../../#events'],['天文台へ行く','../../observatory/']];
+   const nav=node('nav',undefined,'guide-actions');nav.setAttribute('aria-label','次の行き先');
+   for(const [text,url] of actions){
+     const a=node('a',text,'work-link');a.href=url;nav.append(a);
+   }
+   area.append(nav);
+ }
  if(globalThis.AtelierJourney && !c.provisional){
    visitExhibit(entry,c,displayMode);
-   if(entry.towerRoom){
-     const room=node('a','この作者の部屋へ','work-link');
-     room.href=new URL('tower/?room='+encodeURIComponent(entry.towerRoom),globalThis.AtelierJourney.home).href;
-     area.append(room);
-   }
-   if(entry.submissionStatus==='submitted'){
+   if(['submitted','published','guide'].includes(entry.submissionStatus)){
      const album=node('a','思い出アルバムで記念画像をつくる','work-link');
      album.href=globalThis.AtelierJourney.home+'#album';
      area.append(album);
    }
  }
  const next=node('button','次の扉へ →','secondary');next.addEventListener('click',()=>{$('detail').close();adjacentDoor(1);});area.append(next);showDialog($('detail'));}
-function filterEntries(){return entries().filter(e=>(!activeTag||(e.tags||[]).includes(activeTag))&&(!search||normalizeSearch([creator(e).name,`@${creator(e).id}`,e.title||'',...(e.tags||[]),...(e.works||[]).map(w=>w.title)].join(' ')).includes(search)));}
+function filterEntries(){return entries().filter(e=>(!activeTag||(e.tags||[]).includes(activeTag))&&(!search||normalizeSearch([creator(e).name,`@${creator(e).id}`,e.title||'',e.roomTitle||'',creator(e).bio||'',...(e.tags||[]),...(e.works||[]).map(w=>w.title),...(e.links||[]).map(w=>w.title)].join(' ')).includes(search)));}
 function renderRoster(){
  const host=displayMode==='halloween'?entries().find(e=>e.role==='host'&&e.submissionStatus==='introduction'):null;
  const fixed=$('roster-host-fixed');fixed.replaceChildren();fixed.hidden=!host;
@@ -156,7 +254,7 @@ function renderRoster(){
  rosterPage=Math.max(0,Math.min(rosterPage,Math.max(0,pages-1)));
  const start=rosterPage*ROSTER_PAGE_SIZE,visible=list.slice(start,start+ROSTER_PAGE_SIZE);
  area.replaceChildren();
- $('results').textContent=`扉 ${list.length} / ${rosterEntries.length}枚 · ${list.length?start+1:0}〜${start+visible.length}枚目を表示 · 参加者${participantCount(list)}人`;
+ $('results').textContent=`扉 ${list.length} / ${rosterEntries.length}枚 · ${list.length?start+1:0}〜${start+visible.length}枚目を表示 · ${displayMode==='normal'?collectionLabel(list):'参加者'+participantCount(list)+'人'}`;
  $('roster-page-status').textContent=`${pages?rosterPage+1:0} / ${pages} ページ`;
  $('roster-previous').disabled=rosterPage===0;
  $('roster-next').disabled=rosterPage>=pages-1;
@@ -174,7 +272,7 @@ function changeRosterPage(delta){rosterPage+=delta;renderRoster();$('roster-page
 $('roster-previous').addEventListener('click',()=>changeRosterPage(-1));
 $('roster-next').addEventListener('click',()=>changeRosterPage(1));
 function renderTags(){const area=$('tags');area.replaceChildren();for(const tag of['',...new Set(entries().flatMap(e=>e.tags||[]))]){const button=node('button',tag||'すべて','tag');button.setAttribute('aria-pressed',String(tag===activeTag));button.addEventListener('click',()=>{activeTag=tag;rosterPage=0;for(const item of area.children)item.setAttribute('aria-pressed',String(item===button));renderRoster();});area.append(button);}}
-function setYear(value){cancelStoryOpening();cancelRoulette();slideshow?.manualNavigation();turnVersion++;currentYear=value;root.dataset.sealRooms=JSON.stringify(entries().length?[0,1,2].map(i=>entries()[Math.floor(i*entries().length/3)].creatorId):[]);refreshSeals();currentIndex=0;busy=false;root.classList.remove('turning-out','turning-in');$('year-label').textContent=String(value);$('edition-text').textContent=`${value} · HALLOWEEN YEARBOOK`;const fictional=entries().filter(e=>creator(e).provisional).length;$('sample-notice').textContent=fictional?`仮展示 · 紹介${entries().length-fictional}件 + 架空の${fictional}人`:`参加者${participantCount()}人 · 扉${entries().length}枚`;if(stamps().includes('ss-yr')&&entries().some(e=>e.creatorId==='ss_yr')&&!stamps().includes('ss_yr')){progress.stamps[key()]=[...stamps(),'ss_yr'];persist();}activeTag='';search='';rosterPage=0;$('search').value='';if(entries().length){paint();$('stage').hidden=false;}else{root.dataset.creatorId='';root.dataset.roomCount='0';$('stage').hidden=true;$('current-index').textContent='00';$('total-index').textContent='00';$('stage-status').textContent='この年度の参加者はまだ登録されていません。';$('sample-notice').textContent='この年度の参加者はまだ登録されていません。';renderDots();}for(const id of['previous','next','artwork-open'])$(id).disabled=!entries().length;renderTags();renderRoster();refreshModeCopy();$('roulette-open').disabled=!rouletteCandidates().length;slideshow?.setBlocked('empty',entries().length<2);refreshInvitation?.();}
+function setYear(value){cancelStoryOpening();cancelRoulette();slideshow?.manualNavigation();turnVersion++;currentYear=value;root.dataset.sealRooms=JSON.stringify(entries().length?[0,1,2].map(i=>entries()[Math.floor(i*entries().length/3)].creatorId):[]);refreshSeals();currentIndex=0;busy=false;root.classList.remove('turning-out','turning-in');$('year-label').textContent=String(value);$('edition-text').textContent=`${value} · HALLOWEEN YEARBOOK`;const fictional=entries().filter(e=>creator(e).provisional).length;$('sample-notice').textContent=fictional?`仮展示 · 紹介${entries().length-fictional}件 + 架空の${fictional}人`:collectionLabel();if(stamps().includes('ss-yr')&&entries().some(e=>e.creatorId==='ss_yr')&&!stamps().includes('ss_yr')){progress.stamps[key()]=[...stamps(),'ss_yr'];persist();}activeTag='';search='';rosterPage=0;$('search').value='';if(entries().length){paint();$('stage').hidden=false;}else{root.dataset.creatorId='';root.dataset.roomCount='0';$('stage').hidden=true;$('current-index').textContent='00';$('total-index').textContent='00';$('stage-status').textContent='この年度の参加者はまだ登録されていません。';$('sample-notice').textContent='この年度の参加者はまだ登録されていません。';renderDots();}for(const id of['previous','next','artwork-open'])$(id).disabled=!entries().length;renderTags();renderRoster();refreshModeCopy();$('roulette-open').disabled=!rouletteCandidates().length;slideshow?.setBlocked('empty',entries().length<2);refreshInvitation?.();}
 // Published builds carry the validated collection in the same small script as
 // the entrance. Opening a gate never waits for a separate JSON request.
 async function load(){
@@ -215,7 +313,7 @@ async function load(){
   slideshow?.setBlocked('empty',entries().length<2);slideshow?.setBlocked('loading',false);
   $('palace-load-status').hidden=true;$('palace-load-status').textContent='';
   if(root.dataset.palaceState==='gallery'&&!reduced.matches&&root.dataset.motionPaused!=='true')root.classList.add('turning-in');
-  if(globalThis.AtelierJourney && !refreshInvitation){
+  if(typeof createInvitation==='function' && !refreshInvitation){
    refreshInvitation=createInvitation({
     root,findEntries:entries,creator,
     visit(entry,mode){
@@ -225,8 +323,8 @@ async function load(){
      $('artwork-open').focus({preventScroll:true});
      openStory();
     },
-    addRooms(rooms){
-     if(!rooms.length)return;
+    addRooms(rooms,failed){
+     shelfUnavailable=Boolean(failed);
      const selected=current()?.doorId;
      towerDoors=rooms.map(entry=>{
       const portrait=archive.creators.find(creator=>creator.id===entry.creatorId)?.avatar;
@@ -236,8 +334,8 @@ async function load(){
      // Keep an open door and search filters stable if the tower arrives late.
      const index=entries().findIndex(entry=>entry.doorId===selected);
      currentIndex=Math.max(0,index);
-     paint();renderTags();renderRoster();
-     $('sample-notice').textContent=`参加者${participantCount()}人 · 扉${entries().length}枚`;
+     paint();renderTags();renderRoster();slideshow?.setBlocked('empty',entries().length<2);
+     $('sample-notice').textContent=collectionLabel();
     }
    });
    if(document.readyState==='loading'||(document.readyState==='interactive'&&!document.getElementById('journey-heading')))document.addEventListener('DOMContentLoaded',refreshInvitation,{once:true});
@@ -278,6 +376,9 @@ for(const dialog of document.querySelectorAll('dialog')){if(dialog.classList.con
 document.addEventListener('keydown',e=>{if(!archive||root.dataset.palaceState!=='gallery'||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();adjacentDoor(1);}if(e.key==='ArrowLeft'){e.preventDefault();adjacentDoor(-1);}});
 installGalleryGesture($('stage'),{onNavigate:direction=>adjacentDoor(direction),onSuppressClick:()=>{suppressClickUntil=Date.now()+500;}});
 $('palace-return').addEventListener('click',()=>{if(displayMode==='normal')returnToCastle();else cancelStoryOpening();});document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelStoryOpening();});$('retry').addEventListener('click',load);$('mode-halloween').addEventListener('click',()=>setMode('halloween'));$('mode-normal').addEventListener('click',()=>setMode('normal'));function rememberGalleryReturn(){try{sessionStorage.setItem(returnStateKey,JSON.stringify({year:currentYear,creatorId:current()?.creatorId,doorId:current()?.doorId,search,activeTag,rosterPage}));}catch{}}
+$('list-open').addEventListener('click',()=>{
+ if(root.dataset.palaceState==='palace'&&root.dataset.homeTheme==='fantasy')setMode('normal',{save:false});
+},true);
 for(const id of ['horror-entrance','palace-maze-entrance','town-entrance','palace-town-entrance','palace-creators-entrance'])$(id)?.addEventListener('click',rememberGalleryReturn);setMode(displayMode,{save:false});
 root.addEventListener('yearbook:seal-collected',event=>{const id=event.detail?.id;if(displayMode!=='halloween'||!currentYear||!sealIDs.includes(id)||seals().includes(id))return;progress.seals[key()]=[...seals(),id];persist();refreshSeals();});
 const visitorSettings=initVisitorPreferences({brightnessRange:{min:0,max:100,defaultValue:75},preferenceKey:'halloween-exhibition:main-preferences:v2',migrateFromKey:'halloween-exhibition:visitor-preferences:v1',triggerParent:document.querySelector('.header-actions'),onBrightness:value=>{root.style.setProperty('--visitor-brightness',String(value/100));root.style.setProperty('--art-brightness',String(value/75));}});

@@ -1,0 +1,241 @@
+/* The city is painted behind a live section of the building. Only current rooms have lamps. */
+#main {container: tower-page / inline-size}
+#night-square {
+  position:relative;isolation:isolate;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.66fr) minmax(0,1.04fr);
+  grid-template-rows:1fr auto;align-items:center;
+  gap:24px clamp(16px,2.1vw,32px);padding:clamp(20px,2.2vw,36px) clamp(18px,2.2vw,42px) 0;
+  border-radius:18px 18px 0 0;margin-top:18px;border:1px solid #b2976b8a;border-bottom:0;
+  background:#0d1a32;--gold:#ffe3a8;--night:#0b162d;
+}
+.sky-mural,#night-square:before {position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:50% 20%;filter:brightness(var(--game-brightness,1))}
+#night-square:before {content:'';z-index:-1;pointer-events:none;background:linear-gradient(0deg,#040d21e8,transparent 57%),linear-gradient(90deg,#0001,transparent 67%,#0a14383b)}
+#night-square .fireflies {z-index:-1}
+.night-intro {display:flex;flex-direction:column;align-self:stretch;justify-content:space-between;align-items:start;gap:78px}
+.observatory-sign,.observatory-link,.events-link {
+  display:inline-flex;align-items:center;justify-content:center;gap:.5em;
+  padding:8px 14px;min-height:44px;border:1px solid #e3bc7e;border-radius:25px;
+  font:600 14px/1.5 var(--serif);color:#ffe4a4;background:#091730ed;
+  box-shadow:0 4px 13px #040b27a6,inset 0 0 0 3px #0d1a33,inset 0 0 0 4px #dbbc7c52;
+}
+.observatory-sign span:first-child {font-size:19px;text-shadow:0 0 10px #ffb84a}
+.observatory-sign:hover,.observatory-link:hover,.events-link:hover {background:#43375b;color:#fff4bd}
+.night-caption {position:relative;width:100%;text-shadow:0 1px 9px #040719,0 1px 4px #040719}
+.night-caption:before {content:'';position:absolute;inset:-110px -25% -45px -25%;z-index:-1;background:radial-gradient(ellipse at center,#08102fe3 18%,#060e27bf 46%,transparent 73%)}
+.night-caption p:first-child {font:600 12px/1 Georgia,serif;color:#f9db99;letter-spacing:.24em}
+#night-square h1 {font:500 clamp(33px,3.6cqw,56px)/1.29 var(--serif);margin:13px 0 16px;letter-spacing:.09em}
+.night-caption p:last-of-type {font:500 clamp(13px,1.02cqw,16px)/1.8 var(--sans);margin-bottom:20px;color:#fff4df}
+.night-caption .button {width:min(100%,240px);min-height:45px;border-radius:8px;font-size:15px;text-shadow:none}
+.night-caption .outline {margin-top:10px;background:#08162bcb;border-color:#e3c38aab}
+.night-caption .outline:hover {background:#142b4a}
+.night-facade {
+  --plate:52px;--label:70px;--rise:clamp(35px,3.1cqw,44px);
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
+  isolation:isolate;filter:drop-shadow(0 10px 17px #0007);
+}
+.night-facade:before {
+  content:'';position:absolute;z-index:-1;inset:12px -5px 0;
+  background:linear-gradient(100deg,#d6af6e,#916236 30%,#fce8ad 42%,#795734 60%,#cd9a5d);
+  clip-path:polygon(0% 6%,24% 4%,35% 0%,65% 0%,76% 4%,100% 6%,100% 100%,0 100%);
+}
+.facade-sign {
+  position:relative;isolation:isolate;min-height:46px;margin-inline:auto;border:1px solid #ffd484;
+  width:100%;background:linear-gradient(#23334b,#102039);color:#ffe3a2;
+  box-shadow:inset 0 0 0 3px #1a2637,inset 0 0 0 4px #bd9c6994,0 3px 8px #0009;
+  letter-spacing:.08em;font:600 15px/1.4 var(--serif);
+}
+.facade-sign span {color:#fff5b0;text-shadow:0 0 9px #ffc455;margin-inline:.4em}
+#roof-entry {border-radius:100px 100px 5px 5px;width:72%;background:linear-gradient(45deg,#103244,#264857 46%,#14344b)}
+#lobby-entry {background:linear-gradient(#14122788,#0e1731c7),url('./assets/thumbs/entrance-lounge.webp') center 55% / cover;text-shadow:0 1px 3px black;font-size:16px;min-height:50px}
+.facade-sign:is(:hover,:focus-visible) {color:#fff6b3;filter:brightness(1.4)}
+#facade-floors {position:relative;background:#101730;border-block:3px double #dfb26c;box-shadow:0 0 0 2px #2e2440}
+.tower-level {position:relative;isolation:isolate;height:var(--rise)}
+.tower-level:has(:focus-visible,.lit-window:hover) {z-index:3}
+.tour-floor {
+  position:absolute;inset:0;display:grid;grid-template-columns:var(--plate) minmax(0,1fr) var(--label);
+  width:100%;align-items:stretch;padding:0;border:none;color:#ffedc8;
+  background:linear-gradient(to bottom,#31435c 0%,#14233b 13%,#13233a 79%,#896a47 82%,#b39769 85%,#0d162a 91%);
+}
+.tour-floor .plate,.tour-floor .theme-name {display:grid;place-items:center;font:500 16px/1.2 var(--serif);color:#f9d59f}
+.tour-floor .theme-name {font:500 12px/1.35 var(--sans);color:#d7e4f1}
+.tour-floor[aria-pressed=true] {background:linear-gradient(100deg,#eac885,#6e4b30 45%,#f5dd9b)}
+.tour-floor[aria-pressed=true] :is(.plate,.theme-name) {color:#21152a;font-weight:700}
+.tour-floor:is(:hover,:focus-visible) {outline:2px solid #fff4bc;outline-offset:-1px;z-index:1;filter:brightness(1.18)}
+.window-bank {height:82%;align-self:center;display:grid;grid-template-columns:repeat(var(--per-floor),1fr);gap:0}
+.tower-window {
+  display:block;position:relative;margin:0 5% 2px;
+  border-radius:42% 42% 1px 1px / 44% 44% 0 0;overflow:hidden;
+  border:1px solid #b69c6d83;border-bottom-color:#d2ad7296;
+  background:linear-gradient(180deg,#04163828 25%,#10143172),url('./assets/floor-views.webp') var(--tile-x) var(--tile-y) / 400% 300%;
+  box-shadow:inset 0 2px 8px #071327d9,0 2px 4px #0006;filter:saturate(.8) hue-rotate(var(--angle));
+}
+.tower-window:nth-child(2n) {transform:scaleX(-1)}
+.tower-window:nth-child(3n) {filter:brightness(.76)}
+.tower-window:before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#08132833 47%,#0b1938cc 47% 53%,#08132833 53%),linear-gradient(0deg,transparent 62%,#10192f99 62% 67%,transparent 67%)}
+.tower-window:not(.has-light):after {content:'';position:absolute;inset:0;background:#0d1c4354}
+.tower-window.has-light {background:radial-gradient(ellipse,#fffad1,#ffbb5f 48%,#bd6929 93%);filter:none;box-shadow:0 0 10px 1px #ffb243d9}
+.lit-window {
+  position:absolute;z-index:2;inset:0 auto 0 calc(var(--plate) + (100% - var(--plate) - var(--label))*var(--unit)/var(--per-floor));
+  width:calc((100% - var(--plate) - var(--label))/var(--per-floor));border:none;margin:0;padding:0;
+  display:grid;place-items:center;background:none;color:#fffefa;
+}
+.lit-window:before {content:'✦';font:22px/1 Georgia,serif;text-shadow:0 0 3px #8d4617,0 0 9px #ffe6a7,0 0 4px #b4610c}
+.lit-window.seen:before {content:'✓';color:#062f44;font:700 16px/1 system-ui;text-shadow:0 0 3px #fff}
+.room-hint {display:none;position:absolute;bottom:100%;max-width:190px;width:max-content;border-radius:7px;padding:5px 10px;color:#0b172c;background:#ffebbf;box-shadow:0 5px 10px #010511a8;line-height:1.4;overflow-wrap:anywhere;font-size:12px;font-weight:600}
+.lit-window:is(:hover,:focus-visible) .room-hint {display:block}
+#floor-deck {
+  min-width:0;position:relative;padding:17px;border:1px solid #edc482b8;
+  border-radius:18px;background:linear-gradient(150deg,#1b2b4df7,#0a1129f5);
+  box-shadow:inset 0 0 0 4px #0a162994,inset 0 0 0 5px #cfaf7640,0 12px 32px #00113285;
+}
+.deck-rail {display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:11px}
+.deck-rail button,.brass-key {
+  display:grid;place-items:center;min-width:39px;min-height:41px;padding:0;border:1px solid #ad8c5d;border-radius:7px;
+  color:var(--gold);background:linear-gradient(135deg,#344565,#172744 70%);box-shadow:inset 0 1px 2px #fff4;line-height:1;
+}
+.deck-rail button {font-size:19px}
+.deck-rail button:disabled {opacity:.42;cursor:default}
+.deck-rail button:enabled:hover,.brass-key:hover {background:#403552;border-color:#ffe4b2}
+#deck-title {font:600 clamp(16px,1.4cqw,22px)/1.5 var(--serif);text-align:center}
+.gallery-view,.lift-opening.gallery-view {background-image:url('./assets/floor-views.webp');background-size:400% 300%;background-position:var(--tile-x) var(--tile-y)}
+#deck-view {aspect-ratio:4/3;border-radius:10px;box-shadow:inset 0 0 0 1px #f1d09088,inset 0 0 11px #1723366e}
+#deck-residents {display:grid;gap:6px;max-height:176px;overflow:auto;margin-top:12px;scrollbar-width:thin}
+.waiting {font-size:13px;color:#c8d7e8;text-align:center;margin:5px 0}
+.resident-plaque {display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 9px;min-width:0;padding:8px 11px;text-align:left;border-radius:9px;border:1px solid #f3dc9d;background:linear-gradient(110deg,#ffe9b9,#d5a965);color:#271b1c}
+.resident-plaque small {font-size:12px}
+.resident-plaque strong {grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resident-plaque span {grid-column:2;grid-row:1/3;font-size:13px;font-weight:600}
+.resident-plaque.seen small:after {content:'　✓ 訪問済み'}
+.resident-plaque:hover {filter:brightness(1.12)}
+.deck-doors summary {color:#cfdaed;font-size:13px;line-height:44px;cursor:pointer}
+#deck-vacancies {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.brass-key {min-width:0;font:15px var(--serif)}
+.tour-summary {border-top:1px solid #c194594a;display:flex;justify-content:space-between;align-items:center;gap:3px;flex-wrap:wrap}
+.tour-summary :is(a,button) {display:inline-flex;align-items:center;background:none;color:#f7d89c;border:none;min-height:41px;font-size:12px;padding:0}
+.tour-summary button {font-weight:650}
+.tour-summary :is(a,button):hover {text-decoration:underline}
+#return-facade {display:none}
+.tower-routes {grid-column:1/-1;display:flex;align-items:center;justify-content:space-evenly;gap:6px;background:#0a142947;border-top:1px solid #eac78561}
+.tower-routes>* {flex:1;display:flex;align-items:center;justify-content:center;color:#fff2d3;border:0;background:none;font-size:14px;min-height:55px;padding:0 5px}
+.tower-routes>*:hover {color:#ffcf7c}
+.tower-routes>*+* {position:relative}
+.tower-routes>*+*:before {content:'';position:absolute;inset:25% auto 25% 0;border-left:1px solid var(--brass)}
+@container tower-page (max-width:1040px) {
+  #night-square {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;padding:19px 18px 0}
+  .night-intro {grid-column:1/-1;flex-direction:row;gap:13px;min-height:177px;align-items:center}
+  .night-caption {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;justify-self:end;max-width:540px;gap:8px 12px}
+  #night-square h1,.night-caption p:first-child,.night-caption p:last-of-type {margin:0}
+  .night-caption p:first-child {grid-column:1/-1}
+  .night-caption p:last-of-type {font-size:13px}
+  .night-caption .button {margin:0}
+  .observatory-sign {align-self:flex-end;flex:none;margin-bottom:9px}
+  .night-facade {--plate:44px;--label:62px;--rise:36px}
+  .sky-mural {object-position:0 0}
+  #night-square:before {background:linear-gradient(90deg,transparent 10%,#06112d9e 60%,#0815334d)}
+}
+@container tower-page (max-width:710px) {
+  #night-square {grid-template-columns:minmax(0,1fr);padding:0 14px;gap:14px}
+  #night-square .sky-mural {height:330px;object-position:left top}
+  #night-square:before {z-index:-1;background:linear-gradient(0deg,#0a1730 0%,#0a1730 81%,transparent 93%);top:0}
+  .night-intro {position:relative;display:grid;grid-template-columns:1fr;gap:0;min-height:205px;margin-top:8px}
+  .night-caption {display:grid;gap:8px;max-width:none;grid-template-columns:1fr 1fr;width:100%}
+  .night-caption:before {inset:-14px -10% 38px 23%;background:radial-gradient(ellipse at center,#071326a6,#07132678 53%,transparent 73%)}
+  #night-square h1 {font-size:clamp(25px,6.2cqw,32px);grid-column:2;white-space:nowrap;letter-spacing:.035em;justify-self:center}
+  .night-caption p:first-child {grid-column:2;justify-self:center;font-size:9px}
+  .night-caption p:last-of-type {grid-column:1/-1;grid-row:3;font-size:13px;line-height:1.6;text-align:center;padding-block:5px;background:linear-gradient(90deg,transparent,#07122dc9 14% 86%,transparent)}
+  .night-caption .button {font-size:13px;padding:6px;justify-self:center;width:100%}
+  .night-intro .observatory-sign {position:absolute;top:52px;left:0;font-size:12px;padding:4px 9px;min-height:38px;gap:4px;z-index:2}
+  .observatory-sign span:first-child {font-size:13px}
+  .night-facade {--plate:40px;--label:56px;--rise:34px}
+  .tour-floor .theme-name {font-size:11px}
+  .tour-floor .plate {font-size:14px}
+  .lit-window:before {font-size:17px}
+  .room-hint {display:none!important}
+  .night-facade .facade-sign {font-size:14px}
+  #floor-deck {scroll-margin:50px 0 10px}
+  #return-facade {display:flex;justify-content:center;width:100%}
+  #deck-view {max-width:355px;margin:auto}
+  .tower-routes {display:grid;grid-template-columns:1fr 1fr}
+  .tower-routes>* {font-size:13px;min-height:44px}
+  .tower-routes>*:nth-child(3):before {content:none}
+}
+@container tower-page (max-width:320px) {
+  #night-square {padding-inline:9px}
+  .night-caption .button {font-size:12px;padding-inline:3px}
+  .night-facade {--plate:36px;--label:45px}
+  .tour-floor .theme-name {font-size:10px}
+  .night-intro .observatory-sign {font-size:11px;gap:2px;padding-inline:5px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  body[data-game-motion=full]:not(:has(dialog[open])) .lit-window:before {animation:wick 3s ease-in-out infinite alternate}
+  body[data-game-motion=full] .tower-level:nth-child(2n) .lit-window:before {animation-delay:-1.5s}
+  body[data-game-motion=full] .tour-floor[aria-pressed=true] .plate {animation:arrive .5s ease-out}
+}
+@keyframes wick {from{opacity:.75;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+@keyframes arrive {from{box-shadow:0 0 20px #eabe65;background:#ffeba6}to{box-shadow:0 0 0 transparent}}
+
+/* Search and available floors use the same paintings as the lift doors. */
+.directory-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.directory-tools button {min-height:42px;padding:6px 14px;border-radius:21px;border:1px solid #c8a5697a;background:#10243c;color:#f8e2bc;font-size:13px}
+.directory-tools [aria-pressed=true] {color:#241d18;background:#f0ce93}
+.directory-tools button:hover {border-color:#ffdf96}
+#reset-directory {margin-left:auto;border-color:transparent;background:none;color:#b9c9de}
+.directory-grid {background:linear-gradient(130deg,#182842,#0a1427);box-shadow:inset 0 0 36px #03071d8f}
+#search-form input {font-size:16px;border-radius:9px;background:#091628;border-color:#968566}
+#search-form .button {background:#283c56;border-color:#8d7a61}
+#current-floor {font-size:clamp(19px,2.2vw,32px);white-space:normal}
+#corridor-view {height:clamp(48px,7vw,105px);border-radius:10px;position:relative;overflow:hidden;margin:0 0 10px}
+#corridor-view:before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#08152f2e,transparent 35%,#0b142d40),url('./assets/floor-views.webp') var(--tile-x) calc(17% + var(--tile-y)*.66)/400% auto}
+.vacant-level {display:flex;align-items:start;flex-direction:column;background:#102337;overflow:hidden;border-radius:11px;border:1px solid #ad966d92;padding:0 0 12px;text-align:left;gap:6px}
+.vacant-level .gallery-view {width:100%;aspect-ratio:4/3}
+.vacant-level strong,.vacant-level small {padding-inline:12px}
+.vacant-level strong {font:500 18px/1.55 var(--serif)}
+.vacant-level small {color:var(--gold)}
+.vacant-level:hover {border-color:var(--gold)}
+.floor-choice {border-radius:9px;font-family:var(--serif)}
+#cutaway-building .roof-terrace {min-width:0;justify-content:center;align-items:center;padding:4px;background:linear-gradient(100deg,#09102550,#011128d9),url('./assets/clockwork-city.webp') left 35%/cover}
+#cutaway-building .roof-terrace a {font-size:13px}
+#cutaway-building .sectioned-building {background:linear-gradient(0deg,#070f21,#0b1a3291),url('./assets/clockwork-city.webp') top center/100% auto no-repeat}
+#cutaway-building :is(.sectioned-floor,.sectioned-roof) {border-color:#7c664c}
+#cutaway-building .bay {border-color:#635544}
+#cutaway-building .floor-marker {border:1px solid #9c8257;background:linear-gradient(135deg,#273a54,#141b2d);color:#ffdf9b}
+#cutaway-building button.floor-marker:hover {color:#172438;background:#ffe8a5}
+#cutaway-building .vacant-wall {background:linear-gradient(#071430a6,#071430ea),url('./assets/floor-views.webp') var(--tile-x) var(--tile-y)/400% 300%}
+#cutaway-building .vacant-light {background:linear-gradient(90deg,transparent 48%,#263954 48% 52%,transparent 52%);border-color:#916f4e8a;border-radius:40% 40% 0 0}
+#cutaway-building .occupied:not(.public-bay) {outline-color:#ffdf9b}
+#cutaway-building .occupied .bay-address {background:#ffe3a7;color:#152239;font-weight:600}
+#cutaway-building .public-bays .bay {background:linear-gradient(100deg,#08122a,#202e45);display:flex;align-items:center}
+#cutaway-building .public-bay img {width:100%;max-width:310px;mask-image:linear-gradient(90deg,black 75%,transparent)}
+#cutaway-building .public-bay .bay-address {font-size:13px;color:#f3e6ce;background:#0c172ce6;right:6%;bottom:13%}
+@container tower-page (max-width:650px) {
+  .directory-tools {display:grid;grid-template-columns:1fr 1.3fr;gap:6px}
+  .directory-tools button {font-size:12px;padding:4px}
+  #reset-directory {margin:0}
+  #cutaway-building .public-bay .bay-address {font-size:10px}
+  #cutaway-building .roof-terrace a {font-size:11px;padding:5px;line-height:1.3}
+}
+/* A line of brass lights follows the lift; the doors open onto the selected floor. */
+.lift-dialog {box-shadow:0 12px 50px #030612b3,0 0 0 4px #9d7e51;border-radius:18px}
+.lift-screen {background:#0c182c}
+.lift-door:before {content:'✦';display:grid;place-items:center;color:#815e2e;position:absolute;inset:8%;border:2px double #684a2c88;text-shadow:0 1px #e7cc9d;font-size:26px;border-radius:60% 60% 0 0 / 13% 13% 0 0}
+.lift-route {display:flex;justify-content:center;gap:7px;margin-top:15px}
+.lift-route i {width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1px #cfb77c}
+.lift-route .passed {background:#ffe4a2;box-shadow:0 0 8px #ffd594}
+#lift-status {font:500 clamp(14px,2vw,19px) var(--serif);letter-spacing:.02em}
+#lift-skip {white-space:nowrap}
+.lounge-routes {display:flex;align-items:center;gap:7px;flex:auto;flex-wrap:wrap;flex-basis:100%;margin-top:6px}
+.events-link,.observatory-link {font-size:13px;border-radius:9px}
+.lounge-routes .observatory-link {background:linear-gradient(90deg,#091731d1,#203775b5),url('./assets/clockwork-city.webp') 12% 18%/cover}
+#shared-nav .shared-nav-button {border-radius:10px}
+#shared-nav .shared-nav-button[aria-current=location] {box-shadow:0 0 8px #f7c47a44}
+#shared-dialog .lounge-guest small,.room-dialog .room-host small {border:1px solid #ebc884a1;max-width:145%;padding:3px 6px;background:#0e1b32ee;color:#ffe6b4;border-radius:15px;text-overflow:ellipsis}
+#room-dialog .room-controls,#shared-controls {background:radial-gradient(ellipse at center,#233c57,#09172b 75%);border-top:1px solid #b18d645e}
+#shared-controls .walk-pad,#room-controls .walk-pad {border-color:#dbb97e;background:radial-gradient(circle,#234564 20%,#11243c 50%,#0a1322 60%,#54432c 65%,#0f213e 70%);box-shadow:inset 0 0 8px #0009,0 0 0 2px #0a162e,0 0 0 3px #e6cd927a}
+#shared-controls .walk-pad button,#room-controls .walk-pad button {background:linear-gradient(150deg,#304964,#10233f);border-color:#dfc79291;color:#ffe2a8;box-shadow:inset 0 1px #f3e6bd42}
+:is(#shared-controls,#room-controls) .walk-pad button:active {filter:brightness(1.6)}
+:is(#shared-controls,#room-controls) .walk-pad .pad-nub {background:radial-gradient(circle at 35% 25%,#fffde4,#efc674 40%,#734829 90%);box-shadow:0 2px 4px #061227}
+.room-body .room-articles {padding:0 9px 5px;border:1px solid #ad8b565c;border-radius:10px;background:linear-gradient(130deg,#2f243299,#071327)}
+.room-body .room-articles h3 {margin-top:12px;padding-inline-start:6px}
+.room-articles h3:before {content:'✧';margin-right:7px;font-size:16px}
+.room-body .article-card {box-shadow:0 3px 4px #080f1e7a;border-bottom-width:2px}
+.room-body .article-card:hover {border-color:#ffda8a}

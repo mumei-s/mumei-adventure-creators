@@ -259,7 +259,7 @@ export function createTownRenderer({makeCanvas=defaultCanvas,art={images:{},vers
       ellipse(c,x,center,radius,radius,'#00000000','#99f7e6',3);
       ellipse(c,x,center,radius*.86,radius*.86,'#00000000','#d2fcef',1);
       c.restore();
-      text(c,'近未来街区',x,center-radius-12,15,'#d2f4eb');return;
+      text(c,'運河の街',x,center-radius-12,15,'#d2f4eb');return;
     }
     if(o.kind==='tree'||o.kind==='autumnTree'){
       const height=o.data.size||156,overlaps=y>player.y&&(y-player.y)*TOWN_DEPTH_SCALE<height&&Math.abs(x-player.x)<height*.32;c.save();if(overlaps)c.globalAlpha=.35;
@@ -380,7 +380,7 @@ export function createTownRenderer({makeCanvas=defaultCanvas,art={images:{},vers
       if(map.futureGate){
         const x=ox+map.futureGate.x*scale,y=oy+map.futureGate.z*scale;
         ellipse(base,x,y,w>300?5:2.5,w>300?5:2.5,'#9ef5dd');
-        if(w>300)text(base,'近未来街区への結界',x+45,y-15,13,'#d4fff5');
+        if(w>300)text(base,'運河の街への結界',x+45,y-15,13,'#d4fff5');
       }
       for(const n of map.npcs||[])ellipse(base,ox+n.x*scale,oy+n.z*scale,1.5,1.5,'#e9c793');
       mapBase={map,width:w,height:h,surface};

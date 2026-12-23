@@ -4,7 +4,7 @@ const trip = window.AtelierJourney;
 const serif = '"Yu Mincho","Noto Serif CJK JP","Hiragino Mincho ProN",serif';
 const cache = new Map();
 export const areas = {
-  tower:'マンション', city:'星灯りの街', palace:'魔法の入口', halloween:'ハロウィン',
+  sky:'星灯りの天文台',tower:'マンション', city:'星灯りの街', palace:'魔法の入口', halloween:'ハロウィン',
   maze:'宮殿の地下', post:'星の郵便局', studio:'魔法の入口'
 };
 
@@ -102,7 +102,7 @@ export async function postcard(item,traveler,companions,showNames,caption) {
 
 export function diary(item,entries,traveler,companions,showNames,caption) {
   const lines = ['【魔法の入口🚪】'+item.title, item.date.replaceAll('-','.'),''];
-  const others = entries.filter(record=>record.date===item.date && record.zone!=='studio' && record!==item);
+  const others = entries.filter(record=>(record.zone==='halloween')===(item.zone==='halloween') && record.date===item.date && record.zone!=='studio' && record!==item);
   if (item.id==='festival') {
     lines.push('青い滑り台、水辺のベンチ、運河の観覧車。三つの印を集めて、黄金の旗の下で記念撮影！','','みんなもここから遊べます。',trip.home+'#rally','','#2026年下半期黄金世代','');
   }

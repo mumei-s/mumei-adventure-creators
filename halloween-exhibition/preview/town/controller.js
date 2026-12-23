@@ -28,14 +28,14 @@ export function createTownSession({store,state:provided,onChange=()=>{},onNotice
   if(battle)return null;const position={...CREATOR_QUARTER_CONNECTION.quarterArrival};
   if(!isTownWalkable(CREATOR_QUARTER_ID,position.x,position.z))return null;
   replace({...state,mapId:CREATOR_QUARTER_ID,position,facing:'up',visited:[...new Set([...state.visited,CREATOR_QUARTER_ID])],updatedAt:Date.now()});
-  return {transition:true,state,notice:'クリエイターエリアに着きました。通りを自由に歩いて家を訪ねられます。'};
+  return {transition:true,state,notice:'ハロウィンの展示通りに着きました。17軒の家を歩いて巡れます。'};
  }
  function returnToTown(){
   if(battle||(state.mapId!==CREATOR_QUARTER_ID&&!getTownMap(state.mapId).creatorHome))return null;
   const position={...CREATOR_QUARTER_CONNECTION.streetArrival};
   if(!isTownWalkable('lantern-town',position.x,position.z))return null;
   replace({...state,mapId:'lantern-town',position,facing:'down',visited:[...new Set([...state.visited,'lantern-town'])],updatedAt:Date.now()});
-  return {transition:true,state,notice:'星灯りの街へ戻りました。家と作品の記録はそのままです。'};
+  return {transition:true,state,notice:'作家街の広場へ戻りました。家と作品の記録はそのままです。'};
  }
  function interact(targetId,choiceId){
   if(battle)return null;const target=targetId||nearestTownTarget(state)?.id;if(!target)return null;

@@ -21,12 +21,13 @@
   <link rel="stylesheet" href="./shared-spaces.css?v=20261121-garage-lines">
   <link rel="stylesheet" href="./quality-assist.css?v=202611181820">
   <link rel="stylesheet" href="../halloween-exhibition/preview/diorama-city/walk-pad.css?v=2">
-  <link rel="stylesheet" href="./game-shell.css?v=20261120-art-choice">
+  <link rel="stylesheet" href="./game-shell.css?v=20261223-night">
   <link rel="stylesheet" href="./tower-lights.css?v=20261223-1">
-  <script src="../journey.js?v=20261223-2"></script>
-  <script type="module" src="./app.js?v=20261223-doorway"></script>
+  <link rel="stylesheet" href="./night-tour.css?v=20261223-1">
+  <script src="../journey.js?v=20261223-3"></script>
+  <script type="module" src="./app.js?v=20261223-night"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
-</head>
+<script src="../journey/nav.js?v=1"></script><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body id="top">
   <a href="#main" class="skip">本文へ</a>
   <header class="site-header">
@@ -48,29 +49,48 @@
   </header>
 
   <main class="shell" id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="hero-kicker">ATELIER TOWER　✧　魔法の入口</p>
-        <h1 id="hero-title">灯りの向こうに、<br>あの人の書斎。</h1>
-        <p class="hero-lead">ここは、noteの書き手が暮らすマンション。<br>登録なしで部屋を訪ねて、本棚の記事を読めます。</p>
-        <div class="hero-play">
-          <a class="button primary" id="explore-tower" href="#floors">住人を訪ねる <span aria-hidden="true">↓</span></a>
-          <a class="button outline" href="#move-in">入居の手順を見る</a>
-        </div>
-        <div class="hero-utilities">
-          <button type="button" id="showroom" class="quiet sample-link">見学室をのぞく</button>
-          <a class="quiet" href="#spaces">共用部へ</a>
-          <a class="quiet" href="#cutaway">断面図へ</a>
+    <section id="night-square" aria-labelledby="hero-title">
+      <img class="sky-mural" src="./assets/clockwork-city.webp" width="1672" height="941" fetchpriority="high" alt="">
+      <div class="fireflies" aria-hidden="true"></div>
+      <div class="night-intro">
+        <a class="observatory-sign" href="../observatory/"><span aria-hidden="true">✦</span> 星灯りの天文台 <span aria-hidden="true">↗</span></a>
+        <div class="night-caption">
+          <p>ATELIER TOWER</p>
+          <h1 id="hero-title">星灯りの<br>マンション</h1>
+          <p>金色に光る窓から、書き手の部屋へ。<br>階を選ぶと、窓の景色が変わります。</p>
+          <a class="button primary" id="explore-tower" href="#floors">住人・部屋を探す　↓</a>
+          <a class="button outline" href="#move-in">自分の部屋をつくる</a>
         </div>
       </div>
-      <figure class="hero-visual">
-        <picture>
-          <source media="(max-width: 640px)" srcset="./assets/tower-mobile.webp">
-          <img src="./assets/tower.webp" width="1440" height="960" alt="夕暮れの街に建つ、窓に明かりがともるガラスとコンクリートのマンション" fetchpriority="high">
-        </picture>
-        <div class="fireflies" aria-hidden="true"></div>
-        <figcaption><span aria-hidden="true"></span> ATELIER TOWER</figcaption>
-      </figure>
+      <div class="night-facade" id="tower-view" role="group" aria-label="12階のマンション。階を選ぶか、光る窓から住人の部屋へ">
+        <button id="roof-entry" type="button" class="facade-sign"><span aria-hidden="true">✧</span> 13F　天空ラウンジ <span aria-hidden="true">✧</span></button>
+        <div id="facade-floors"></div>
+        <button id="lobby-entry" class="facade-sign" type="button">1F　ロビーに入る　→</button>
+      </div>
+      <section id="floor-deck" aria-labelledby="deck-title">
+        <div class="deck-rail">
+          <button id="deck-down" type="button" aria-label="下の住居階へ">↓</button>
+          <h2 id="deck-title" aria-live="polite"></h2>
+          <button id="deck-up" type="button" aria-label="上の住居階へ">↑</button>
+        </div>
+        <div class="gallery-view" role="img" id="deck-view"></div>
+        <div id="deck-residents"></div>
+        <details class="deck-doors">
+          <summary id="deck-count">空室を確認中</summary>
+          <div id="deck-vacancies"></div>
+        </details>
+        <div class="tour-summary">
+          <a href="../#album" id="tour-score">訪ねた部屋</a>
+          <button type="button" id="next-visit">次の住人へ →</button>
+        </div>
+        <button id="return-facade" class="quiet" type="button">↑ ほかの階を見る</button>
+      </section>
+      <nav aria-label="館内の行き先" class="tower-routes">
+        <button type="button" id="showroom">見学室をのぞく</button>
+        <a href="#spaces">共用部へ</a>
+        <a href="#cutaway">全館の断面図</a>
+        <a href="../#events">企画一覧へ ↗</a>
+      </nav>
     </section>
 
     <section class="tower-invitation" id="today" aria-labelledby="story-title">
@@ -137,14 +157,20 @@
           <button class="button outline" type="submit">検索</button>
         </form>
       </div>
+      <div class="directory-tools" role="group" aria-label="部屋の絞り込み">
+        <button type="button" id="all-residents" aria-pressed="false">住人の一覧</button>
+        <button type="button" id="unvisited-rooms" aria-pressed="false">まだ訪ねていない部屋</button>
+        <button type="button" id="empty-rooms" aria-pressed="false">空室を探す</button>
+        <button type="button" id="reset-directory">選択をリセット</button>
+      </div>
       <div class="directory-grid">
         <aside class="elevator" aria-label="エレベーター">
-          <button class="all-residents" type="button" id="all-residents" aria-pressed="false">住人の一覧</button>
           <p class="elevator-title">エレベーター</p>
           <div class="floor-buttons" id="floor-buttons"></div>
           <div class="elevator-legend"><span></span> 入居中の部屋がある階</div>
         </aside>
         <div class="floor-main">
+          <div class="corridor-view" id="corridor-view" aria-hidden="true"></div>
           <div class="floor-header">
             <h3 id="current-floor">1F</h3>
             <span id="floor-name"></span>
@@ -168,7 +194,7 @@
 
     <section class="cutaway" id="cutaway" aria-labelledby="cutaway-title">
       <div class="cutaway-head">
-        <div><h2 id="cutaway-title">マンションの断面</h2><p>窓の奥をのぞいて、訪ねたい部屋をタップ。</p></div>
+        <div><h2 id="cutaway-title">マンションの断面</h2><p>階数からフロア案内へ。窓を選ぶと部屋に入れます。</p></div>
         <div class="cutaway-controls">
           <label>階を選ぶ<select id="cutaway-floor"><option value="">14F 専用室</option></select></label>
           <button type="button" class="button outline" id="cutaway-fit" aria-pressed="false">全景</button>
@@ -179,7 +205,7 @@
     </section>
 
     <nav class="game-home-links" aria-label="ホーム画面への追加とAtelierの入口">
-      <a href="../halloween-exhibition/preview/town/?arrival=future-gate">作家の街へ</a>
+      <a href="../halloween-exhibition/preview/town/?arrival=future-gate">ハロウィンの作家街へ</a>
       <a href="../halloween-exhibition/preview/?theme=halloween">ハロウィンの宮殿へ</a>
       <a href="../halloween/">イラスト作成ツール</a>
       <a href="https://mumei-s.github.io/note-insight/">INSIGHT</a>
@@ -262,6 +288,7 @@
         <div class="lift-opening"><div class="lift-door"></div><div class="lift-door right"></div></div>
         <output id="lift-floor" class="lift-indicator">1F</output>
       </div>
+      <div class="lift-route" aria-hidden="true"></div>
       <div class="lift-controls"><p id="lift-status" role="status">階を移動中</p><button id="lift-skip" class="quiet" type="button">すぐ到着する</button></div>
     </div>
   </dialog>

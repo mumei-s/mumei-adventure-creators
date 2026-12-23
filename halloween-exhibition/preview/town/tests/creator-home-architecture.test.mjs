@@ -106,7 +106,7 @@ test('the seventeen architectural silhouettes stay different without colors, nam
 test('both outdoor ends have a named gate with an unobstructed portal',()=>{
   for(const map of[getTownMap(),createCreatorQuarter()]){
     const scene=createTownSceneGeometry(map,{makeCanvas:nameCanvas}),gate=scene.root.userData.creatorGates[0];assert.ok(gate);assert.ok(gate.clearWidth>2);
-    assert.equal(gate.label,map.id==='creator-quarter'?'星灯りの街':'参加者の住宅街');
+    assert.equal(gate.label,map.id==='creator-quarter'?'作家街の広場':'作家の展示通り');
     const ray=new THREE.Raycaster(new THREE.Vector3(gate.x,1,gate.z+.4),new THREE.Vector3(0,0,-1),0,.8);assert.equal(ray.intersectObjects(scene.root.children,false).length,0);
     assert.ok(scene.root.getObjectByName('creator-home-nameplate-'+gate.id));scene.dispose();
   }

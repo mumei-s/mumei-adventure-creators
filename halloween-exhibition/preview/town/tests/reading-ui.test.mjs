@@ -24,8 +24,8 @@ function element(tag,text='',className=''){
 }
 const flatten=node=>[node,...node.children.flatMap(flatten)];
 function harness(){
- const content=element('div'),nodes=new Map(),stored=new Map(),record={panels:[],notices:[],closed:0};
- const state=initialTownState(),context=vm.createContext({URL,Math,Set,CREATOR_HOMES,getCreatorHome,createReadingJourney,townProgress,townJournal,getTownMap,cameraDistanceLabel,
+ const content=element('div'),nodes=new Map(),stored=new Map(),record={panels:[],notices:[],closed:0,album:[]};
+ const state=initialTownState(),context=vm.createContext({AtelierJourney:{visit:event=>record.album.push(event)},URL,Math,Set,CREATOR_HOMES,getCreatorHome,createReadingJourney,townProgress,townJournal,getTownMap,cameraDistanceLabel,
   characterArt:{creatorPage:id=>creatorHomeProfile(archive,id)},session:{snapshot:()=>({state})},contextTarget:()=>null,ready:true,renderer:null,settings:{lantern:true},cameraDistance:'normal',toggleLantern(){},
   localStorage:{getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)},content,
   el:element,button:(text,onclick,className)=>({...element('button',text,className),onclick}),
@@ -62,7 +62,14 @@ test('opening an article only enables its explicit reading mark; the mark advanc
  const link=h.content.children.find(node=>node.className==='town-card creator-home-work'),mark=h.content.children.find(node=>node.className==='reading-mark');
  assert.ok(link);assert.ok(mark);assert.equal(mark.disabled,true);mark.click();assert.equal(journey.snapshot().readCount,0);
  link.click();assert.equal(journey.snapshot().readCount,0);assert.equal(journey.snapshot().openedCount,1);assert.equal(mark.disabled,false);assert.equal(journey.snapshot().selectedId,person.id);
+ assert.equal(h.record.album.length,0,'opening the work alone is not proof of reading');
+ const cafe=h.content.children.find(node=>node.href==='../diorama-city/?spot=cafe.reading');
+ assert.ok(cafe.hidden);assert.ok(h.content.children.some(node=>node.href==='../?theme=halloween&creator='+person.id));
  mark.click();assert.equal(journey.snapshot().readCount,1);assert.equal(mark.disabled,true);assert.equal(mark.textContent,'読んだしるしを残しました');assert.notEqual(journey.snapshot().selectedId,person.id);assert.match(h.record.notices.at(-1),/次は.+の物語へ/);
+ assert.equal(cafe.hidden,false);
+ assert.equal(h.record.album.length,1);
+ const [entry]=h.record.album;
+ assert.equal(entry.zone,'city');assert.equal(entry.url,link.href);assert.equal(entry.name,person.name);assert.equal(entry.title,person.works[0].title);
  link.click();assert.equal(mark.disabled,true,'reopening a marked article does not enable its completed mark');assert.equal(mark.textContent,'読んだしるしを残しました');assert.equal(journey.snapshot().readCount,1);mark.click();assert.equal(journey.snapshot().readCount,1);
 });
 

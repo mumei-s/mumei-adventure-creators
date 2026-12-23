@@ -16,6 +16,21 @@ const site=process.env.ATELIER_TEST_URL||'http://127.0.0.1:4173/';
     await page.goto(new URL('?creator=previous_visitor&slot=12&space=lobby&room='+person.id,tower).href);
     const host=page.locator('#room-content .room-host');
     await host.waitFor();
+    const visits = () => page.evaluate(() => window.AtelierJourney.events().filter(item => item.zone === 'tower'));
+    assert.deepEqual((await visits()).map(item => item.id), ['room-52']);
+    assert.equal((await visits())[0].url, '', 'visiting a room alone does not imply opening its articles');
+    assert.equal(await page.locator('#room-content .room-album').count(), 0, 'only the verified resident sees their private shelf');
+    const article = page.locator('#room-content .article-card').first();
+    if (await article.count()) {
+      const href = await article.getAttribute('href');
+      await article.evaluate(link => {
+        link.addEventListener('click', event => event.preventDefault(), {once:true});
+        link.click();
+      });
+      const recorded = await visits();
+      assert.equal(recorded.length, 1);
+      assert.equal(recorded[0].url, href.split(/[?#]/)[0]);
+    }
     assert.equal(await page.locator('#room-content .world-resident').count(),1);
     assert.equal(await page.getByRole('button',{name:/アバターで街を歩く/}).count(),0);
     const streetExit=await page.locator('#room-content').getByRole('link',{name:'街へ出る'}).getAttribute('href');
@@ -30,6 +45,7 @@ const site=process.env.ATELIER_TEST_URL||'http://127.0.0.1:4173/';
     await page.locator('.resident-talk').getByRole('button',{name:'閉じる'}).click();
     await page.goto(new URL('?space=boiler',tower).href);
     await page.getByRole('button',{name:'設備のイラストを見る'}).click();
+    assert.equal((await visits())[0].id, 'space-boiler');
     const art=page.locator('.equipment-art');
     assert.ok(await art.evaluate(async img=>{await img.decode();return img.naturalWidth>=1000;}));
     await page.locator('.equipment-choices').getByRole('button',{name:'配管をたどる'}).click();

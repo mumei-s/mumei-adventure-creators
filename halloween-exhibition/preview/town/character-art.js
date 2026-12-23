@@ -1,3 +1,4 @@
+import {loadTravelerAtlas} from './traveler-art.js';
 import {creatorHomeProfile} from './creator-home-profile.js?v=20261019-homes1';
 import {fetchStartupJSON,loadRequiredCharacters} from '../maze/startup-assets.js?v=20261017-startup1';
 import {createCharacterAssets,scaledCharacterLayout,characterSprite,compileCharacterRoster,compileCompanions,CREATOR_FICTION_NOTICE,noteArticleURL} from '../maze/creator-runtime.js?v=20261017-startup1';
@@ -26,9 +27,15 @@ export function createTownCharacterArt({onState=()=>{},fetcher,signal,loadMonste
   if(placement.omitted.length||homePlacement.omitted.length||roster.missingCreators?.length)throw Error('街の仲間の配置を完了できませんでした。');
   hero=roster.hero;cat=compileCompanions(manifest).find(character=>character.id==='owner-black-cat');
   if(!hero||!cat)throw Error('採用済みの主人公と黒猫を読み込めませんでした。');
-  assets.setPinned([hero.asset.src,cat.asset.src]);const images=await loadRequiredCharacters(assets,[hero.asset,cat.asset],{signal,onRetry:()=>onState('retry')});
+  assets.setPinned([hero.asset.src,cat.asset.src]);
+  const [images,traveler]=await Promise.all([
+   loadRequiredCharacters(assets,[hero.asset,cat.asset],{signal,onRetry:()=>onState('retry')}),
+   loadTravelerAtlas()
+  ]);
   if(destroyed)return;if(images.some(image=>!image))throw Error('主人公と黒猫の画像を読み込めませんでした。');
-  art.images.playerAtlas=images[0];art.playerLayout=scaledCharacterLayout(hero.asset,images[0]);art.version++;onState('ready');
+  art.travelerAtlas=!!traveler;
+  art.images.playerAtlas=traveler?.image||images[0];
+  art.playerLayout=traveler?.layout||scaledCharacterLayout(hero.asset,images[0]);art.version++;onState('ready');
   // Warm only the guests near the saved position while the welcome panel is open.
   visitorActors({state:initialState,time:0,clock:0});
   if(!deferEnhancements)startEnhancements();

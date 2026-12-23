@@ -55,6 +55,16 @@ const catalog={floors:12,perFloor:12,rooms:[
     await page.getByText('AT-TEST-123',{exact:true}).waitFor();
     assert.equal(await page.locator('#room-dialog[open]').count(),0);
     await page.click('#verify-proof');
+    const album = page.locator('#room-content .room-album');
+    await album.waitFor({state:'attached'});
+    assert.equal(await album.getAttribute('href'), '../#album');
+    assert.match(await album.innerText(), /エントランス/);
+    const traveler = await page.evaluate(() => window.AtelierJourney.profile());
+    assert.equal(traveler.noteId, noteId);
+    assert.equal(traveler.guest, false);
+    assert.equal(traveler.atlas, true);
+    assert.ok(traveler.avatar.endsWith('/' + id + '/avatar-1.img'));
+    assert.ok(!JSON.stringify(traveler).includes('f'.repeat(64)));
     await page.locator('.move-in-complete').getByRole('button',{name:'記事にする'}).click();
     const article=await page.inputValue('#move-article-text');
     for(const text of ['@'+noteId,'101号室','1280×650','本文イラスト１','本文イラスト２','添付は任意',id]) assert.ok(article.includes(text),text);

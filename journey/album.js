@@ -1,0 +1,144 @@
+import {scanAtlas} from '../halloween-exhibition/preview/diorama-city/atlas-layout.js';
+
+const trip = window.AtelierJourney;
+const serif = '"Yu Mincho","Noto Serif CJK JP","Hiragino Mincho ProN",serif';
+const cache = new Map();
+export const areas = {
+  tower:'マンション', city:'星灯りの街', palace:'魔法の入口', halloween:'ハロウィン',
+  maze:'宮殿の地下', post:'星の郵便局', studio:'旅の始まり'
+};
+
+function picture(url) {
+  if (!url) return Promise.resolve(null);
+  if (!cache.has(url)) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = url;
+    const ready = img.decode().then(() => img).catch(() => { cache.delete(url); return null; });
+    if (cache.size >= 18) cache.delete(cache.keys().next().value);
+    cache.set(url,ready);
+  }
+  return cache.get(url);
+}
+
+async function character(actor) {
+  const image = await picture(actor?.avatar);
+  if (!image) return null;
+  const width = image.naturalWidth, height = image.naturalHeight;
+  const cell = actor.atlas ? [0,0,width/4,height/4] : scanAtlas(image)?.[0] || [0,0,width,height];
+  const [x,y,right,bottom] = cell;
+  const canvas = document.createElement('canvas');
+  canvas.width = right-x;
+  canvas.height = bottom-y;
+  canvas.getContext('2d').drawImage(image,x,y,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+  return canvas;
+}
+
+export async function portrait(target,actor) {
+  const frame = await character(actor);
+  if (target.isConnected && frame) target.replaceChildren(frame);
+}
+
+function cover(ctx,image,x,y,w,h) {
+  const scale = Math.max(w/image.width,h/image.height);
+  const sw = w/scale, sh = h/scale;
+  ctx.drawImage(image,(image.width-sw)/2,(image.height-sh)/2,sw,sh,x,y,w,h);
+}
+
+function fit(ctx,value,x,y,limit) {
+  const letters = Array.from(value);
+  let n = letters.length;
+  while (n && ctx.measureText(letters.slice(0,n).join('') + (n<letters.length?'…':'')).width>limit) n--;
+  ctx.fillText(letters.slice(0,n).join('')+(n<letters.length?'…':''),x,y);
+}
+
+function place(ctx,figure,x,base,height) {
+  const scale = Math.min(height/figure.height,245/figure.width);
+  const w = figure.width*scale, h = figure.height*scale;
+  ctx.save();
+  ctx.shadowColor = '#000a';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 10;
+  ctx.drawImage(figure,x-w/2,base-h,w,h);
+  ctx.restore();
+}
+
+// Draw off-screen first. Slow image decodes must never overwrite a newer selection.
+export async function postcard(item,traveler,companions,showNames,caption) {
+  const [background,actor,...visitors] = await Promise.all([
+    picture(trip.artFor(item)),character(traveler),...companions.map(character),
+  ]);
+  const board = document.createElement('canvas');
+  board.width = 1600; board.height = 900;
+  const ctx = board.getContext('2d');
+  ctx.fillStyle = '#0d203e'; ctx.fillRect(0,0,1600,900);
+  const landscape = background || await picture('journey/starlight.webp');
+  if (landscape) cover(ctx,landscape,0,0,1600,900);
+  const film = ctx.createLinearGradient(0,0,0,900);
+  film.addColorStop(0,'#04112898'); film.addColorStop(.36,'#07132804');
+  film.addColorStop(.64,'#08182b15'); film.addColorStop(1,'#010d25f2');
+  ctx.fillStyle = film;ctx.fillRect(0,0,1600,900);
+  ctx.strokeStyle = '#ffe6ae';ctx.lineWidth = 2;
+  ctx.strokeRect(26,26,1548,848);ctx.strokeRect(34,34,1532,832);
+  ctx.fillStyle = '#fce6b4';ctx.font = '500 34px '+serif;
+  ctx.fillText('無名S note  Atelier   ✦   '+areas[item.zone],72,102);
+  ctx.textAlign = 'right';ctx.fillText(item.date.replaceAll('-',' . '),1526,102);
+  ctx.textAlign = 'left';
+  const cast = [actor,...visitors].filter(Boolean);
+  // The postal cat in the bridge painting sits at x=1140. Leave that space free.
+  const bridge = item.zone==='studio' || !background;
+  const seats = bridge ? [870,1400,625] : [1130,1375,885];
+  const textSpace = Math.min(800,Math.min(...seats.slice(0,cast.length))-217);
+  cast.forEach((figure,i) => place(ctx,figure,seats[i],780,i===0?410:350));
+  ctx.shadowColor = '#000e';ctx.shadowBlur = 12;
+  ctx.fillStyle = '#ffedc6';ctx.font = '600 66px '+serif;
+  fit(ctx,caption || item.title,74,698,textSpace);
+  ctx.fillStyle = '#fff9ed';ctx.font = '36px '+serif;
+  const author = item.name ? '　／　'+item.name : '';
+  fit(ctx,caption ? item.title : showNames ? areas[item.zone]+author : areas[item.zone],76,759,textSpace);
+  ctx.font = '30px '+serif;
+  const credits = [traveler,...companions].map(p=>p.name).join('　・　');
+  fit(ctx,showNames ? credits : '星灯りの街　✦　旅の絵はがき',76,826,1440);
+  return board;
+}
+
+export function diary(item,entries,traveler,companions,showNames,caption) {
+  const lines = ['【星灯りの街】'+item.title, item.date.replaceAll('-','.'),''];
+  const others = entries.filter(record=>record.date===item.date && record.zone!=='studio' && record!==item);
+  if (item.zone==='post') {
+    const day = Math.floor(Date.parse(item.date)/86400000);
+    lines.push('郵便猫ルカと届けた手紙',trip.dateMessage[day%trip.dateMessage.length][3],'');
+  }
+  const stops = [...new Map(others.map(record=>[record.title,record])).values()].slice(0,12).reverse();
+  if (stops.length) {
+    lines.push('この日、立ち寄った場所と作品','');
+    for (const stop of stops) {
+      lines.push('・'+stop.title);
+      if (stop.url && stop.url!==item.url && !lines.includes(stop.url)) lines.push(stop.url);
+    }
+    lines.push('');
+  }
+  if (showNames) {
+    lines.push('旅人　'+traveler.name);
+    if (companions.length) lines.push('絵はがきに登場するキャラクター　'+companions.map(p=>p.name).join('、'));
+    if (item.name) lines.push('出会ったクリエイター　'+item.name);
+    lines.push('');
+  }
+  if (caption) lines.push(caption,'');
+  if (item.url) lines.push('作品はこちら',item.url,'');
+  lines.push('無名S note Atelier｜星灯りの街',trip.home);
+  return lines.join('\n');
+}
+
+export async function download(canvas,item) {
+  const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if (!blob) throw new Error('image unavailable');
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = 'Atelier-'+item.zone+'-'+item.date+'.png';
+  link.href = url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}

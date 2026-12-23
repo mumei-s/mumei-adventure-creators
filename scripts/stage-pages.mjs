@@ -3,7 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 // Publish a copy, never remove or rewrite sources or browser/user data.
-export const publicRoots = new Set(['halloween', 'halloween-exhibition', 'preview-v2', 'preview-v3', 'atelier-rebuild-20261017', 'tower', 'golden2026']);
+export const publicRoots = new Set(['journey', 'halloween', 'halloween-exhibition', 'preview-v2', 'preview-v3', 'atelier-rebuild-20261017', 'tower', 'golden2026']);
 export function exclusionReason(relative) {
   // Wakamako is archived: keep source and database, omit both current and legacy public paths.
   if (/^(?:halloween-exhibition\/autumn-suki-exhibit|golden2026)(?:\/|$)/.test(relative)) return 'Wakamako archived by owner';
@@ -14,7 +14,7 @@ export function exclusionReason(relative) {
   if (/^halloween\/(?:audit|verification)\//.test(relative)) return 'development evidence; runtime visual proofs under assets/verification are retained';
   if (/\.(?:md|py|mjs|cjs|log|map)$/i.test(relative) || /(?:^|\/)package(?:-lock)?\.json$/.test(relative)) return 'development documentation/configuration';
   if (parts.length > 1 && !publicRoots.has(parts[0])) return 'outside public site roots';
-  if (parts.length === 1 && !['index.html', 'app.js', 'styles.css', 'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml'].includes(relative)) return 'outside public entry files';
+  if (parts.length === 1 && !['index.html', 'directory.html', 'journey.js', 'app.js', 'styles.css', 'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml'].includes(relative)) return 'outside public entry files';
   return null;
 }
 async function walk(root, prefix = '') {

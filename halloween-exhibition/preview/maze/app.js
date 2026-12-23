@@ -1,3 +1,4 @@
+import {loadTravelerAtlas} from '../town/traveler-art.js?v=20261014-adventure2';
 import {initAppearance} from '../appearance.js?v=20261108-contrast1';
 import {renderPixelRatio} from '../render-quality.js?v=20261030-quality1';
 import {createViewpointControlLayout} from '../viewpoint-controls.js?v=20261024-viewpoints1';
@@ -142,6 +143,7 @@ async function showEnding(){
   try{
     const receipt=await rewardStore.issue({id:thisRun,completed:true});
     if(runId!==thisRun||!panel.open||$('panel-title')?.textContent!=='冒険クリア')return;
+    globalThis.AtelierJourney?.visit({zone:'maze',id:'clear-'+receipt.serial,title:'夜明けの書庫をクリア No.'+receipt.serial,art:'halloween-exhibition/preview/maze/assets/rpg/battle-library.webp'});
     content.replaceChildren();const h=element('h2','冒険クリア');h.id='panel-title';content.append(h);
     renderEnding({container:content,receipt,motion:motion&&!reducedMotion.matches,onBack:()=>panel.close(),onNewRun:()=>{
       runId=newRunId();cleared=[];reachedVault=false;battle=null;state=initialState();save();panel.close();updateHUD();notify('新しい冒険を始めました。クリア番号の累計はそのままです。');
@@ -164,6 +166,7 @@ function showCreator(id){
   if(!article){const link=content.querySelector('.creator-conversation a.primary');if(link){if(profile){link.href=profile;link.textContent='作者のプロフィールをひらく ↗';}else link.remove();}}
   else if(profile){const link=element('a','作者のプロフィールをひらく ↗');link.href=profile;link.target='_blank';link.rel='noopener noreferrer';content.append(link);}
   progress[year]={...progress[year],creatorStory:recordCreatorMeeting(progress[year]?.creatorStory,npc,{runId,roster:creatorRoster})};save();
+  globalThis.AtelierJourney?.visit({zone:'maze',id:'creator-'+npc.creatorId,title:npc.label+'と地下で出会った',name:npc.name,url:article||profile});
   const chapter=creatorJourney(),fresh=chapter.met.length>before.met.length;
   content.append(element('p',`${fresh?'挨拶を手帳に記しました。':'この作者との挨拶は手帳に記録済みです。'} 出会いの灯 ${Math.min(chapter.met.length,chapter.goal)}/${chapter.goal}。`,'creator-story-status'));
   if(fresh&&chapter.complete&&!before.complete)content.append(element('p',chapter.summary,'story-dialogue'));
@@ -199,7 +202,15 @@ function showFurnishing(target){
 function showCreators(){title('FRIENDS OF THE ATELIER','宮殿に集まった仲間');renderCreatorDirectory(content,{roster:creatorRoster,state,status:characterAssets.status(),onTalk:showCreator,onGuide:guideCreator,onRetry:()=>{characterAssets.retry();creatorAssetCheck=0;panel.close();notify('仲間の画像を再読み込みします。');}});openPanel();}
 function showStory(){
   progress[year]={...progress[year],storySeen:true};save();const chapter=chapterFor({...state,cleared,reachedVault});title(chapter.kicker,STORY.title);const page=element('section',undefined,'story-journal');
-  page.append(element('p',STORY.subtitle),element('p',STORY.premise),element('h3',chapter.title),element('p',chapter.summary),element('p',chapter.objective));
+  const traveler=globalThis.AtelierJourney?.profile?.();
+  const premise=traveler?.avatar&&traveler.noteId!=='ss_yr'
+    ? '宮殿の「夜明けの鐘」から、六つの音が消えた。'+traveler.name+'さん、宮殿の主「無名S note」からランタンを受け取って、書庫に朝を取り戻そう。'
+    : STORY.premise;
+  page.append(element('p',STORY.subtitle),element('p',premise),element('h3',chapter.title));
+  if(chapter.summary!==STORY.premise)page.append(element('p',chapter.summary));
+  page.append(element('p',chapter.objective));
+  const explore=element('button',cleared.length?'探索を続ける':'冒険をはじめる','primary');
+  explore.onclick=()=>panel.close();page.append(explore);
   const chapterProgress=element('progress',undefined,'story-chapter-progress');chapterProgress.max=6;chapterProgress.value=requiredClearCount();chapterProgress.setAttribute('aria-label',`集めたしるし ${requiredClearCount()}/6`);page.append(chapterProgress);
   renderCreatorStoryJournal(page,creatorJourney(),{element,onGuide:guideCreator});
   for(const line of STORY.opening)page.append(element('p',`${line.speaker}：${line.text}`,'story-dialogue'));
@@ -236,6 +247,9 @@ function showExploreMenu(){
   menu.append(add('地図',()=>{showMap();panel.querySelector('.close').focus();}),lanternButton,add('歩く速さ',showWalkingSpeed),add('パッド・拡大縮小',showControlSettings),add('明るさ・音・表示',()=>{showLighting();panel.querySelector('.close').focus();}));
   const overlord=add('覇王Sに会う・対戦',meetOverlord);overlord.id='overlord-direct-open';overlord.className='primary';menu.append(overlord);
   for(const [label,action]of[['記事一覧',()=>{showCatalog();panel.querySelector('.close').focus();}],['冒険の物語',showStory],['物語の仲間',showCreators],['宮殿の住人',showResidents],['モンスターと遊ぶ',()=>{showEncounters();panel.querySelector('.close').focus();}],['地下の入口へ',()=>{panel.close();resetPosition();}]])menu.append(add(label,action));
+  for(const [label,path] of [['旅の入口',''],['マンション','tower/'],['旅のアルバム','#album']]){
+    const link=element('a',label);link.href='../../../'+path;menu.append(link);
+  }
   const compare=element('a','キャラ見比べ');compare.href='../characters/';const clearGallery=element('a','クリア名鑑');clearGallery.href='./clear-gallery/';menu.append(compare,clearGallery);
   if(rewardStore.read(runId))menu.append(add('クリア記念をもう一度見る',showEnding));
   const motionButton=add('',()=>{$('pause').click();});motionButton.id='menu-motion-toggle';
@@ -364,7 +378,12 @@ function failNativeBattle(){
 function actBattle(action){
   if(!battle||battle.status!=='playing'||battleAnimationBusy()||commandFor(battle,action).disabled)return;
   const counterSpecial=battle.id==='nameless_overlord'&&prankFor(battle).damage>=5;
-  battle=battleTurn(battle,action);if(battle.status==='won'&&!cleared.includes(battle.id)){cleared.push(battle.id);save();}battleEffect={type:action,counterSpecial,...battle.lastAction,started:visualTime,duration:battle.id==='nameless_overlord'?overlordActionDuration({type:action,counterSpecial,...battle.lastAction,motion:motion&&!reducedMotion.matches}):battleEffectDuration(action,motion&&!reducedMotion.matches),pendingUI:true};
+  battle=battleTurn(battle,action);if(battle.status==='won'&&!cleared.includes(battle.id)){cleared.push(battle.id);save();}
+  if(battle.status==='won'){
+    const monster=MONSTERS.find(m=>m.id===battle.id);
+    if(monster)globalThis.AtelierJourney?.visit({zone:'maze',id:'victory-'+monster.id,title:monster.name+'との対戦に勝利',art:'halloween-exhibition/preview/maze/assets/rpg/battle-library.webp'});
+  }
+  battleEffect={type:action,counterSpecial,...battle.lastAction,started:visualTime,duration:battle.id==='nameless_overlord'?overlordActionDuration({type:action,counterSpecial,...battle.lastAction,motion:motion&&!reducedMotion.matches}):battleEffectDuration(action,motion&&!reducedMotion.matches),pendingUI:true};
   for(const id of['battle-shine','battle-guard','battle-attack'])if($(id))$(id).disabled=true;
   const status=$('battle-live-status');if(status)status.textContent=action==='shine'?'無名S note が光を集めている…':action==='guard'?'ランタンの守りを広げている…':'杖を振って、影を払っている…';if(status&&counterSpecial)status.textContent+=' 覇王の五振りが集う──無名神話・覇天絶滅斬。';
   drawBattleVisual();
@@ -547,6 +566,7 @@ async function init(){
  const current=()=>request===bootRequest&&!abort.signal.aborted;
  let phase='data';
  try{
+  const travelerTask=globalThis.AtelierJourney && loadTravelerAtlas().catch(()=>null);
   const [archive,supplemental,manifest]=await loadMazeStartupData({signal:abort.signal});if(!current())return;
   catalog=libraryFromArchive(archive,undefined,supplemental);year=catalog.selectedYear;
   creatorRoster=compileCharacterRoster(archive,manifest,year);const placements=placeCreatorNPCs(creatorRoster.npcs,manifest.slotAssignments);creatorRoster.npcs=placements.placed;creatorRoster.omitted.push(...placements.omitted);companions=compileCompanions(manifest);
@@ -554,7 +574,10 @@ async function init(){
   phase='hero';if(label)label.textContent='主人公と黒猫、回廊の姿を準備しています…';
   const required=[creatorRoster.hero,...companions];characterAssets.setPinned(required.map(character=>character.asset.src));
   const [heroImage]=await loadRequiredCharacters(characterAssets,required.map(character=>character.asset),{signal:abort.signal,onRetry:()=>{if(current()&&label)label.textContent='通信を確かめて、主人公の姿をもう一度準備しています…';}});if(!current())return;
-  rpgArt.setPlayerAtlas(heroImage,scaledCharacterLayout(creatorRoster.hero.asset,heroImage));
+  const traveler=await travelerTask;if(!current())return;
+  rpgArt.travelerAtlas=Boolean(traveler);
+  if(traveler)rpgArt.setPlayerAtlas(traveler.image,traveler.layout);
+  else rpgArt.setPlayerAtlas(heroImage,scaledCharacterLayout(creatorRoster.hero.asset,heroImage));
   // The real owner/cat are required. Scenery and enemy textures upgrade the same
   // walkable scene as they arrive; they must not hold the entrance for 18 seconds.
   // Preserve the saved view, while its optional WebGL module prepares in parallel.

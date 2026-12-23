@@ -5,12 +5,12 @@ import { trimTransparentEdges } from './vehicle-display.js?v=20261121-garage-lin
 import { scanAtlas } from '../halloween-exhibition/preview/diorama-city/atlas-layout.js?v=20261118-sprites-2';
 import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261121-garage-view';
 import { cutaway, dailyStory, makeElevator } from './building.js?v=20261121-garage-view';
-import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261220-facility-cadence';
+import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261223-journey';
 import { bindSpotIllustration } from '../halloween-exhibition/preview/diorama-city/spot-illustration.js?v=20261204-article-confirm';
 import { chatgptAppLink, makeArtifactPrompt, makeRoomPrompt, makeMoveInArticlePrompt, articleCardEntries, bindArticleDraft, parseNoteId, creatorReference, residentPost, towerUrl, hostNoteUrl, insightUrl, bindCardButtons } from './prompt-play.js?v=20261204-article-confirm';
 import { bindQualityAssist, inspectImage, imageContentChecks, sampleArtwork, artworkMatch, artworkMime, articleChecks } from './quality-assist.js?v=20261119-scene';
-import { TOWER_API, OWNER_STORAGE, avatarImageUrl, readWalkDraft, saveWalkDraft, clearWalkDraft, visitor, draftTraveler, residentTraveler, hasRoomKey, createPlayerSession } from './avatar-travel.js?v=20261119-scene';
-import { initGameShell } from './game-shell.js?v=20261118-controls';
+import { TOWER_API, OWNER_STORAGE, avatarImageUrl, readWalkDraft, saveWalkDraft, clearWalkDraft, visitor, draftTraveler, residentTraveler, hasRoomKey, createPlayerSession } from './avatar-travel.js?v=20261223-journey';
+import { initGameShell } from './game-shell.js?v=20261223-journey';
 
 const gameShell = initGameShell({ page: 'tower' });
 
@@ -80,9 +80,19 @@ const state = {
   room: null, mode: '', proofIntent: null, proof: null, request: 0, picture: null, entryPicture: null, story: null, storyVisit: null,
 };
 
-const player = createPlayerSession(()=>state.owner, owner=>write('visit',{id:owner.id},owner.key));
+const journey = window.AtelierJourney;
+const player = createPlayerSession(
+  () => state.owner,
+  owner => write('visit', {id:owner.id}, owner.key),
+  ({noteId, name, source, atlas}) => journey?.setResident({noteId, name, avatar:source, atlas}),
+);
 function currentTraveler() {
-  return residentTraveler(player.room) || (!hasRoomKey(state.owner) && draftTraveler(readWalkDraft())) || null;
+  if (hasRoomKey(state.owner)) return residentTraveler(player.room);
+  const draft = draftTraveler(readWalkDraft());
+  if (draft) return draft;
+  const guest = journey?.profile();
+  if (!guest?.guest || !guest.avatar) return null;
+  return {name:guest.name, source:guest.avatar, atlas:guest.atlas, visitor:true};
 }
 window.addEventListener('storage',event=>{
   if (event.key===OWNER_STORAGE || event.key===null) location.reload();
@@ -362,9 +372,15 @@ function renderBuilding(rebuild = true) {
   $('#story-intro').textContent = state.story.intro;
   const action = $('#story-visit');
   const room = state.story.room;
-  action.href = room ? roomUrl(room.id).href : storyFallback;
-  action.target = room ? '_self' : '_blank';
-  action.textContent = room ? `${formatRoom(room.slot)}号室を訪ねる →` : '公開作品を訪ねる ↗';
+  if (room) {
+    action.href = roomUrl(room.id).href;
+    action.target = '_self';
+    action.textContent = `${formatRoom(room.slot)}号室を訪ねる →`;
+  } else if (state.catalog) {
+    action.href = storyFallback;
+    action.target = '_blank';
+    action.textContent = '公開作品を訪ねる ↗';
+  }
 }
 
 function focusEntry(slot = null) {
@@ -530,6 +546,62 @@ function renderStamps(target, room) {
   if (!room.canStamp && !room.isOwner) target.append(node('p', 'muted', '住人になると、訪問先の部屋にスタンプを置けます。'));
 }
 
+let halloweenParticipants;
+async function addExhibitLink(actions, noteId, signal) {
+  if (!noteId) return;
+  halloweenParticipants ??= fetch('../halloween-exhibition/preview/data/archive.json')
+    .then(response => {
+      if (!response.ok) throw new Error('archive unavailable');
+      return response.json();
+    })
+    .then(archive => new Set(archive.years.flatMap(year => year.entries)
+      .filter(entry => entry.submissionStatus === 'submitted').map(entry => entry.creatorId)))
+    .catch(() => { halloweenParticipants = null; });
+  const participants = await halloweenParticipants;
+  if (signal.aborted || !participants?.has(noteId)) return;
+  const url = new URL('../halloween-exhibition/preview/?theme=halloween', location.href);
+  url.searchParams.set('creator', noteId);
+  actions.append(link('quiet', 'この住人のハロウィン作品へ →', url.href));
+}
+
+function rememberRoom(room, url = '') {
+  if (!journey || !room.slot) return;
+  const art = mediaUrl(room.id, 'interior', room.design.world?.artwork) ||
+    new URL((themes[room.design.theme] || themes.reading).image, import.meta.url).href;
+  journey.visit({
+    zone:'tower', id:'room-' + room.slot, title:formatRoom(room.slot) + '号室',
+    name:room.design.avatarName || room.profile.name || room.noteId, url, art,
+  });
+}
+
+function roomAlbum(room, signal) {
+  const album = link('room-album', '', '../#album');
+  const update = () => {
+    const latest = journey.events().find(event => event.zone !== 'tower' || event.id !== 'room-' + room.slot);
+    const caption = node('span', 'room-album-caption');
+    caption.append(node('strong', '', '旅のアルバム'));
+    if (latest) {
+      const print = node('img');
+      print.alt = '';
+      print.loading = 'lazy';
+      print.addEventListener('error', () => print.remove(), {once:true});
+      print.src = journey.artFor(latest);
+      caption.append(node('small', '', latest.date + '　' + latest.title));
+      album.replaceChildren(print, caption);
+    } else {
+      caption.append(node('small', '', '街や宮殿で集めた思い出を、ここに飾れます。'));
+      album.replaceChildren(caption);
+    }
+    const arrow = node('span', 'article-arrow', '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    album.append(arrow);
+  };
+  update();
+  window.addEventListener('pageshow', update, {signal});
+  window.addEventListener('storage', update, {signal});
+  return album;
+}
+
 function renderRoom(room, mode) {
   state.room = room;
   state.mode = mode;
@@ -579,6 +651,7 @@ function renderRoom(room, mode) {
   }));
   body.append(title);
   if (room.noteId) body.append(link('room-byline', `@${room.noteId} · noteプロフィール ↗`, `https://note.com/${room.noteId}`, true));
+  if (journey && mode === 'resident' && player.room === room) body.append(roomAlbum(room, roomControls.signal));
   if (room.design.welcome) body.append(node('p', 'welcome', room.design.welcome));
   if (room.profile.description) body.append(node('p', 'room-description', room.profile.description));
 
@@ -612,7 +685,9 @@ function renderRoom(room, mode) {
     actions.append(button('button outline', '自分のアバターで街を歩く', () => walkFromRoom(room)));
   } else if (visitingResident) {
     actions.append(link('button outline', '街へ出る', '../halloween-exhibition/preview/diorama-city/?arrival=tower'));
+    actions.append(link('quiet', '旅のアルバム →', '../#album'));
   }
+  if (mode === 'resident') void addExhibitLink(actions, room.noteId, roomControls.signal);
   if (actions.childElementCount) body.append(actions);
   const articles = node('section', 'room-articles');
   articles.append(node('h3', '', '部屋の本棚'));
@@ -627,6 +702,10 @@ function renderRoom(room, mode) {
   }
   body.append(articles);
   if (mode === 'resident') {
+    body.addEventListener('click', event => {
+      const link = event.target.closest('.article-card, .room-story a');
+      if (link && room.profile.articles.some(article => article.url === link.href)) rememberRoom(room, link.href);
+    });
     const stamps = node('section', 'stamps');
     renderStamps(stamps, room);
     body.append(stamps);
@@ -678,6 +757,7 @@ async function openPublished(id, push = true) {
     }
     if (request !== state.request) return;
     renderRoom(room, 'resident');
+    rememberRoom(room);
   } catch (error) {
     if (request !== state.request) return;
     loadingRoom('部屋を開けませんでした');
@@ -1547,6 +1627,7 @@ async function leaveRoom() {
     await write('leave', { id: room.id });
     state.owner = null;
     setStored('localStorage', OWNER_STORAGE, null);
+    journey?.setResident(null);
     closeDialog('leave-dialog');
     dismissRoom();
     status($('#entry-status'), `${formatRoom(room.slot)}号室から退去しました。また同じIDで入居できます。`);

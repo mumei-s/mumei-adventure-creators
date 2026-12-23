@@ -12,6 +12,8 @@ export function renderEnding({container,receipt,onNewRun,onBack,motion=true}){
   const friends=el('div',undefined,'clear-friends');
   MONSTERS.forEach((m,i)=>{const img=el('img');img.src=`./assets/rpg/${ART_FILES[m.id]}`;img.alt=m.name;img.style.setProperty('--order',i);friends.append(img);});scene.append(friends);
   scene.append(el('p','物語はここでひと区切り。次の冒険も、魔法の入口から。','clear-last-line'));container.append(scene);
+  const album=el('a','旅のアルバムで記念画像をつくる','primary');
+  album.id='clear-album';album.href='../../../#album';container.append(album);
   const memories=el('section',undefined,'clear-memories');memories.setAttribute('aria-label','取り戻した六つの記憶');
   for(const m of MONSTERS){const story=encounterStory(m.id),card=el('article',undefined,'clear-memory');card.append(el('strong',`${m.icon} ${story.keepsake}`),el('p',story.memory));memories.append(card);}
   container.append(memories,el('p',STORY.fictionLabel,'story-fiction'));

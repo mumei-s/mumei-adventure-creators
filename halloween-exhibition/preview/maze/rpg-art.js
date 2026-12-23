@@ -92,7 +92,7 @@ export function drawArtSprite(c,sprite,x,y,height,{alpha=1,flip=false,scaleX=1,s
 }
 export function playerFrame(facing,walking,phase){const row=Math.max(0,PLAYER_ATLAS.directions.indexOf(facing)),column=walking?Math.floor(((phase%(Math.PI*2)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*4):0;return {row,column,frame:[column*256,row*256,256,256]};}
 export function playerPose(art,facing,walking,phase,{battle=false,effect=null,time=0,motion=true}={}){
-  const articulated=battle?art.rigs?.battle('owner:battle',{effect,time,motion,facing}):art.rigs?.get('owner');
+  const articulated=art.travelerAtlas?null:battle?art.rigs?.battle('owner:battle',{effect,time,motion,facing}):art.rigs?.get('owner');
   if(articulated)return articulated;
   if(!art.images.playerAtlas)return null;
   const image=art.images.playerAtlas,layout=art.playerLayout;

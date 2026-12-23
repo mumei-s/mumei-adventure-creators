@@ -1,3 +1,4 @@
+import {createInvitation,visitExhibit} from './palace-journey.js';
 import {createReloadControl} from './safe-page-reload.js?v=20261017-reload1';
 import {initTransitionEffects, withDeadline} from './transition-effects.js?v=20261016-living1';
 import {initViewport} from './viewport.js?v=20261016-ios1';
@@ -45,7 +46,7 @@ function seals(){return [...new Set((Array.isArray(progress.seals[key()])?progre
 function refreshSeals(){root.dataset.seals=JSON.stringify(seals());}
 let rouletteVersion=0,rouletteTimer=null,rouletteRunning=false,slideshow=null;
 let displayMode='halloween';const modeStorageKey='halloween-yearbook:display-mode:v1';try{if(localStorage.getItem(modeStorageKey)==='normal')displayMode='normal';}catch{}
-try{if(new URLSearchParams(location.search).get('mode')==='halloween'||new URLSearchParams(location.search).get('return')==='palace')displayMode='halloween';}catch{}
+try{if(new URLSearchParams(location.search).has('theme')||new URLSearchParams(location.search).get('mode')==='halloween'||new URLSearchParams(location.search).get('return')==='palace')displayMode='halloween';}catch{}
 const returnStateKey='halloween-yearbook:theatre-return:v1';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const transitions=initTransitionEffects({motion:()=>document.body.dataset.ambientPaused!=='true'});
@@ -53,18 +54,21 @@ function node(tag,text,cls){const el=document.createElement(tag);if(text!==undef
 function optionalImage(img,source){img.alt='';img.decoding='async';img.loading='lazy';img.fetchPriority='low';img.referrerPolicy='no-referrer';img.style.visibility='hidden';img.addEventListener('load',()=>{img.style.visibility=img.naturalWidth?'visible':'hidden';},{once:true});img.addEventListener('error',()=>img.remove(),{once:true});img.src=source;if(img.complete&&img.naturalWidth)img.style.visibility='visible';return img;}
 function year(){return archive?.years.find(y=>y.year===currentYear);}
 function ordered(list){return list.map((value,index)=>({value,index})).sort((a,b)=>(Number.isFinite(a.value.order)?a.value.order:a.index)-(Number.isFinite(b.value.order)?b.value.order:b.index)||a.index-b.index).map(item=>item.value);}
-function publicEntry(entry){
- const profile=archive.creators.find(c=>c.id===entry.creatorId),doorId=doorIdFor(entry,key());
+function publicEntry(entry,mode=displayMode){
+ const profile=archive.creators.find(c=>c.id===entry.creatorId),doorId=doorIdFor(entry,mode==='normal'?'evergreen':`archive:${currentYear}`);
  if(entry.visible===false)return {doorId,creatorId:entry.creatorId,theme:entry.theme,order:entry.order,submissionStatus:'pending',title:'作品準備中',tags:[],links:profile?.profileURL?[{title:'noteプロフィールを見る',url:profile.profileURL}]:[]};
  return {...entry,doorId,works:ordered((entry.works||[]).filter(item=>item.visible!==false)),links:ordered((entry.links||[]).filter(item=>item.visible!==false))};
 }
-function entries(){
+let towerDoors=[],refreshInvitation;
+function entries(mode=displayMode){
  if(!archive)return [];
  const defaults=archive.creators.flatMap((c,i)=>{
   const own=(archive.evergreenEntries||[]).filter(e=>e.creatorId===c.id);
   return own.length?own:[{creatorId:c.id,theme:['moon','violet','star','forest','ghost','pumpkin','letter'][i%7],submissionStatus:'pending',title:'通常作品は準備中',tags:[],links:c.profileURL?[{title:'noteプロフィールを見る',url:c.profileURL}]:[]}];
  });
- return ordered(displayMode==='halloween'?(year()?.entries||[]):defaults).map(publicEntry);
+ const collection = mode==='halloween' ? (year()?.entries||[]) :
+   [...towerDoors,...defaults.filter(entry=>entry.submissionStatus!=='pending' || !towerDoors.some(door=>door.creatorId===entry.creatorId))];
+ return ordered(collection).map(entry=>publicEntry(entry,mode));
 }
 function participantCount(list=entries()){return new Set(list.map(e=>e.creatorId)).size;}
 function legacyDoorIndex(creatorId){const list=entries(),legacy=doorIdFor({creatorId},key()),exact=list.findIndex(e=>e.doorId===legacy);return exact>=0?exact:list.findIndex(e=>e.creatorId===creatorId);}
@@ -78,7 +82,12 @@ function viewedDoors(){
 function navigateDoor(doorId,options){const index=entries().findIndex(e=>e.doorId===doorId);if(index>=0)return navigate(index,options);}
 function adjacentDoor(delta,options){const list=entries();if(list.length)return navigateDoor(list[(currentIndex+delta+list.length)%list.length].doorId,options);}
 function current(){return entries()[currentIndex];}
-function creator(entry){return archive.creators.find(c=>c.id===entry.creatorId);}
+function creator(entry){
+ const person=entry.resident || archive.creators.find(c=>c.id===entry.creatorId);
+ // Use the atelier's short byline in compact cards. The original public
+ // profile and its full display name remain available on note.
+ return globalThis.AtelierJourney&&person?.id==='ss_yr'?{...person,name:'無名S note'}:person;
+}
 function key(){return displayMode==='normal'?'evergreen':`archive:${currentYear}`;}
 function stamps(){const value=progress.stamps[key()];return Array.isArray(value)?value:[];}
 function validStamps(){return [...new Set(stamps().filter(id=>entries().some(e=>e.creatorId===id)))];}
@@ -88,7 +97,7 @@ function avatar(entry){return safeURL(creator(entry).avatar,{image:true});}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(progress));return true;}catch{storageOK=false;return false;}}
 function theme(entry){return entry.role==='host'?'host':profiles[entry.theme]?entry.theme:'moon';}
 function displayProfile(entry){return profiles[theme(entry)];}
-function label(entry){const c=creator(entry);return c.provisional?'架空の参加者 · 展示サンプル':entry.role==='host'?'主催者の企画紹介記事':entry.submissionStatus==='pending'?(entry.creatorId==='ss_yr'?'個人作品 · 作品準備中':'プロフィール画像 · 作品準備中'):'参加者の展示';}
+function label(entry){const c=creator(entry);return entry.towerRoom?'マンションの入居者の作品':c.provisional?'架空の参加者 · 展示サンプル':entry.role==='host'?'主催者の企画紹介記事':entry.submissionStatus==='pending'?(entry.creatorId==='ss_yr'?'個人作品 · 作品準備中':'プロフィール画像 · 作品準備中'):'参加者の展示';}
 function palette(entry){const p=displayProfile(entry);return {image:entry.role==='host'?'./assets/manor-hero.webp':`./assets/paper-rooms/${theme(entry)}.svg`,position:'center',size:'cover'};}
 function applyScene(el,entry){const p=palette(entry);el.style.backgroundImage=`url("${p.image}")`;el.style.backgroundPosition=p.position;el.style.backgroundSize=p.size;}
 function entryHeading(entry){return entry.submissionStatus!=='pending'&&entry.title?.trim()?entry.title:`@${creator(entry).id}`;}
@@ -123,6 +132,19 @@ async function openStory(){if(Date.now()<suppressClickUntil||$('detail').open)re
  const detailLinks=[...(entry.works||[]),...(entry.links||[])];if(c.profileURL&&!detailLinks.some(item=>item.url===c.profileURL))detailLinks.push({title:'noteプロフィールを見る',url:c.profileURL});
  for(const item of detailLinks){const url=safeURL(item.url);if(!url)continue;const a=node('a',`${item.title} ↗`,'work-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(node('small','新しいタブでひらきます'));area.append(a);}
  if(displayMode==='halloween'&&currentYear===2026){const magazine=node('a','共同マガジンを見る 🔗','work-link magazine-link');magazine.href='https://note.com/ss_yr/m/m642b82518aeb';magazine.target='_blank';magazine.rel='noopener noreferrer';magazine.append(node('small','2026年の共同マガジン · 新しいタブでひらきます'));area.append(magazine);}
+ if(globalThis.AtelierJourney && !c.provisional){
+   visitExhibit(entry,c,displayMode);
+   if(entry.towerRoom){
+     const room=node('a','この作者の部屋へ','work-link');
+     room.href=new URL('tower/?room='+encodeURIComponent(entry.towerRoom),globalThis.AtelierJourney.home).href;
+     area.append(room);
+   }
+   if(entry.submissionStatus==='submitted'){
+     const album=node('a','旅のアルバムで記念画像をつくる','work-link');
+     album.href=globalThis.AtelierJourney.home+'#album';
+     area.append(album);
+   }
+ }
  const next=node('button','次の扉へ →','secondary');next.addEventListener('click',()=>{$('detail').close();adjacentDoor(1);});area.append(next);showDialog($('detail'));}
 function filterEntries(){return entries().filter(e=>(!activeTag||(e.tags||[]).includes(activeTag))&&(!search||normalizeSearch([creator(e).name,`@${creator(e).id}`,e.title||'',...(e.tags||[]),...(e.works||[]).map(w=>w.title)].join(' ')).includes(search)));}
 function renderRoster(){
@@ -152,7 +174,7 @@ function changeRosterPage(delta){rosterPage+=delta;renderRoster();$('roster-page
 $('roster-previous').addEventListener('click',()=>changeRosterPage(-1));
 $('roster-next').addEventListener('click',()=>changeRosterPage(1));
 function renderTags(){const area=$('tags');area.replaceChildren();for(const tag of['',...new Set(entries().flatMap(e=>e.tags||[]))]){const button=node('button',tag||'すべて','tag');button.setAttribute('aria-pressed',String(tag===activeTag));button.addEventListener('click',()=>{activeTag=tag;rosterPage=0;for(const item of area.children)item.setAttribute('aria-pressed',String(item===button));renderRoster();});area.append(button);}}
-function setYear(value){cancelStoryOpening();cancelRoulette();slideshow?.manualNavigation();turnVersion++;currentYear=value;root.dataset.sealRooms=JSON.stringify(entries().length?[0,1,2].map(i=>entries()[Math.floor(i*entries().length/3)].creatorId):[]);refreshSeals();currentIndex=0;busy=false;root.classList.remove('turning-out','turning-in');$('year-label').textContent=String(value);$('edition-text').textContent=`${value} · HALLOWEEN YEARBOOK`;const fictional=entries().filter(e=>creator(e).provisional).length;$('sample-notice').textContent=fictional?`仮展示 · 紹介${entries().length-fictional}件 + 架空の${fictional}人`:`参加者${participantCount()}人 · 扉${entries().length}枚`;if(stamps().includes('ss-yr')&&entries().some(e=>e.creatorId==='ss_yr')&&!stamps().includes('ss_yr')){progress.stamps[key()]=[...stamps(),'ss_yr'];persist();}activeTag='';search='';rosterPage=0;$('search').value='';if(entries().length){paint();$('stage').hidden=false;}else{root.dataset.creatorId='';root.dataset.roomCount='0';$('stage').hidden=true;$('current-index').textContent='00';$('total-index').textContent='00';$('stage-status').textContent='この年度の参加者はまだ登録されていません。';$('sample-notice').textContent='この年度の参加者はまだ登録されていません。';renderDots();}for(const id of['previous','next','artwork-open'])$(id).disabled=!entries().length;renderTags();renderRoster();refreshModeCopy();$('roulette-open').disabled=!rouletteCandidates().length;slideshow?.setBlocked('empty',entries().length<2);}
+function setYear(value){cancelStoryOpening();cancelRoulette();slideshow?.manualNavigation();turnVersion++;currentYear=value;root.dataset.sealRooms=JSON.stringify(entries().length?[0,1,2].map(i=>entries()[Math.floor(i*entries().length/3)].creatorId):[]);refreshSeals();currentIndex=0;busy=false;root.classList.remove('turning-out','turning-in');$('year-label').textContent=String(value);$('edition-text').textContent=`${value} · HALLOWEEN YEARBOOK`;const fictional=entries().filter(e=>creator(e).provisional).length;$('sample-notice').textContent=fictional?`仮展示 · 紹介${entries().length-fictional}件 + 架空の${fictional}人`:`参加者${participantCount()}人 · 扉${entries().length}枚`;if(stamps().includes('ss-yr')&&entries().some(e=>e.creatorId==='ss_yr')&&!stamps().includes('ss_yr')){progress.stamps[key()]=[...stamps(),'ss_yr'];persist();}activeTag='';search='';rosterPage=0;$('search').value='';if(entries().length){paint();$('stage').hidden=false;}else{root.dataset.creatorId='';root.dataset.roomCount='0';$('stage').hidden=true;$('current-index').textContent='00';$('total-index').textContent='00';$('stage-status').textContent='この年度の参加者はまだ登録されていません。';$('sample-notice').textContent='この年度の参加者はまだ登録されていません。';renderDots();}for(const id of['previous','next','artwork-open'])$(id).disabled=!entries().length;renderTags();renderRoster();refreshModeCopy();$('roulette-open').disabled=!rouletteCandidates().length;slideshow?.setBlocked('empty',entries().length<2);refreshInvitation?.();}
 // Published builds carry the validated collection in the same small script as
 // the entrance. Opening a gate never waits for a separate JSON request.
 async function load(){
@@ -193,6 +215,34 @@ async function load(){
   slideshow?.setBlocked('empty',entries().length<2);slideshow?.setBlocked('loading',false);
   $('palace-load-status').hidden=true;$('palace-load-status').textContent='';
   if(root.dataset.palaceState==='gallery'&&!reduced.matches&&root.dataset.motionPaused!=='true')root.classList.add('turning-in');
+  if(globalThis.AtelierJourney && !refreshInvitation){
+   refreshInvitation=createInvitation({
+    root,findEntries:entries,creator,
+    visit(entry,mode){
+     if(root.dataset.palaceState!=='palace')return;
+     if(displayMode!==mode)setMode(mode,{save:false});
+     navigateDoor(entry.doorId,{immediate:true});
+     $('artwork-open').focus({preventScroll:true});
+     openStory();
+    },
+    addRooms(rooms){
+     if(!rooms.length)return;
+     const selected=current()?.doorId;
+     towerDoors=rooms.map(entry=>{
+      const portrait=archive.creators.find(creator=>creator.id===entry.creatorId)?.avatar;
+      return portrait?{...entry,resident:{...entry.resident,avatar:portrait}}:entry;
+     });
+     if(displayMode!=='normal')return;
+     // Keep an open door and search filters stable if the tower arrives late.
+     const index=entries().findIndex(entry=>entry.doorId===selected);
+     currentIndex=Math.max(0,index);
+     paint();renderTags();renderRoster();
+     $('sample-notice').textContent=`参加者${participantCount()}人 · 扉${entries().length}枚`;
+    }
+   });
+   if(document.readyState==='loading'||(document.readyState==='interactive'&&!document.getElementById('journey-heading')))document.addEventListener('DOMContentLoaded',refreshInvitation,{once:true});
+   else refreshInvitation();
+  }
   const entranceToken=turnVersion;
   setTimeout(()=>{if(entranceToken===turnVersion&&attempt===loadVersion)root.classList.remove('turning-in');},900);
  }catch{

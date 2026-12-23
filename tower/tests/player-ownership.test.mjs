@@ -26,7 +26,7 @@ test('showing a room or a creator name does not authorize a player',async()=>{
     assert.equal(await player.load(),null);assert.equal(calls,0);
   }
   for(const response of [null,{...room,isOwner:false},{...room,isOwner:null},{...room,id:'a'.repeat(36)},{...room,noteId:'another_author'}]){
-    const player=createPlayerSession(()=>owner,async()=>response);
+    const player=createPlayerSession(()=>owner,async()=>response,()=>assert.fail('an unverified room cannot supply the traveler'));
     assert.equal(await player.load(),null);assert.equal(player.room,null);
   }
   assert.equal(residentTraveler({...room,isOwner:false}),null);
@@ -35,11 +35,13 @@ test('showing a room or a creator name does not authorize a player',async()=>{
 
 test('a confirmed room is shared within its page and never retained after changing owners',async()=>{
   let device=owner,finish,calls=0;
-  const player=createPlayerSession(()=>device,()=>{calls++;return new Promise(resolve=>{finish=resolve;});});
+  const travelers=[];
+  const player=createPlayerSession(()=>device,()=>{calls++;return new Promise(resolve=>{finish=resolve;});},actor=>travelers.push(actor));
   const first=player.load(),second=player.load();await Promise.resolve();
   assert.equal(player.room,null);assert.equal(calls,1);finish(room);
   assert.deepEqual(await first,await second);assert.equal(await player.load(),room);assert.equal(calls,1);
   const actor=residentTraveler(player.room);assert.equal(actor.noteId,owner.noteId);assert.ok(actor.source.endsWith('/avatar-2.img'));
   const refresh=player.load(true);await Promise.resolve();
   device=null;finish(room);assert.equal(await refresh,null);assert.equal(player.room,null);
+  assert.deepEqual(travelers,[actor], 'ignores stale verification and never exposes the owner key');
 });

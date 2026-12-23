@@ -5,12 +5,12 @@ import { trimTransparentEdges } from './vehicle-display.js?v=20261121-garage-lin
 import { scanAtlas } from '../halloween-exhibition/preview/diorama-city/atlas-layout.js?v=20261118-sprites-2';
 import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261121-garage-view';
 import { cutaway, dailyStory, makeElevator } from './building.js?v=20261121-garage-view';
-import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261223-journey';
+import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261223-doorway';
 import { bindSpotIllustration } from '../halloween-exhibition/preview/diorama-city/spot-illustration.js?v=20261204-article-confirm';
 import { chatgptAppLink, makeArtifactPrompt, makeRoomPrompt, makeMoveInArticlePrompt, articleCardEntries, bindArticleDraft, parseNoteId, creatorReference, residentPost, towerUrl, hostNoteUrl, insightUrl, bindCardButtons } from './prompt-play.js?v=20261204-article-confirm';
 import { bindQualityAssist, inspectImage, imageContentChecks, sampleArtwork, artworkMatch, artworkMime, articleChecks } from './quality-assist.js?v=20261119-scene';
-import { TOWER_API, OWNER_STORAGE, avatarImageUrl, readWalkDraft, saveWalkDraft, clearWalkDraft, visitor, draftTraveler, residentTraveler, hasRoomKey, createPlayerSession } from './avatar-travel.js?v=20261223-journey';
-import { initGameShell } from './game-shell.js?v=20261223-journey';
+import { TOWER_API, OWNER_STORAGE, avatarImageUrl, readWalkDraft, saveWalkDraft, clearWalkDraft, visitor, draftTraveler, residentTraveler, hasRoomKey, createPlayerSession } from './avatar-travel.js?v=20261223-doorway';
+import { initGameShell } from './game-shell.js?v=20261223-doorway';
 
 const gameShell = initGameShell({ page: 'tower' });
 
@@ -76,7 +76,7 @@ function setStored(storageName, key, value) {
 }
 
 const state = {
-  catalog: null, catalogError: false, catalogRequest: 0, catalogCheckedAt: 0, floor: 1, query: '', preferredSlot: null, owner: getStored('localStorage', OWNER_STORAGE),
+  catalog: null, catalogError: false, catalogRequest: 0, catalogCheckedAt: 0, floor: 1, query: '', residentsOnly: false, preferredSlot: null, owner: getStored('localStorage', OWNER_STORAGE),
   room: null, mode: '', proofIntent: null, proof: null, request: 0, picture: null, entryPicture: null, story: null, storyVisit: null,
 };
 
@@ -217,14 +217,19 @@ function formatRoom(slot) {
   return slot ? `${Math.floor((slot - 1) / perFloor) + 1}${String((slot - 1) % perFloor + 1).padStart(2, '0')}` : '';
 }
 
+const floorNames = ['木漏れ日','若葉','花の小径','水鏡','潮風','水平線','街灯','時計台','夕空','月影','流れ星','天の川'];
+const roomTerm = value => String(value || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/^@/, '');
+
 function card({ id, slot, title, name, theme, ...appearance }) {
   const fragment = $('#room-card-template').content.cloneNode(true);
   const item = $('button', fragment);
   const number = $('.card-number', item);
   number.textContent = slot ? `${formatRoom(slot)}号室` : 'ロビー';
   $('.card-label', item).textContent = id === 'showroom' ? '見学' : id ? '入居中' : '空室';
-  $('.card-title', item).textContent = title || name || '入居する ↗';
-  $('.card-subtitle', item).textContent = id ? (title && name && title !== name ? name : themes[theme]?.name || '') : '';
+  const displayName = appearance.noteId === 'ss_yr' ? '無名S note' : appearance.avatarName || name;
+  $('.card-title', item).textContent = title || displayName || 'この部屋を選ぶ →';
+  $('.card-subtitle', item).textContent = id ? (title && displayName && title !== displayName ? displayName : themes[theme]?.name || '') : '';
+  if (id) item.title = [number.textContent,title,name].filter(Boolean).join('　');
   if (id) {
     const scene = id === 'showroom' ? showroom : {
       id, noteId: appearance.noteId, avatarVersion: appearance.avatarVersion,
@@ -237,7 +242,10 @@ function card({ id, slot, title, name, theme, ...appearance }) {
     item.addEventListener('click', () => travel(floorFor(slot), () => void openPublished(id)));
   } else {
     item.classList.add('vacant-card');
-    $('.card-image', item).remove();
+    const view = $('.card-image', item);
+    view.replaceChildren();
+    view.classList.add('window-view');
+    view.style.setProperty('--pan', ((slot-1) % state.catalog.perFloor)*100/Math.max(1,state.catalog.perFloor-1) + '%');
     item.addEventListener('click', () => focusEntry(slot));
   }
   return fragment;
@@ -269,7 +277,15 @@ function updateEmptyRooms() {
 
 function renderDirectory() {
   updateEmptyRooms();
-  const { catalog, catalogError, floor, query } = state;
+  const { catalog, catalogError, floor, query, residentsOnly } = state;
+  const browsing = residentsOnly || !!query;
+  $('#all-residents').setAttribute('aria-pressed', String(residentsOnly));
+  $('#floor-empty').hidden = true;
+  $('#floor-name').textContent = !browsing && floorNames[floor-1] ? floorNames[floor-1]+'の階' : '';
+  $('.floor-main').dataset.view = browsing ? 'all' : ['grove','coast','city','stars'][Math.min(3,Math.floor((floor-1)/3))];
+  const height = (floor - 1) % 3;
+  $('.floor-main').style.setProperty('--horizon', (80-height*30)+'%');
+  $('.floor-main').style.setProperty('--tint', ['#1f59402e','#7dd4ff0d','#ffac5c2b','#11264f32','#57bfe221','#ffedb022','#5c4c6e42','#ffb4591c','#f6764533','#33496232','#456eff21','#ab80ff22'][floor-1] || 'transparent');
   $('#retry-list').hidden = !catalogError;
   $('#building-occupancy').textContent = catalog ? catalog.rooms.length : '—';
   if (catalog) {
@@ -288,16 +304,20 @@ function renderDirectory() {
     const item = button('floor-choice', `${n}F`, () => travel(n, () => showFloor(n, true)));
     item.dataset.floor = String(n);
     item.dataset.occupied = String(hasRooms);
-    item.setAttribute('aria-pressed', String(!query && floor === n));
+    item.setAttribute('aria-pressed', String(!browsing && floor === n));
     floors.append(item);
   }
-  $('#current-floor').textContent = query ? '検索結果' : `${floor}F`;
-  if (query) {
-    const term = query.toLowerCase().replace(/^@/, '');
-    const found = rooms.filter((room) => [room.noteId, room.name, room.title]
-      .some((value) => value?.toLowerCase().includes(term)));
+  $('#current-floor').textContent = query ? '検索結果' : residentsOnly ? '住人の一覧' : `${floor}F`;
+  if (browsing) {
+    const term = roomTerm(query);
+    const found = rooms.filter(room => !query || [room.noteId, room.name, room.title, room.avatarName, formatRoom(room.slot)+'号室']
+      .some(value => roomTerm(value).includes(term))).sort((a,b) => a.slot-b.slot);
+    if (catalog && !found.length) {
+      $('#floor-empty').hidden = false;
+      $('#floor-empty').textContent = rooms.length ? '一致する部屋が見つかりません。名前の一部や号室で検索するか、住人の一覧から探してください。' : 'まだ住人がいません。階を選んで、最初の部屋をひらきませんか。';
+    }
     for (const room of found) list.append(card(room));
-    status($('#floor-status'), catalog ? `${found.length}件` : '入居状況を確認できません。', !catalog);
+    status($('#floor-status'), catalog ? `${found.length}件` : catalogError ? '入居状況を確認できません。' : '住人を探しています。', catalogError);
     return;
   }
   if (floor === 1) list.append(card({ id: 'showroom', title: showroom.design.title, name: '自由に見学', theme: 'story' }));
@@ -336,6 +356,7 @@ async function loadDirectory() {
   state.catalogError = false;
   if (changed) state.catalog = updated;
   if (changed || hadError) renderDirectory();
+  if (changed && state.mode === 'resident' && state.room) connectRooms(state.room);
   if (changed && promptDialog.open) syncPrompt();
   renderBuilding(changed);
   shared.refresh();
@@ -345,7 +366,15 @@ function floorFor(slot) {
   return slot ? Math.ceil(slot / (state.catalog?.perFloor ?? 12)) : 1;
 }
 
+function listResidents() {
+  state.residentsOnly = true;
+  state.query = '';
+  $('#resident-search').value = '';
+  renderDirectory();
+}
+
 function showFloor(floor, focus) {
+  state.residentsOnly = false;
   state.floor = floor;
   state.query = '';
   $('#resident-search').value = '';
@@ -579,7 +608,7 @@ function roomAlbum(room, signal) {
   const update = () => {
     const latest = journey.events().find(event => event.zone !== 'tower' || event.id !== 'room-' + room.slot);
     const caption = node('span', 'room-album-caption');
-    caption.append(node('strong', '', '旅のアルバム'));
+    caption.append(node('strong', '', '思い出アルバム'));
     if (latest) {
       const print = node('img');
       print.alt = '';
@@ -600,6 +629,28 @@ function roomAlbum(room, signal) {
   window.addEventListener('pageshow', update, {signal});
   window.addEventListener('storage', update, {signal});
   return album;
+}
+
+// Keep the visitor's original return destination when they go from door to door.
+function connectRooms(room) {
+  const links = $('#room-content .room-corridor');
+  if (!links) return;
+  const rooms = [...(state.catalog?.rooms || [])].sort((a,b) => a.slot-b.slot);
+  const index = rooms.findIndex(item => item.id === room.id);
+  links.replaceChildren();
+  if (index === -1 || rooms.length < 2) return;
+  const next = rooms[(index+1) % rooms.length];
+  const onward = button('quiet', '次の部屋　'+formatRoom(next.slot)+'号室 →', () => {
+    travel(floorFor(next.slot), () => {
+      if (state.room !== room || !$('#room-dialog').open) return;
+      history.replaceState(history.state, '', roomUrl(next.id));
+      state.storyVisit = null;
+      void openPublished(next.id, false);
+      $('#room-dialog [data-close]').focus({preventScroll:true});
+    });
+  });
+  onward.title = next.title || next.name || '';
+  links.append(onward);
 }
 
 function renderRoom(room, mode) {
@@ -629,7 +680,7 @@ function renderRoom(room, mode) {
   const talk=()=>talkToResident(room,{parent:dialog,place:'この部屋'});
   if(visitingResident){
     const host=button('room-host','',event=>{event.stopPropagation();talk();});
-    const name=room.design.avatarName||room.profile.name||room.noteId;
+    const name=room.design.avatarName||(room.noteId==='ss_yr'?'無名S note':room.profile.name)||room.noteId;
     host.setAttribute('aria-label',name+'に話しかける');
     const picture=node('img');picture.alt=name;
     if(room.avatarVersion)picture.crossOrigin='anonymous';
@@ -642,7 +693,8 @@ function renderRoom(room, mode) {
   }
   const controls = $('.world-control-dock', scene);
   const body = node('div', 'room-body');
-  const title = node('h2', '', titleFor(room));
+  const title = node('h2', '', !room.design.title && room.noteId==='ss_yr' ? '無名S note' : titleFor(room));
+  title.title = room.profile.name || '';
   title.id = 'room-title';
   title.tabIndex = -1;
   controls.append(button('quiet room-details-jump', '部屋の案内へ ↓', () => {
@@ -685,12 +737,24 @@ function renderRoom(room, mode) {
     actions.append(button('button outline', '自分のアバターで街を歩く', () => walkFromRoom(room)));
   } else if (visitingResident) {
     actions.append(link('button outline', '街へ出る', '../halloween-exhibition/preview/diorama-city/?arrival=tower'));
-    actions.append(link('quiet', '旅のアルバム →', '../#album'));
+    actions.append(link('quiet', '思い出アルバム →', '../#album'));
   }
   if (mode === 'resident') void addExhibitLink(actions, room.noteId, roomControls.signal);
   if (actions.childElementCount) body.append(actions);
   const articles = node('section', 'room-articles');
-  articles.append(node('h3', '', '部屋の本棚'));
+  const bookshelf = node('h3', '', '部屋の本棚');
+  bookshelf.tabIndex = -1;
+  articles.append(bookshelf);
+  if (mode === 'resident') {
+    const browse = node('nav', 'room-browse');
+    browse.setAttribute('aria-label', '室内の案内');
+    const books = button('quiet', '本棚へ　'+room.profile.articles.length+'冊 ↓', () => {
+      bookshelf.focus({preventScroll:true});
+      bookshelf.scrollIntoView({block:'start'});
+    });
+    browse.append(books, node('span', 'room-corridor'));
+    body.prepend(browse);
+  }
   const pinned = room.profile.articles.find((article) => article.url === room.design.pin);
   if (pinned) articles.append(articleCard(pinned, true));
   for (const article of room.profile.articles) {
@@ -713,6 +777,7 @@ function renderRoom(room, mode) {
   }
   layout.append(scene, body);
   content.replaceChildren(layout);
+  if (mode === 'resident') connectRooms(room);
   controlsSlot.append(controls);
   controlsSlot.hidden = false;
   showDialog('room-dialog');
@@ -1355,6 +1420,10 @@ function loadPromptProfile() {
 }
 
 function selectPlayStep(importing) {
+  document.querySelectorAll('.intake-steps li').forEach((step,index) => {
+    if (index === Number(importing)) step.setAttribute('aria-current','step');
+    else step.removeAttribute('aria-current');
+  });
   $('#prompt-title').textContent = importing ? '空室を選んで入居する' : 'アバターと部屋をつくる';
   $('#prompt-write').hidden = importing;
   $('#prompt-import').hidden = !importing;
@@ -1390,6 +1459,7 @@ function openPlay(importing = false, incoming = '') {
   if(intakePreview && importing) status($('#import-status'),'受付準備中です。空室を選んで２枚を添付すると、この端末に保存できます。');
   syncPrompt();
   showDialog('prompt-dialog');
+  promptDialog.scrollTop = 0;
   if(hasRoomKey(state.owner) && !player.room) void player.load().then(own=>{
     if(own && promptDialog.open) syncPrompt();
   }).catch(()=>{});
@@ -1808,7 +1878,10 @@ $('#stair-exit').addEventListener('click',()=>{
   shared.open(space,false);
 });
 $('#retry-list').addEventListener('click', () => void loadDirectory());
+$('#explore-tower').addEventListener('click', listResidents);
+$('#all-residents').addEventListener('click', () => state.residentsOnly ? showFloor(state.floor, false) : listResidents());
 $('#search-form').addEventListener('submit', (event) => {
+  state.residentsOnly = false;
   event.preventDefault();
   state.query = $('#resident-search').value.trim();
   renderDirectory();

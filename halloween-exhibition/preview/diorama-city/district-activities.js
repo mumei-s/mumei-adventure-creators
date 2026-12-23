@@ -150,7 +150,7 @@ function button(label, activate, className) {
   return node;
 }
 
-export function bindActivities(dialog, { avatar, status, journey, openArticle, motionAllowed = () => !matchMedia('(prefers-reduced-motion: reduce)').matches }) {
+export function bindActivities(dialog, { avatar, status, journey, openArticle, recordCity=()=>{}, motionAllowed = () => !matchMedia('(prefers-reduced-motion: reduce)').matches }) {
   const title = dialog.querySelector('#activity-title');
   const body = dialog.querySelector('#activity-content');
   const message = dialog.querySelector('#activity-message');
@@ -176,7 +176,32 @@ export function bindActivities(dialog, { avatar, status, journey, openArticle, m
     dialog.showModal();
   }
 
-  function openShelf(shelf, label) {
+  function openLatte(onRead) {
+    open('水辺のカフェ','← カフェに戻る');
+    const bar=element('div',null,'coffee-bar');
+    const cup=element('span',null,'coffee');
+    const steam=element('span',null,'coffee-steam');
+    steam.setAttribute('aria-hidden','true');
+    bar.append(steam,cup);
+    const menu=element('div',null,'coffee-art');
+    const read=button('カップを手に読書席へ歩く',()=>{dialog.close();onRead();},'visit');
+    const names=['三日月','星くず','黒猫'];
+    const shapes=['☽','✧ ✦','🐾'];
+    const hints=['月の細いほうを窓へ向けると、運河の上にもう一つの月。','ミルクの星と向こう岸の灯りが、同じリズムでまたたいた。','どこから来たのか、足跡が読書席のほうへ続いている。'];
+    for(const [index,name] of names.entries()){
+      const option=button(name,()=>{
+        cup.textContent=shapes[index];
+        for(const other of menu.children)other.setAttribute('aria-pressed',String(option===other));
+        announce(hints[index]);
+        recordCity('latte-'+index,name+'を描いたコーヒー','./assets/cafe.webp');
+      });
+      option.setAttribute('aria-pressed','false');menu.append(option);
+    }
+    body.append(bar,element('p','湯気の向こうで、ミルクにどんな絵を描く？'),menu,read);
+    read.focus({preventScroll:true});
+  }
+
+  function openShelf(shelf, label, toRegister) {
     open(label, '← 売り場に戻る');
     const list = element('ul', '', 'market-list');
     const cart = element('p', '', 'market-total');
@@ -225,12 +250,16 @@ export function bindActivities(dialog, { avatar, status, journey, openArticle, m
         ? '前回のお会計 · ' + yen(total(journey.receipt)) + '　' + journey.receipt.map(({name,quantity}) => name+'×'+quantity).join('、')
         : 'かごは空です。飲み物か食べ物の棚で商品を選べます。');
     } else {
+      const checkout=button('かごを持ってレジへ歩く',()=>{dialog.close();toRegister();},'visit');
+      checkout.hidden=!basket.size||!toRegister;
+      if(toRegister)body.append(checkout);
       for (const [name, price] of catalog[shelf]) {
         const row = element('li');
         const add = button('かごに入れる', () => {
           if (!journey.add(name)) { announce('同じ商品は99点までです。'); return; }
           showTotal();
           announce(`${name}をかごに入れました。`);
+          checkout.hidden=false;
           status(`かごに${[...basket.values()].reduce((sum, { quantity }) => sum + quantity, 0)}点入っています。右側のレジで会計できます。`);
         });
         add.setAttribute('aria-label', `${name}をかごに入れる`);
@@ -252,15 +281,35 @@ export function bindActivities(dialog, { avatar, status, journey, openArticle, m
     progress.setAttribute('aria-hidden', 'true');
     scene.append(progress);
     const controls = element('div', '', 'spot-actions ride-actions');
+    const catchStar=button('✦',()=>{
+      if(caught>=3)return;
+      caught++;
+      if(caught===3){
+        catchStar.hidden=true;
+        announce('星を３つ拾った！　思い出アルバムに星のかけらを残しました。');
+        recordCity('fair-spark-'+kind,label+'で拾った星のかけら','./assets/'+(kind==='wheel'?'ferris-view':'fair')+'.webp');
+      }else{
+        catchStar.style.left=caught===1?'80%':'52%';
+        catchStar.style.top=caught===1?'52%':'20%';
+        announce('星を拾った！　'+caught+' / 3');
+      }
+    },'ride-star');
+    catchStar.setAttribute('aria-label','光る星を拾う');
+    catchStar.hidden=true;
+    let caught=0;
+    scene.append(catchStar);
     let artReady=false;
     const rideAgain = button('乗る', () => {
       if (!artReady) {void prepareArt(true);return;}
       if (syncRide) return;
       rideAgain.hidden = true;
+      caught=0;
+      catchStar.hidden=false;
+      catchStar.style.left='18%';catchStar.style.top='28%';
       const finish = () => {
         syncRide = null;
         scene.classList.remove('riding');
-        announce('ひと周しました。');
+        announce(caught===3?'星を３つ抱えて、一周しました。':'一周しました。光る星を選んでみよう。 '+caught+' / 3');
         status(`${label}に乗ってひと周しました。`);
         journey.remember('fair',kind==='carousel' && scene.querySelector('.carousel-coach') ? 'coach' : kind);
         rideAgain.textContent = 'もう一周';
@@ -268,7 +317,7 @@ export function bindActivities(dialog, { avatar, status, journey, openArticle, m
       };
       if(!motionAllowed()){finish();rideAgain.focus();return;}
       scene.classList.add('riding');
-      announce(kind === 'wheel' ? 'ゴンドラが上がり始めました。窓の外を見渡せます。' : 'メリーゴーラウンドが回り始めました。');
+      announce('光る星をタップして３つ集めよう。降りるまで遊べます。');
       let frame=0,elapsed=0,since=null;
       const duration=seconds*1000;
       const tick=now=>{
@@ -363,11 +412,12 @@ export function bindActivities(dialog, { avatar, status, journey, openArticle, m
     });
     const apply = button('水面に灯す', () => {
       journey.setGlass(selected);
+      if(isEvening(selected))recordCity('sunset-glass','水鏡に映った夕暮れの灯り','./assets/manor-mirror-room.webp');
       reflect(selected.map(color => glassColors[color].light));
       dialog.close();
       status(reflectionStatus());
     }, 'visit');
-    body.append(fieldset, apply);
+    body.append(element('p','玄関の札に刻まれた言葉は「琥珀・青緑・藍」。左から順に並べると、星図が輝きます。'),fieldset, apply);
     fieldset.querySelector('select').focus();
   }
 
@@ -378,7 +428,7 @@ export function bindActivities(dialog, { avatar, status, journey, openArticle, m
     body.replaceChildren();
   });
   return {
-    openShelf, openRide, openGlass, reflectionStatus,
+    openShelf, openRide, openGlass, reflectionStatus, openLatte,
     openVehicle(label, panel, kind) {
       open(label, '← お店に戻る');
       const windowView=document.createElement('div');windowView.className='shop-window shop-'+kind;

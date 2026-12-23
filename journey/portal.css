@@ -1,0 +1,114 @@
+/* The library door and the illustrated city share one horizon. */
+.mast .guideButton{color:#ffe1a1;padding:0 .8em;min-height:36px;border:1px solid #edd4908c;border-radius:9px;background:#05142e96}
+.mast{padding:clamp(14px,1.7vw,29px) 4vw;background:linear-gradient(#020d21d9,transparent)}
+.sky{height:clamp(540px,50vw,940px);min-height:0;isolation:isolate}
+.skyArt{object-position:66% center;transform-origin:69% 50%;transition:transform .9s cubic-bezier(.7,.02,.9,.56),filter .8s}
+.sky:after{background:linear-gradient(0deg,var(--night),transparent 13%),linear-gradient(90deg,#00113310 0%,#08132f44 34%,#0000 52%)}
+.sky.entering .skyArt{transform:scale(1.9);filter:brightness(1.65)}
+.sky.entering :is(.intro,.festival){opacity:0}
+.sky .intro{width:44%;margin:8px 0 0 2.6%;transition:opacity .3s;position:relative}
+.intro h1{font-size:clamp(56px,6.95vw,132px);font-weight:500;line-height:1.52;letter-spacing:.07em;white-space:nowrap}
+.intro p{font-size:clamp(14px,1.24vw,22px);letter-spacing:.07em}
+.intro .openMap{font:700 clamp(17px,1.38vw,25px)/1.4 var(--serif);letter-spacing:.15em;min-height:clamp(50px,4.2vw,82px);border-radius:42px;margin:clamp(19px,2.1vw,32px) auto 0;width:clamp(218px,20.2vw,380px);gap:1.05em;box-shadow:inset 0 0 0 3px #ba8c4b,inset 0 0 0 4px #fffad4,0 4px 30px #feb54740}
+.openMap svg:last-child{width:1.15em}
+.introJoin{font-size:clamp(13px,.98vw,18px);min-height:42px;text-shadow:0 2px 6px #000;letter-spacing:.04em}
+.magicDoor{position:absolute;inset:15% 17% 18% 55%;border-radius:46% 46% 0 0}
+.festival{position:absolute;bottom:7.25%;left:24.6%;transform:translateX(-50%);width:max-content;max-width:43%;display:flex;align-items:center;gap:17px;padding:10px 20px 11px 15px;border-block:1px solid #fad89294;background:linear-gradient(90deg,#03112a22,#081737e8 15% 85%,#06132da3);text-align:left;text-shadow:0 2px 4px #000;transition:opacity .25s,filter .28s}
+.festival:hover{filter:brightness(1.25)}
+.festival small,.festival strong{display:block}.festival small{color:#fff4d8;font-size:clamp(10px,.83vw,15px);letter-spacing:.1em}
+.festival strong{font:600 clamp(14px,1.2vw,23px)/1.6 var(--serif);color:#ffe1a3;letter-spacing:.04em}
+.festival svg{color:#ffd67b;width:30px;height:30px}.festival svg:last-child{width:19px;height:19px}
+.mapSection{padding:22px 0 0;scroll-margin:0}.mapSection h2:focus{outline:0}
+.mapSection .sectionHead button{color:#ffedc4;background:#102341;border:1px solid var(--edge);padding:6px 13px;border-radius:7px}
+.atlas{isolation:isolate;position:relative;overflow:hidden;border-radius:18px;border:1px solid #e3b969b0;background:#0f2544;line-height:0}
+.atlas img{width:100%;height:auto;display:block;aspect-ratio:3/2;object-fit:cover;user-select:none}
+.atlas:after{content:"";position:absolute;inset:7px;border:1px solid #fffed885;box-shadow:0 0 0 10px #07132955,inset 0 0 28px #06183188;pointer-events:none;border-radius:12px}
+.atlas :is(a,button){--pin:clamp(6px,1.1vw,13px);position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);transform:translate(-50%,-10%);z-index:1;letter-spacing:.04em;background:linear-gradient(#152755f7,#071431f7);border:1px solid #fcd9a4;border-radius:2em;color:#fff7df;font:600 clamp(14px,1.28vw,22px)/1.25 var(--serif);padding:.57em 1em;white-space:nowrap;box-shadow:0 3px 10px #0009,0 0 0 3px #0d1f4288;transition:box-shadow .25s,transform .25s}
+.atlas :is(a,button):hover{box-shadow:0 0 24px #ffd688;transform:translate(-50%,-13%) scale(1.06)}
+.atlas :is(a,button):before{content:"";position:absolute;left:50%;bottom:calc(100% + var(--pin)*.6);width:var(--pin);height:var(--pin);background:#fff6a0;border:1px solid #ffe565;transform:translateX(-50%) rotate(45deg);box-shadow:0 0 0 3px #6945219e,0 0 12px 5px #ffe48b}
+.atlas :is(a,button):after{content:"";position:absolute;inset:-9px -4px}
+.atlas .mainPin{color:#392512;border-color:#fff4ca;background:linear-gradient(#fff3c4,#efb159);font-size:clamp(15px,1.5vw,25px);box-shadow:0 3px 13px #582e09,0 0 0 3px #82511ec9,0 0 24px #ffa53b}
+.noPins .atlas :is(a,button){display:none}
+.shimmer{position:absolute;pointer-events:none;inset:0;opacity:.95}
+.shimmer i{position:absolute;transform:scale(.3);background:#fff8ce;clip-path:polygon(50% 0,58% 43%,100% 50%,58% 56%,50% 100%,42% 57%,0 50%,42% 44%);width:2%;aspect-ratio:1;animation:glow 4s ease-in-out infinite}
+@keyframes glow{0%,55%,100%{opacity:0;transform:scale(.25)}68%{opacity:1;transform:scale(1.3)}}
+.mapQuick{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:16px 4vw;padding:1.45em 0 0;font-weight:600;color:#f9deb2}
+.mapQuick #start{margin:0;padding:8px 19px;min-height:46px;font-size:16px;letter-spacing:.03em;width:auto;gap:10px}
+.mapQuick #quick{margin:0;background:none;color:inherit;font-size:inherit;padding:0}
+#wide{padding:0;width:98vw;max-width:98vw;overflow:hidden;border-radius:12px;max-height:98dvh}
+.tools{display:flex;align-items:center;padding:6px 8px;gap:5px}.tools button{min-width:40px;min-height:42px;padding:3px 10px;background:#253755;border-radius:8px;font-size:14px}
+.tools #mapClose{margin-left:auto}#viewport{overflow:auto;max-height:calc(98dvh - 58px);overscroll-behavior:contain}#viewport .atlas{border:0;border-radius:0;min-width:100%}
+.welcome{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;margin-top:36px;background:#0c1c3b;border:1px solid var(--edge)}
+.welcome img,.welcome:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 33%;z-index:-2}
+.welcome:after{content:"";background:linear-gradient(90deg,#030f28f7,#091b3cd9 32%,#091b3c00 75%);z-index:-1}
+.welcome>div{padding:clamp(25px,4vw,76px);text-shadow:0 1px 6px #000;line-height:1.9}
+.kicker{font-size:13px;color:#ffe5a0;letter-spacing:.1em}.welcome h2{font-size:clamp(23px,2.8vw,54px);letter-spacing:.065em;margin:6px 0 9px}
+.welcome button{border-bottom:1px solid #fcdfa38c;margin:1em 1.6em 0 0;min-height:44px;font-weight:600;color:#ffdd95}
+.destinations{margin-top:40px}
+#content>.scenePic{object-fit:cover;display:block;width:100%;height:auto;aspect-ratio:2.65;object-position:center 32%;border-radius:12px}
+#content .pickList{display:grid;gap:10px}
+#content .pickList>*{width:100%;text-align:left;display:flex;align-items:center;gap:14px;min-width:0;border:1px solid #a4beda47;border-radius:12px;background:#152c4b;padding:9px}
+#content .pickList>*>img{flex:none;width:72px;height:auto;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.pickList span{flex:1;min-width:0}.pickList strong,.pickList small{display:block}
+.pickList strong{font:600 17px/1.5 var(--serif);color:#ffe2a2}.pickList small{font:400 13px/1.5 system-ui;color:#d9e3f3;margin-top:4px}
+.pickList b{margin-left:auto;padding:4px;color:#f8d390;font-size:19px}
+#content .pickList>*:first-child{border-color:#f4c3739c;background:linear-gradient(125deg,#4e3926a8,#182d50)}
+#content .pickList>.stamped{border-color:#5ce5cfa6}#content .stamped b{color:#91ebdb}
+#content .steps{list-style:none;counter-reset:step;padding:0}
+.steps li{counter-increment:step;display:grid;grid-template-columns:31px 1fr;gap:11px;align-items:baseline;line-height:1.7;margin:12px 0}
+.steps li:before{content:counter(step);height:30px;display:grid;place-content:center;border:1px solid var(--edge);border-radius:50%;color:var(--gold);font:600 16px var(--serif)}
+#content>.gold,#content>.sub{width:100%}.sub:has(+.sub){margin-bottom:-5px}
+#content .back{font-size:14px;padding:10px 0 0;color:var(--gold);display:block}
+#content .source{font-size:14px;color:#ffe6ae;display:block;text-decoration:underline;text-underline-offset:4px}
+#content .challenge{font-size:14px;color:#ffdf97;margin-bottom:0}
+#content .guideCopy{font-size:15px;line-height:1.85}
+@media(max-width:920px){
+ .sky{height:490px}.sky .intro{margin-left:1%;width:46%}
+ .intro h1{font-size:6.75vw}.intro p{font-size:1.65vw}
+ .festival{gap:8px;bottom:8%;padding:7px 11px}
+ .festival strong{font-size:14px}.festival svg{width:20px}
+ .mapQuick{font-size:14px}
+ .mapQuick #start{font-size:15px}
+}
+@media(max-width:680px){
+ .mast{padding:8px 3.4vw}.mast nav{gap:6px}.mast .guideButton{font-size:12px;border-radius:6px;min-height:32px;padding:0 7px}
+ .mast .brand{font-size:clamp(13px,3.65vw,17px)}
+ .mast .albumButton{display:none}
+ .mast #person{min-width:33px}
+ .mast #portrait{width:30px;height:30px}
+ .mapSection{padding-top:10px}
+ .sectionHead .rule{min-width:5px}.mapSection .sectionHead button{font-size:12px;padding:5px 9px;min-height:35px}
+ .atlas{border-radius:10px}.atlas:after{inset:3px;border-radius:7px}
+ .atlas :is(a,button){padding:6px 8px;font-size:clamp(10px,2.86vw,15px);letter-spacing:0;border-radius:8px;box-shadow:0 1px 5px #000b}
+ .atlas .mainPin{font-size:clamp(12px,3.25vw,16px)}
+ .mapQuick{gap:8px 21px;padding-top:15px;font-size:13px}
+ .mapQuick #start{font-size:14px;width:100%;gap:10px}
+ .welcome{margin-top:20px}.welcome img{object-fit:cover;height:auto}.welcome:after{background:linear-gradient(#07132900 14%,#081830d9 39%,#081830 51%)}
+ .welcome>div{padding:31vw 17px 18px;font-size:clamp(12px,3.5vw,15px)}
+ .kicker{font-size:11px}.welcome h2{font-size:clamp(16px,5.25vw,25px);margin:0 0 5px}
+ .welcome button{display:block;margin:7px 0 0}
+ .destinations{margin-top:22px}
+ #content .pickList>*>img{width:55px}.pickList strong{font-size:15px}.pickList small{font-size:12px}
+ #content .pickList>*{gap:10px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .sky{height:174vw;max-height:1070px;align-items:flex-start}
+ .sky .intro{margin:clamp(56px,15vw,86px) auto 0;width:99%}
+ .sky .ribbon{font-size:clamp(10px,2.7vw,15px)}
+ .sky h1{font-size:clamp(41px,12.1vw,76px);line-height:1.34;letter-spacing:.065em}
+ .sky .intro p{font-size:3.45vw;line-height:1.6;letter-spacing:.025em}
+ .intro .openMap{margin:3vw auto 0;min-height:clamp(40px,11vw,60px);padding:5px 18px;font-size:clamp(15px,4vw,21px)}
+ .introJoin{font-size:clamp(12px,3.2vw,16px);min-height:36px}
+ .sky .skyArt{object-position:center center;transform-origin:50% 64%}
+ .sky:after{background:linear-gradient(0deg,var(--night) 0%,transparent 13%,transparent 56%,#03112680 63%,#05152b00 74%)}
+ .magicDoor{inset:42% 15% 16%}
+ .festival{bottom:1.3%;max-width:92%;left:50%;width:87%;justify-content:center;gap:14px;background:linear-gradient(90deg,#071831bd,#071831f2 15% 85%,#071831bd);padding:7px 5px}
+ .festival strong{font-size:clamp(13px,3.8vw,19px)}.festival small{font-size:clamp(10px,2.8vw,14px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .sky{height:max(350px,49vw)}.sky .intro{margin:12px 0 0 1.7%;width:46%}
+ .intro h1{font-size:5.8vw;line-height:1.28}.intro .openMap{min-height:41px;padding:5px 20px;font-size:15px;width:195px;margin:12px auto 0}
+ .introJoin{min-height:32px;font-size:12px}.festival{bottom:3%;padding:4px 6px;gap:5px}
+ .festival strong{font-size:12px}.festival small{font-size:10px}.festival svg{width:16px}
+ .mast{padding:3px 3%}
+}

@@ -1,3 +1,4 @@
+import {createLanternSky} from './lantern-sky.js';
 import {townEyeLevel,townFacingYaw,TOWN_EYE_HEIGHT,TOWN_EYE_FOV} from './eye-camera.js';
 import {renderPixelRatio} from '../render-quality.js?v=20261030-quality1';
 import {creatorRoomCameraScale,creatorRoomCameraFollow} from './creator-interior-view.js?v=20261019-rooms1';
@@ -136,6 +137,18 @@ export function createTownSceneGeometry(map=getTownMap(),{materials=null,resourc
       const fraction=course/6,xx=cx+side*(w+.62)*.5*fraction,yy=high+.2+roofHeight*(1-fraction);
       b.box(xx,yy+.025,cz,.045,.045,h+.66,roof,0,bucket);
     }
+    // The walk starts on the north side. Give these facades lit windows,
+    // timber framing and sill boxes, too.
+    b.box(cx,.3,z-.085,w,.17,.14,materials.stone,0,bucket);
+    b.box(cx,high-.08,z-.085,w,.13,.15,materials.woodLight,0,bucket);
+    for(const part of [.18,.5,.82]){
+      const wx=x+w*part;
+      b.box(wx,1.53,z-.13,.96,1.2,.065,materials.woodLight,0,bucket);
+      b.box(wx,1.53,z-.18,.78,1.03,.055,materials.glass,0,bucket);
+      b.box(wx,1.53,z-.215,.064,1.03,.05,materials.wood,0,bucket);
+      b.box(wx,1.67,z-.22,.8,.06,.05,materials.wood,0,bucket);
+      b.box(wx,.92,z-.23,1.1,.09,.38,materials.stone,0,bucket);
+    }
     const doorX=building.door?.x??cx;doorway(doorX,south+.07,1.4,.83,bucket);
     for(const fraction of[.22,.76]){const wx=x+w*fraction;if(Math.abs(wx-doorX)>.83)window(wx,1.45,south+.075,.64,.75,bucket);}
     if(high>2.8)for(const fraction of[.25,.75])window(x+w*fraction,high-.45,south+.075,.49,.52,bucket);
@@ -208,6 +221,32 @@ export function createTownSceneGeometry(map=getTownMap(),{materials=null,resourc
       gate.add(new THREE.Mesh(glass,shimmer));
       root.add(gate);
     }
+    // Suspended bunting over the promenades shares one batch per material.
+    if(map.id==='lantern-town'){
+      const pennant=new THREE.ConeGeometry(.17,.45,4,1,false,Math.PI/4);
+      pennant.rotateZ(Math.PI);resources.add(pennant);
+      const middle=32,rows=[15,21];
+      for(const z of rows){
+        for(const side of [-1,1]){
+          const x=middle+side*4.85;
+          b.round(x,1.95,z,.064,3.9,materials.wood);
+          b.round(x,.19,z,.16,.38,materials.stone);
+          b.round(x,3.75,z,.14,.24,materials.gold);
+          b.ball(x,4,z,.14,.17,.14,materials.glass);
+        }
+        for(let i=-19;i<=19;i++){
+          const x=middle+i*.25,y=3.15+.62*(i/19)**2;
+          b.box(x,y,z,.26,.052,.042,materials.gold);
+          if(i%2)continue;
+          if(i%4)b.instance(pennant,[materials.roofWarm,materials.roofTeal,materials.bookGold][Math.abs(i/2)%3],x,y-.24,z,1,1,.3);
+          else{
+            b.round(x,y-.14,z,.015,.24,materials.gold);
+            b.ball(x,y-.28,z,.095,.135,.095,materials.glass);
+            b.round(x,y-.42,z,.056,.055,materials.gold);
+          }
+        }
+      }
+    }
     // Stone banks and bridge rails have height and cast shadows on the water below.
     for(let z=6;z<47;z++)for(const x of[30.84,33.16])if(map.tiles[z]?.[31]==='~')b.box(x,.02,z+.5,.22,.33,1.02,materials.stone);
     for(let z=6;z<47;z++)if(map.tiles[z]?.[31]==='='&&map.tiles[z-1]?.[31]!=='='){
@@ -219,6 +258,12 @@ export function createTownSceneGeometry(map=getTownMap(),{materials=null,resourc
       else if(prop.kind==='market'){
         b.box(prop.x,.62,prop.z,1.45,.16,.8,materials.woodLight);for(const sx of[-.62,.62])for(const sz of[-.3,.3])b.box(prop.x+sx,.88,prop.z+sz,.06,1.76,.06,materials.wood);
         b.box(prop.x,1.8,prop.z,1.65,.14,1.08,index%2?materials.roofWarm:materials.roofTeal);
+        for(let n=-3;n<=3;n++){
+          const awning=n%2?materials.paper:index%2?materials.roofWarm:materials.roofTeal;
+          b.box(prop.x+n*.237,1.88,prop.z,.236,.05,1.1,awning);
+          for(const side of[-1,1])b.box(prop.x+n*.237,1.75,prop.z+side*.55,.236,.22,.04,awning);
+        }
+        b.ball(prop.x,1.48,prop.z,.087,.13,.087,materials.glass);
         for(let n=0;n<4;n++)b.ball(prop.x-.5+n*.32,.79,prop.z,.13,.12,.13,index%2?materials.leafAutumn:materials.flower);
       }else if(prop.kind==='statue'){b.box(prop.x,.28,prop.z,.7,.56,.7,materials.stoneDark);b.round(prop.x,1,prop.z,.23,.95,materials.stone);b.ball(prop.x,1.68,prop.z,.23,.3,.23,materials.stone);}
     }
@@ -291,6 +336,7 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
   const lampLights=Array.from({length:4},()=>{const light=new THREE.PointLight('#ffcf87',1.1,5,2);scene.add(light);return light;});
   const actorRoot=new THREE.Group();scene.add(actorRoot);const textureResources=new Set(),actors=new Map(),imageTextures=new WeakMap(),spriteFrames=new Map(),liveFrames=new Map(),raycaster=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pointer=new THREE.Vector2(),hitPoint=new THREE.Vector3(),projected=new THREE.Vector3(),abort=new AbortController();
   const assetErrors=new Map();const assets={images:{},residentFrames:TOWN_RESIDENT_SPRITES,loaded:[],failed:[]};let scenery=null,mapId=null,disposed=false,lost=false,prepared=false,cameraTarget=null,lastView=null,version=0,frameSerial=0,lastFrameSignature='',surfaceVersion=0,appliedSurfaceVersion=-1;
+  let sky;
   const imageIds=new WeakMap();let nextImageId=1;
   function imageId(sprite){const image=sprite?.image||sprite;if(!image||typeof image!=='object')return 0;if(!imageIds.has(image))imageIds.set(image,nextImageId++);return imageIds.get(image);}
   const contextLost=event=>{event.preventDefault?.();if(disposed)return;lost=true;onContextLost(event);};canvas.addEventListener('webglcontextlost',contextLost);
@@ -390,18 +436,34 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
     if(map.creatorHome){const follow=creatorRoomCameraFollow(creatorRoomCameraScale(cameraDistance)*zoom);target.x=map.width/2+(target.x-map.width/2)*follow;target.z=map.height/2-.5+(target.z-(map.height/2-.5))*follow;}
     if(map.outdoor===true)target.z+=Math.max(0,cameraOffsetY)/(parameters.pixelsPerTile*Math.sin(parameters.elevation));
     cameraTarget={x:(cameraTarget?.x??target.x)+(target.x-(cameraTarget?.x??target.x))*amount,z:(cameraTarget?.z??target.z)+(target.z-(cameraTarget?.z??target.z))*amount,y:(cameraTarget?.y??target.y)+(target.y-(cameraTarget?.y??target.y))*amount};
-    if(eye){camera.aspect=view.width/view.height;camera.zoom=clamp(cameraZoom,.65,1.4);camera.position.set(state.position.x,TOWN_EYE_HEIGHT,state.position.z);camera.rotation.set(clamp(cameraPitch,-.6,.6),cameraYaw,0,'YXZ');camera.updateProjectionMatrix();}else{camera.position.set(cameraTarget.x,cameraTarget.y+Math.sin(parameters.elevation)*parameters.distance,cameraTarget.z+Math.cos(parameters.elevation)*parameters.distance);camera.lookAt(cameraTarget.x,cameraTarget.y,cameraTarget.z);}camera.updateMatrixWorld(true);
+    if(eye){camera.aspect=view.width/view.height;camera.zoom=clamp(cameraZoom,.65,1.4);// Pull back smoothly near a front door so the entire facade remains
+      // visible on a narrow phone instead of filling the view with a keyhole.
+      let back=0;
+      if(map.id==='creator-quarter'&&Math.cos(cameraYaw)>.8){
+        for(const house of map.buildings){
+          const d=state.position.z-house.door.z;
+          if(d<-.5||d>9)continue;
+          const centering=clamp(1.5-Math.abs(state.position.x-house.door.x)*.45,0,1);
+          const distance=clamp(5.1/camera.aspect,4.8,9);
+          back=Math.max(back,Math.max(0,distance-d)*centering*clamp((Math.cos(cameraYaw)-.8)*6,0,1));
+        }
+      }
+      camera.position.set(state.position.x,TOWN_EYE_HEIGHT+back*.18,state.position.z+back);
+      camera.rotation.set(clamp(cameraPitch-back*.021,-.6,.6),cameraYaw,0,'YXZ');camera.updateProjectionMatrix();}else{camera.position.set(cameraTarget.x,cameraTarget.y+Math.sin(parameters.elevation)*parameters.distance,cameraTarget.z+Math.cos(parameters.elevation)*parameters.distance);camera.lookAt(cameraTarget.x,cameraTarget.y,cameraTarget.z);}camera.updateMatrixWorld(true);
     sun.position.set(cameraTarget.x-12,24,cameraTarget.z+15);sun.target.position.set(cameraTarget.x,0,cameraTarget.z);sun.target.updateMatrixWorld(true);
     const lighting=townLighting(map.id,map.id==='library'?brightness:clamp(brightness,20,100)),lanternAt=lighting.night?townLanternPosition(state.position,facing):state.position;
     sun.intensity=lighting.sun;ambient.intensity=lighting.ambient;
     sun.color.set(lighting.night?'#a8b5df':'#ffe8bd');ambient.color.set(lighting.night?'#a5b5d7':'#e5efff');ambient.groundColor.set(lighting.night?'#34374c':'#546340');
     scene.background.set(lighting.night?'#101724':'#243e4e');scene.fog.color.copy(scene.background);
+    if(eye&&sky===undefined)sky=createLanternSky(scene,textureResources,makeCanvas);
+    if(eye&&sky)scene.fog.color.set('#936581');
+    sky?.(eye,camera,motion?time:0);
     warmLight.visible=lantern;warmLight.intensity=lighting.lanternPower;warmLight.distance=lighting.lanternRange;warmLight.position.set(lanternAt.x,1.1,lanternAt.z);
     for(const lamp of scenery.lamps)if(lamp.targetId){lamp.lit=!!state.flags?.lamps?.includes(lamp.targetId);for(const item of scenery.root.children)if(item.userData.bucket===lamp.targetId&&item.material?.name==='glass'){item.material.color.set(lamp.lit?'#ffe4a4':'#405263');item.material.emissiveIntensity=lamp.lit?.55:0;}}
     const nearLamps=scenery.lamps.filter(lamp=>lamp.lit).sort((a,b)=>Math.hypot(a.x-state.position.x,a.z-state.position.z)-Math.hypot(b.x-state.position.x,b.z-state.position.z)).slice(0,lampLights.length);
     lampLights.forEach((light,index)=>{const lamp=nearLamps[index];light.visible=!!lamp;if(lamp)light.position.set(lamp.x,lamp.y,lamp.z);});revealPlayer(state.position,eye);
     for(const entry of actors.values()){entry.object.visible=false;entry.shadow.visible=false;}
-    if(!eye)actor('hero',heroSprite,state.position.x,state.position.z,1.6);
+    if(!eye||camera.position.z-state.position.z>2.5)actor('hero',heroSprite,state.position.x,state.position.z,1.6);
     for(const item of creatorActors)if(item.sprite)actor(item.id,item.sprite,item.x,item.z,item.heightPx?item.heightPx/48:1.16,item.interactive!==false);
     for(const npc of map.npcs||[]){if(npc.creatorHome&&creatorActors.some(a=>a.creatorHome&&a.creatorId===npc.creatorId&&a.sprite?.image))continue;const frame=assets.residentFrames?.[npc.appearance],liveSprite=art.rigs?.get?.('resident:'+npc.id);if(liveSprite?.image)actor('resident-'+npc.id,liveSprite,npc.x,npc.z,1.6*(frame?.heightRatio||1));else if(frame&&assets.images.residents)actor('resident-'+npc.id,{image:assets.images.residents,...frame},npc.x,npc.z,1.6*(frame.heightRatio||1));}
     releaseUnusedActors();

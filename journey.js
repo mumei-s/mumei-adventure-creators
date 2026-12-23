@@ -131,7 +131,9 @@
   }
   function person(data,resident) {
     const noteId = /^[a-z0-9_]{1,32}$/.test(data?.noteId || '') ? data.noteId : '';
-    const name = clean(data?.name,28) || noteId || '旅人';
+    const fallback = ['見習い黒猫','灯守','司書','庭師'][outfits.findIndex(item=>item.avatar===data?.avatar)] || '見習い黒猫';
+    const previous = clean(data?.name,28);
+    const name = (!resident && previous==='旅人' ? '' : previous) || noteId || fallback;
     let avatar = outfits.find(outfit => outfit.avatar === data?.avatar)?.avatar || '';
     if (resident) {
       const source = localImage(data?.avatar);

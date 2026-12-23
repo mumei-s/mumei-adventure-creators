@@ -23,9 +23,9 @@ async function journey(browser, viewport) {
   await checkWidth('html');
   assert.deepEqual(await events(), []);
   await page.locator('#person').click();
-  await page.getByLabel('旅で使う名前').fill('星あつめ');
+  await page.getByLabel('街で使う名前').fill('星あつめ');
   await page.locator('.choices button').nth(1).click();
-  await button('この姿で旅をする').click();
+  await button('この姿で遊ぶ').click();
   assert.equal(await page.locator('#traveler').textContent(), '星あつめ');
   await checkWidth('#panel');
   await page.locator('.stops a[href*="tower/?room="]').click();
@@ -57,7 +57,7 @@ async function journey(browser, viewport) {
   assert.equal(png.subarray(0,8).toString('hex'), '89504e470d0a1a0a');
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1600,900]);
   await button('note用にコピー').click();
-  const draft = await page.getByLabel('note用の旅の記録').inputValue();
+  const draft = await page.getByLabel('note用の街の記録').inputValue();
   assert.ok(draft.includes('星あつめ') && draft.includes(friend) && draft.includes(secondFriend));
   await checkWidth('#panel');
 

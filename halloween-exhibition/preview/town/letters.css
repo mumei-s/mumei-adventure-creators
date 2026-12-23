@@ -1,0 +1,58 @@
+/* Let the town keep a warm, dark surround in both site themes. */
+html[data-site-theme] body[data-layout-page=town] #town-main .town-heading {color:#ffdea4;text-decoration:none;display:block;min-width:max-content}
+html[data-site-theme] body[data-layout-page=town] #town-main .town-header-tools{gap:5px;max-width:none;min-width:0}
+html[data-site-theme] body[data-layout-page=town] #town-main .town-header {gap:5px;flex-wrap:nowrap}
+html[data-site-theme] body[data-layout-page=town] #town-main .town-header :is(a,button){white-space:nowrap;min-width:0}
+html[data-site-theme] body[data-layout-page=town] #town-panel:not(.battle-mode) {color:#ffecc7;background:linear-gradient(158deg,#263949,#1a2534 84%);border-color:#b69a6e}
+html[data-site-theme] body[data-layout-page=town] #town-panel:not(.battle-mode) :is(p,label,h2,h3,output){color:#f5e9d3}
+html[data-site-theme] body[data-layout-page=town] #town-panel #panel-close {background:#162638;color:#ffdfa4}
+html[data-site-theme] body[data-layout-page=town] #town-panel .town-menu button {color:#ffedcf}
+#town-panel[data-page="letters"]{width:min(470px,calc(100% - 18px));max-height:calc(100dvh - 16px);padding:14px 18px}
+#town-panel[data-page="letters"] #town-panel-content::before{display:none}
+#town-panel[data-page="letters"] #town-panel-content>.eyebrow{margin:6px 0 12px;font-size:11px;color:#ffda8f;letter-spacing:.05em}
+#town-panel[data-page="letters"] #town-panel-title{font:600 clamp(19px,5vw,24px)/1.4 "Yu Mincho",serif;margin:0 0 12px;clear:both}
+#town-panel .letters-slide{position:relative;overflow:hidden;border:1px solid #c9a979;border-radius:10px}
+#town-panel .letters-slide canvas{width:100%;display:block}
+html[data-site-theme] body[data-layout-page=town] #town-panel .letters-slide button{position:absolute;top:calc(50% - 23px);width:45px;height:46px;min-height:44px;margin:0;padding:0;text-align:center;color:#ffefd2;background:#192838df;border-color:#ffdda589;font:28px/1 Georgia,serif;display:block;border-radius:50%}
+#town-panel .letters-slide button:first-of-type{left:7px}
+#town-panel .letters-slide button:last-of-type{right:7px}
+#town-panel .letters-panel h3{font:600 19px/1.4 "Yu Mincho",serif;margin:8px 0 2px}
+#town-panel .letters-panel small{color:#ffda91;font-size:13px;line-height:1.45}
+#town-panel .letters-panel p{margin:8px 0;line-height:1.65;letter-spacing:.01em;font-size:14px}
+#town-panel .letters-panel :is(button,a){display:flex;align-items:center;justify-content:center;min-height:44px;height:auto;white-space:normal;text-align:center;width:100%;padding:7px;margin:6px 0;font-size:14px}
+#town-panel .letters-panel a{color:#f6d79c;text-underline-offset:4px}
+#town-panel .letters-panel nav{display:flex;gap:8px}
+#town-panel .letters-panel aside{padding:10px 13px;border:1px solid #ac8c6780;background:#0e1c2988;border-radius:10px;margin-top:8px}
+#town-panel .letters-panel aside strong{color:#ffe2a2;font-size:14px}
+#town-panel .letters-panel aside p{font-size:13px}
+#town-panel .letters-panel aside a{background:#354653;border-radius:7px;margin:6px 0 0}
+html[data-site-theme] body[data-layout-page=town] #town-panel .letters-panel button.primary{background:linear-gradient(105deg,#ffe8b0,#eabc78);color:#3a261c;font-size:16px;font-weight:bold;border-color:#ffe2af}
+#town-main #letter-gallery{pointer-events:auto;position:absolute;right:0;top:0;min-height:44px;padding:7px 10px;color:#ffeac4;border:1px solid #c09869;border-radius:12px;background:#192634de;font-size:13px}
+#town-mode-banner:not([hidden])~#letter-gallery{position:static}
+#town-main #letter-seal{position:absolute;z-index:5;transform:translate(-50%,-50%);width:56px;height:56px;display:grid;place-items:center;background:transparent;padding:0;border:0;filter:drop-shadow(0 2px 4px #110b1eb5)}
+#letter-seal span{display:block;position:relative;width:38px;height:26px;border-radius:3px;border:1px solid #fdf3ba;background:linear-gradient(33deg,#e3b66b 48%,#b99359 49%,transparent 51%),linear-gradient(-33deg,#f2ca85 48%,#ba9855 49%,#fff2c6 51%);box-shadow:0 0 11px 2px #ffcb5d,0 0 26px 9px #ffcf6255}
+#letter-seal span::before{content:"";display:block;width:11px;height:11px;border:2px solid #ae4c36;background:#ce644e;border-radius:50%;margin:5px auto}
+body[data-motion="true"] #letter-seal span{animation:seal-float 2.4s ease-in-out infinite}
+#letter-seal[data-opened=true] span{box-shadow:0 0 12px #fffac5;opacity:.78}
+#town-main :is(#letter-gallery,#letter-seal)[hidden]{display:none}
+@keyframes seal-float{0%,100%{transform:translateY(-4px) rotate(-5deg)}50%{transform:translateY(3px) rotate(3deg)}}
+@media(max-width:540px){
+ html[data-site-theme] body[data-layout-page=town] #town-main .town-header :is(.castle-return,button){padding-inline:4px;font-size:12px}
+ #town-main #letter-gallery{font-size:12px;padding:6px}
+ #town-main .home-route small{display:none}
+}
+@media(max-width:360px){
+ html[data-site-theme] body[data-layout-page=town] #town-main .town-header :is(.castle-return,button){font-size:10px}
+ #town-main #home-route-title{font-size:10px}
+ #town-main .home-route{padding:4px;gap:3px}
+ #town-main #letter-gallery{font-size:11px}
+}
+
+#town-main #golden-square{display:flex;align-items:center;justify-content:center;position:absolute;z-index:2;transform:translate(-50%,-50%);border:1px solid #ffdfa3;border-radius:5px 20px 20px 5px;min-height:44px;min-width:136px;padding:5px 9px;color:#fff1b8;background:linear-gradient(140deg,#563b33,#292039);font:600 13px/1.5 "Yu Mincho",serif;box-shadow:0 3px 9px #0006,0 0 12px #ffc86854,inset 0 0 0 3px #ffe79e16;text-decoration:none}
+#town-main #golden-square::after{content:"";position:absolute;height:16px;width:4px;top:100%;background:#926141;border-bottom:3px solid #e6bd6b}
+#town-main #golden-square[hidden]{display:none}
+#town-panel .town-card canvas.letter-portrait{display:block;max-width:100%;width:100%;height:auto;border-radius:6px;margin:0 auto 8px}
+#town-panel .letters-panel .letters-slide canvas{max-height:clamp(120px,30dvh,220px);object-fit:cover}
+
+#town-panel[data-page="homes"] input[type=search],#town-panel .letters-panel input{display:block;width:100%;min-height:44px;border:1px solid #b69a6e;border-radius:6px;padding:8px 10px;font-size:16px}
+#town-panel[data-page="homes"] .town-card button{width:100%;min-height:44px;margin:6px 0 0;text-align:center}

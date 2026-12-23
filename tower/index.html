@@ -14,16 +14,17 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://slamzhgsawfnmwlejgqp.supabase.co; img-src 'self' data: blob: https://assets.st-note.com https://slamzhgsawfnmwlejgqp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Atelier Tower｜無名S note</title>
-  <link rel="stylesheet" href="./style.css?v=20261223-journey">
+  <link rel="stylesheet" href="./style.css?v=20261223-doorway">
   <link rel="stylesheet" href="./resident-talk.css?v=community1">
-  <link rel="stylesheet" href="./world.css?v=20261223-journey">
+  <link rel="stylesheet" href="./world.css?v=20261223-doorway">
   <link rel="stylesheet" href="./prompt-play.css?v=3">
   <link rel="stylesheet" href="./shared-spaces.css?v=20261121-garage-lines">
   <link rel="stylesheet" href="./quality-assist.css?v=202611181820">
   <link rel="stylesheet" href="../halloween-exhibition/preview/diorama-city/walk-pad.css?v=2">
   <link rel="stylesheet" href="./game-shell.css?v=20261120-art-choice">
-  <script src="../journey.js?v=20261223-1"></script>
-  <script type="module" src="./app.js?v=20261223-journey"></script>
+  <link rel="stylesheet" href="./tower-lights.css?v=20261223-1">
+  <script src="../journey.js?v=20261223-2"></script>
+  <script type="module" src="./app.js?v=20261223-doorway"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
 </head>
 <body id="top">
@@ -35,8 +36,10 @@
         <span class="brand-name">Atelier Tower<span>無名S note</span></span>
       </a>
       <nav aria-label="メイン">
-        <a class="nav-item" href="../">旅の入口</a>
-        <a class="nav-item" href="../#album">旅のアルバム</a>
+        <a class="nav-item return-door" href="../">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M3 21h18M5 21V10a7 7 0 0 1 14 0v11M8 21V10a4 4 0 0 1 8 0v11"/><circle cx="13" cy="15" r=".6"/></svg>
+          魔法の入口</a>
+        <a class="nav-item" href="../#album">思い出アルバム</a>
         <a class="nav-item nav-town" href="../halloween-exhibition/preview/diorama-city/?arrival=tower">近未来街区 <span aria-hidden="true">↗</span></a>
         <button type="button" class="button outline header-key" id="my-room">自分の部屋</button>
         <button type="button" data-game-settings>設定</button>
@@ -47,18 +50,63 @@
   <main class="shell" id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="hero-kicker">星灯りの街　／　Atelier Tower</p>
-        <h1 id="hero-title">窓の数だけ、<br>書き手の世界。</h1>
-        <p class="hero-lead">入居前でも、住人の部屋を訪ねられます。<br>出会った風景は旅のアルバムへ。</p>
-        <section class="tower-invitation" id="today" aria-labelledby="story-title">
-          <h2 id="story-title">今日の訪問先</h2>
-          <p id="story-intro"></p>
-          <a class="button primary" id="story-visit" href="#floors">フロア案内へ ↓</a>
-        </section>
+        <p class="hero-kicker">ATELIER TOWER　✧　魔法の入口</p>
+        <h1 id="hero-title">灯りの向こうに、<br>あの人の書斎。</h1>
+        <p class="hero-lead">ここは、noteの書き手が暮らすマンション。<br>登録なしで部屋を訪ねて、本棚の記事を読めます。</p>
         <div class="hero-play">
-          <button type="button" class="button outline" id="open-prompt">入居する</button>
-          <a class="quiet" href="#prompt-import">２枚ができた方は空室を選ぶ →</a>
+          <a class="button primary" id="explore-tower" href="#floors">住人を訪ねる <span aria-hidden="true">↓</span></a>
+          <a class="button outline" href="#move-in">入居の手順を見る</a>
         </div>
+        <div class="hero-utilities">
+          <button type="button" id="showroom" class="quiet sample-link">見学室をのぞく</button>
+          <a class="quiet" href="#spaces">共用部へ</a>
+          <a class="quiet" href="#cutaway">断面図へ</a>
+        </div>
+      </div>
+      <figure class="hero-visual">
+        <picture>
+          <source media="(max-width: 640px)" srcset="./assets/tower-mobile.webp">
+          <img src="./assets/tower.webp" width="1440" height="960" alt="夕暮れの街に建つ、窓に明かりがともるガラスとコンクリートのマンション" fetchpriority="high">
+        </picture>
+        <div class="fireflies" aria-hidden="true"></div>
+        <figcaption><span aria-hidden="true"></span> ATELIER TOWER</figcaption>
+      </figure>
+    </section>
+
+    <section class="tower-invitation" id="today" aria-labelledby="story-title">
+      <span class="mail-mark" aria-hidden="true">✧</span>
+      <div class="invitation-text">
+        <small>今日の招待状</small>
+        <h2 id="story-title">今日の訪問先</h2>
+        <p id="story-intro"></p>
+      </div>
+      <a class="button primary" id="story-visit" href="#floors">フロア案内へ ↓</a>
+    </section>
+
+    <div class="overview" aria-label="マンションの概要">
+      <div><strong id="building-floors">12</strong><span>住居階</span></div>
+      <div><strong id="building-capacity">144</strong><span>部屋</span></div>
+      <div><strong id="building-occupancy">—</strong><span>入居中</span></div>
+      <a href="../halloween-exhibition/preview/diorama-city/?arrival=tower">街区へ出る <span aria-hidden="true">↗</span></a>
+    </div>
+
+
+    <section class="move-in" id="move-in" aria-labelledby="move-in-title">
+      <div class="welcome-desk">
+        <p class="hero-kicker">CHECK IN</p>
+        <h2 id="move-in-title">自分の部屋をひらく</h2>
+        <p>世代を問わず、noteの書き手ならどなたでも。入居すると、あなたの記事が部屋の本棚に並びます。</p>
+        <div class="desk-actions">
+          <button type="button" class="button primary" id="open-prompt">入居する</button>
+          <a class="button outline" href="#prompt-import">画像２枚がある方</a>
+        </div>
+      </div>
+      <div class="check-in-guide">
+        <ol>
+          <li><strong>アバターと部屋をつくる</strong><p>「入居する」でnote IDを入力。コピーした指示文とキャラ画像をChatGPTに送り、完成した画像を２枚保存します。</p></li>
+          <li><strong>空室を選び、２枚を添付</strong><p>「画像２枚がある方」から好きな号室を選び、アバターと部屋を１枚ずつ添付します。</p></li>
+          <li><strong>noteで本人確認して公開</strong><p>確認コードをnoteの自己紹介欄に一時的に貼って保存。ここに戻って確認すると、このブラウザに部屋の鍵が届きます。</p></li>
+        </ol>
         <details class="optional-preview"><summary>入居前に下見だけする</summary>
         <form id="preview-form" class="entry" novalidate>
           <label for="creator-id">noteクリエイターID（登録済みは自動入力）</label>
@@ -75,50 +123,47 @@
           <p class="entry-status" id="entry-status" role="status"></p>
         </form>
         </details>
-        <div class="hero-utilities">
-          <a class="quiet" href="#floors">フロア案内 ↓</a>
-          <a class="quiet" href="#cutaway">断面図 ↓</a>
-          <button type="button" id="showroom" class="quiet sample-link">見学室をのぞく <span aria-hidden="true">→</span></button>
-        </div>
+        <p class="golden-intro">無名S noteは、2026年下半期黄金世代の同期企画を応援しています。<a class="quiet" href="../#flags">黄金世代の広場へ →</a></p>
+        <a class="quiet" href="../#join">ほかの参加方法を見る →</a>
       </div>
-      <figure class="hero-visual">
-        <picture>
-          <source media="(max-width: 640px)" srcset="./assets/tower-mobile.webp">
-          <img src="./assets/tower.webp" width="1440" height="960" alt="夕暮れの街に建つ、窓に明かりがともるガラスとコンクリートのマンション" fetchpriority="high">
-        </picture>
-        <figcaption><span aria-hidden="true"></span> ATELIER TOWER</figcaption>
-      </figure>
     </section>
 
-    <div class="overview" aria-label="マンションの概要">
-      <div><strong id="building-floors">12</strong><span>住居階</span></div>
-      <div><strong id="building-capacity">144</strong><span>部屋</span></div>
-      <div><strong id="building-occupancy">—</strong><span>入居中</span></div>
-      <a href="../halloween-exhibition/preview/diorama-city/?arrival=tower">街区へ出る <span aria-hidden="true">↗</span></a>
-    </div>
-
-
-    <nav class="game-home-links" aria-label="ホーム画面への追加とAtelierの入口">
-      <a href="../halloween-exhibition/preview/town/?arrival=future-gate">星灯りの街へ</a>
-      <a href="../halloween-exhibition/preview/?theme=halloween">ハロウィンの宮殿へ</a>
-      <a href="../halloween/">イラスト作成ツール</a>
-      <a href="https://mumei-s.github.io/note-insight/">INSIGHT</a>
-      <button type="button" data-game-install>ホーム画面に追加</button>
-      <details class="tower-visits" data-tower-visits><summary>累計訪問 <strong aria-live="polite">—</strong></summary><small>マンションと近未来街区の合計。同じブラウザは日本時間で1日1回です。</small></details>
-    </nav>
-
-    <section class="shared-directory" aria-labelledby="shared-heading">
-      <div><p class="hero-kicker">PUBLIC SPACES</p><h2 id="shared-heading">タワーを歩く</h2><p>街からエントランスへ。空のラウンジから、建物を支える地下まで。</p></div>
-      <div class="shared-shortcuts">
-        <button type="button" data-space="lobby">1F エントランス</button>
-        <button type="button" data-space="sky">13F 天空ラウンジ</button>
-        <button type="button" data-space="owner">14F オーナー専用室</button>
-        <button type="button" data-space="concierge">1F 管理人室</button>
-        <button type="button" data-space="parking">B1 地下駐車場</button>
-        <button type="button" data-space="bicycle">G 駐輪コート</button>
-        <button type="button" data-space="boiler">B2 ボイラー室</button>
-        <button type="button" data-space="seismic">B3 免震見学回廊</button>
+    <section class="directory" id="floors" aria-labelledby="floor-heading">
+      <div class="section-head">
+        <div><p class="hero-kicker">RESIDENCES</p><h2 id="floor-heading">フロア案内</h2><p>灯りのついた階に住人がいます。空室を選ぶと入居の手続きへ進みます。</p></div>
+        <form id="search-form" class="search" role="search">
+          <label class="visually-hidden" for="resident-search">住人を探す</label>
+          <input id="resident-search" name="query" type="search" placeholder="名前・note ID・号室" maxlength="65">
+          <button class="button outline" type="submit">検索</button>
+        </form>
       </div>
+      <div class="directory-grid">
+        <aside class="elevator" aria-label="エレベーター">
+          <button class="all-residents" type="button" id="all-residents" aria-pressed="false">住人の一覧</button>
+          <p class="elevator-title">エレベーター</p>
+          <div class="floor-buttons" id="floor-buttons"></div>
+          <div class="elevator-legend"><span></span> 入居中の部屋がある階</div>
+        </aside>
+        <div class="floor-main">
+          <div class="floor-header">
+            <h3 id="current-floor">1F</h3>
+            <span id="floor-name"></span>
+            <p id="floor-status" role="status">空室を確認しています。</p>
+            <button type="button" class="floor-stair" id="open-stairs">階段へ <span aria-hidden="true">↗</span></button>
+            <button id="retry-list" class="quiet" type="button" hidden>再読み込み</button>
+          </div>
+          <p class="floor-empty" id="floor-empty" hidden>一致する部屋が見つかりません。名前の一部や号室で検索するか、住人の一覧から探してください。</p>
+          <div id="room-cards" class="room-cards"></div>
+          <template id="room-card-template">
+            <button type="button" class="room-card"><span class="card-image"><img alt="" loading="lazy"></span><span class="card-meta"><span class="card-number"></span><span class="card-label"></span></span><span class="card-title"></span><span class="card-subtitle"></span></button>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <section class="shared-directory" id="spaces" aria-labelledby="shared-heading">
+      <div><p class="hero-kicker">PUBLIC SPACES</p><h2 id="shared-heading">共用部を歩く</h2><p>行きたい場所を選ぶと、そこまでエレベーターでご案内します。</p></div>
+      <div class="shared-shortcuts"></div>
     </section>
 
     <section class="cutaway" id="cutaway" aria-labelledby="cutaway-title">
@@ -133,35 +178,15 @@
       <p class="cutaway-tip">全景で階の位置を確認し、拡大すると各号室を選べます。</p>
     </section>
 
-    <section class="directory" id="floors" aria-labelledby="floor-heading">
-      <div class="section-head">
-        <div><h2 id="floor-heading">フロア案内</h2><p>階を選ぶと、その階の号室と空室が表示されます。</p></div>
-        <form id="search-form" class="search" role="search">
-          <label class="visually-hidden" for="resident-search">住人を探す</label>
-          <input id="resident-search" name="query" type="search" placeholder="名前・クリエイターIDで探す" maxlength="65">
-          <button class="button outline" type="submit">検索</button>
-        </form>
-      </div>
-      <div class="directory-grid">
-        <aside class="elevator" aria-label="エレベーター">
-          <p class="elevator-title">エレベーター</p>
-          <div class="floor-buttons" id="floor-buttons"></div>
-          <div class="elevator-legend"><span></span> 入居中の部屋がある階</div>
-        </aside>
-        <div class="floor-main">
-          <div class="floor-header">
-            <h3 id="current-floor">1F</h3>
-            <p id="floor-status" role="status">空室を確認しています。</p>
-            <button type="button" class="floor-stair" id="open-stairs">階段へ <span aria-hidden="true">↗</span></button>
-            <button id="retry-list" class="quiet" type="button" hidden>再読み込み</button>
-          </div>
-          <div id="room-cards" class="room-cards"></div>
-          <template id="room-card-template">
-            <button type="button" class="room-card"><span class="card-image"><img alt="" loading="lazy"></span><span class="card-meta"><span class="card-number"></span><span class="card-label"></span></span><span class="card-title"></span><span class="card-subtitle"></span></button>
-          </template>
-        </div>
-      </div>
-    </section>
+    <nav class="game-home-links" aria-label="ホーム画面への追加とAtelierの入口">
+      <a href="../halloween-exhibition/preview/town/?arrival=future-gate">作家の街へ</a>
+      <a href="../halloween-exhibition/preview/?theme=halloween">ハロウィンの宮殿へ</a>
+      <a href="../halloween/">イラスト作成ツール</a>
+      <a href="https://mumei-s.github.io/note-insight/">INSIGHT</a>
+      <button type="button" data-game-install>ホーム画面に追加</button>
+      <details class="tower-visits" data-tower-visits><summary>累計訪問 <strong aria-live="polite">—</strong></summary><small>マンションと近未来街区の合計。同じブラウザは日本時間で1日1回です。</small></details>
+    </nav>
+
   </main>
 
   <footer class="shell site-footer">
@@ -174,14 +199,17 @@
       <header class="dialog-bar"><button type="button" class="quiet" data-close="prompt-dialog">← 戻る</button><span>#無名Sプロンプト</span></header>
       <div class="dialog-pad">
         <h2 id="prompt-title">Atelier Towerに住む</h2>
-        <label for="prompt-id">noteクリエイターID</label>
+        <ol class="intake-steps" aria-label="公開までの手順">
+          <li aria-current="step">画像をつくる</li><li>部屋を選ぶ</li><li>本人確認</li>
+        </ol>
+        <label for="prompt-id">noteクリエイターID <small>note.com/ の後ろの文字列</small></label>
         <input id="prompt-id" maxlength="100" type="text" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="例 @ss_yr" autocomplete="off">
         <div class="prompt-tabs" aria-label="部屋づくりの手順">
           <button type="button" class="button outline" id="prompt-write-tab" aria-pressed="true" aria-controls="prompt-write">アバターと部屋をつくる</button>
           <button type="button" class="button outline" id="prompt-import-tab" aria-pressed="false" aria-controls="prompt-import">空室を選んで入居する</button>
         </div>
         <section id="prompt-write">
-          <p>IDを入れてプロンプトをコピーし、キャラ画像と一緒にChatGPTへ送ります。アバターができたら部屋の希望を聞かれます。完成した２枚を保存し、チャットに出る入居リンクを開いてください。</p>
+          <p>「プロンプトをコピー」を押して、下のアプリ版かWeb版を開きます。ChatGPTに指示文を貼り、キャラ画像と一緒に送ってください。部屋の希望に答えたら、アバターと部屋の２枚を保存し、この画面に戻ります。</p>
           <p id="room-reference-status" role="status"></p>
           <a id="room-save-reference" class="quiet" download hidden>端末の参照画像を保存</a>
           <details><summary>部屋の希望を先にメモする（任意）</summary><label for="prompt-ideas">部屋の希望 <small>任意</small></label>
@@ -257,7 +285,7 @@
       <header class="dialog-bar">
         <button type="button" class="quiet" data-close="room-dialog">← 戻る</button>
         <span id="room-address"></span>
-        <div class="room-header-actions"><a class="quiet" href="../">旅の入口</a><button type="button" class="quiet" data-game-settings>設定</button><button type="button" class="quiet" id="share-room" hidden>共有</button></div>
+        <div class="room-header-actions"><a class="quiet" href="../">魔法の入口</a><button type="button" class="quiet" data-game-settings>設定</button><button type="button" class="quiet" id="share-room" hidden>共有</button></div>
       </header>
       <div id="room-content"></div>
       <p id="room-status" class="inline-status" role="status"></p>

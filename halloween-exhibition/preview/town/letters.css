@@ -111,3 +111,67 @@ html[data-site-theme] body[data-layout-page=town] :is(#town-panel .town-panel-ac
 @media(max-width:360px){
  html[data-site-theme] body[data-layout-page=town] #town-panel .town-panel-actions :is(button,a){font-size:11px;padding-inline:4px}
 }
+
+/* A transparent effect surface. All tap, drag, pinch and keyboard input
+   stays with the original game surfaces underneath. */
+#town-main #fair-sky {position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:1}
+#town-main .town-route-controls{align-items:center;gap:4px}
+#town-main .town-route-controls .town-mode-banner{flex:0 0 100%}
+html[data-site-theme] body[data-layout-page=town] #town-main #fair-open{
+  min-width:84px;min-height:44px;padding:4px 8px;pointer-events:auto;cursor:pointer;
+  display:grid;place-items:center;color:#fff2ba;letter-spacing:.03em;
+  background:radial-gradient(ellipse at 50% 115%,#7c2841,#291837);
+  border:1px solid #e6ab63;border-radius:14px 14px 7px 7px;
+  box-shadow:inset 0 0 0 3px #f9c26618,0 2px 7px #1505129e;
+}
+html[data-site-theme] body[data-layout-page=town] #town-main #fair-open[hidden] {display:none}
+#town-main #fair-open{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#town-main #fair-open:active{filter:brightness(1.38)}
+#town-main #fair-open strong{font:700 13px/1.2 "Yu Mincho",serif;white-space:nowrap}
+#town-main #fair-open span{display:flex;gap:8px;justify-content:center}
+#town-main #fair-open i{display:block;transform:rotate(45deg);width:8px;height:8px;border:1px solid var(--gem);background:#1c102f}
+#town-main #fair-open i[data-lit=true]{background:var(--gem);box-shadow:0 0 8px var(--gem)}
+body[data-motion=true] #town-main #fair-open i[data-lit=false]{animation:fair-ember 2.2s ease-in-out infinite}
+body[data-motion=true] #town-main #fair-open i:nth-child(2){animation-delay:.32s}
+body[data-motion=true] #town-main #fair-open i:nth-child(3){animation-delay:.64s}
+@keyframes fair-ember {50%{box-shadow:0 0 6px var(--gem)}}
+html[data-site-theme] body[data-layout-page=town] #town-main #fair-open[data-ready=true]{background:linear-gradient(130deg,#994322,#773158,#42234e);border-color:#ffdc84}
+html[data-site-theme] body[data-layout-page=town] #town-main #fair-open[data-walking=true]{background:#243956;border-color:#8ad6d8}
+#town-panel[data-page=bonfire]{width:min(440px,calc(100vw - 16px));max-height:calc(100dvh - 18px);padding:14px 18px}
+html[data-site-theme] body[data-layout-page=town] #town-panel[data-page=bonfire]{background:radial-gradient(ellipse at center top,#602b4b,#2a1733 56%,#151628);box-shadow:0 12px 60px #0d061daa,inset 0 0 0 4px #ffda9522}
+#town-panel[data-page=bonfire] #town-panel-content::before{display:none}
+#town-panel[data-page=bonfire] #town-panel-title{font:600 22px/1.4 "Yu Mincho",serif;margin:6px 0 10px;clear:both}
+#town-panel[data-page=bonfire] .eyebrow{margin:4px 0 8px;font-size:11px;color:#ffd287}
+#town-panel .fair-poster{position:relative;isolation:isolate;overflow:hidden;border-radius:10px;border:1px solid #bb8b47;background:#32213f url(../../../journey/halloween.webp) center 38% / cover}
+#town-panel .fair-poster canvas{display:block;width:100%;max-height:22dvh;object-fit:cover}
+#town-panel .fair-poster strong{position:absolute;inset:auto 0 0;padding:14px 8px 6px;background:linear-gradient(transparent,#150d29f0);text-align:center;color:#fff0bd;font:600 14px/1.3 "Yu Mincho",serif}
+#town-panel .fair-guide p{font-size:14px;line-height:1.55;margin:9px 0}
+#town-panel .fair-guide p.fair-tip{font-size:13px;opacity:.88}
+#town-panel .fair-guide :is(button,a){display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:6px 0;padding:7px;font-size:14px;line-height:1.4;white-space:normal}
+html[data-site-theme] body[data-layout-page=town] #town-panel .fair-guide .fair-go{display:grid;grid-template-columns:16px 1fr auto;gap:8px;padding:8px 11px;background:#241832;color:#fff7db;border:1px solid var(--gem);border-radius:8px;text-align:left}
+#town-panel .fair-guide .fair-go::before{content:"";width:11px;height:11px;background:var(--gem);border-radius:2px;transform:rotate(45deg);box-shadow:0 0 9px var(--gem)}
+#town-panel .fair-go small,#town-panel .fair-card small {color:var(--gem)}
+#town-panel .fair-card{position:relative;padding:6px 10px;border-radius:8px;border:1px solid #ffe3b23a;border-left:4px solid var(--gem);background:#1d1830}
+html[data-site-theme] body[data-layout-page=town] #town-panel .fair-card a.fair-work{display:grid;gap:6px;text-decoration:none;text-align:left;color:#fff1d3}
+#town-panel .fair-card a.fair-work span{text-decoration:underline;text-underline-offset:3px;color:#ffcd93}
+#town-panel .fair-guide .reading-cafe[hidden]{display:none}
+#town-panel .fair-card .reading-mark:disabled{opacity:.66}
+#town-panel .fair-guide>*+article{margin-top:10px}
+#town-panel .fair-guide h3{font:600 17px/1.4 "Yu Mincho",serif;margin:15px 0 8px}
+#town-panel .town-map-large{cursor:crosshair}
+#town-main #town-toast{pointer-events:none}
+@media(max-width:540px){
+ #town-main .town-route-controls #home-route{padding:4px;gap:4px}
+ #town-main .town-route-controls #home-route-title{font-size:11px}
+ #town-main .town-route-controls #letter-gallery{font-size:11px;padding-inline:5px}
+}
+@media(max-width:365px){
+ #town-main .town-route-controls #home-route-arrow{display:none}
+ #town-main .town-route-controls #home-route-title{font-size:10px;max-width:70px;white-space:normal}
+ #town-main .town-route-controls #letter-gallery{max-width:94px;white-space:normal;padding:3px 5px 10px;font-size:10px}
+ #town-main #fair-open strong{font-size:11px}
+}
+@media(max-height:480px){
+ #town-main #canal-gate:not([hidden]){display:none}
+ #town-panel .fair-poster canvas{max-height:24dvh}
+}

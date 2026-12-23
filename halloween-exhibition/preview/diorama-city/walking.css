@@ -1,0 +1,142 @@
+/* Walking controls and the field journal */
+#district .city-view {cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.street-stick {
+  position:absolute;z-index:8;pointer-events:none;transform:translate(-50%,-50%);
+  width:86px;height:86px;border:1px solid #ffe3acda;border-radius:50%;
+  background:radial-gradient(circle,#0b203847 0 45%,#061526b9);
+  box-shadow:0 0 0 3px #1332384d,inset 0 0 14px #ffffff48;
+}
+.street-stick::after {
+  content:"";display:block;width:29px;height:29px;border-radius:50%;border:2px solid #c6fff7;
+  position:absolute;left:50%;top:50%;transform:translate(calc(-50% + var(--drag-x)),calc(-50% + var(--drag-y)));
+  background:radial-gradient(at 35% 20%,#fff9e3,#66ddd6 26%,#136565);
+  box-shadow:0 0 14px #76ffeb;
+}
+#outside-path {
+  position:absolute;z-index:5;display:grid;place-items:center;border-radius:50%;
+  transform:translate(-50%,-50%);background:#351834ee;color:#ffe7ab;border:1px solid #ffc4a2;
+  width:32px;height:32px;font:24px/1 system-ui;pointer-events:none;
+}
+#district #walk-meter {margin:3px 0;width:100%;height:5px;border-radius:4px;overflow:hidden;border:none;display:block;accent-color:var(--mint)}
+#district #walk-meter::-webkit-progress-bar {background:#0c1420}
+#district #walk-meter::-webkit-progress-value {background:linear-gradient(90deg,#56cbb9,#ffe68a)}
+#district[data-marching] #visit {background:linear-gradient(#305767,#142738);color:#ffefd0;border:1px solid #ba9264}
+#district[data-marching] #spot-prompt {opacity:.6}
+#district .location.bound,#district #quick-stops button.bound {color:#08314a;border-color:#e6fff8;background:#affce7}
+#district .location.bound::before {background:#14735b}
+#district .location[data-location=gate],#district #quick-stops button[data-stop=gate] {
+  color:#ffe5b7;border:1px solid #ffc988;background:linear-gradient(120deg,#4a244e,#212344);
+}
+#district .location[data-location=gate]::before {background:#ffba5c;box-shadow:0 0 9px 3px #ff8d37c4}
+#district #quick-stops button[data-stop=gate]::before {content:'☾  ';color:#ffc586}
+#district #flower-open {
+  position:absolute;z-index:6;bottom:9px;left:50%;transform:translateX(-50%);display:flex;align-items:center;
+  font:600 13px/1.4 system-ui;gap:5px;white-space:nowrap;
+  padding:5px 14px;min-height:41px;border-radius:23px;
+  color:#fff9de;background:linear-gradient(#335356,#112a39);border:1px solid #ded5a1;
+  box-shadow:0 2px 8px #06111c88,inset 0 1px #ffffff47;
+}
+#flower-open i {font:21px/1 serif;color:#ffcadb;text-shadow:0 0 8px #ff93ae}
+#district #flower-open.full {background:linear-gradient(#ffefc7,#efbd75);color:#47263d}
+#flower-open.full i {color:#be365b}
+#district .flower-cue {
+  position:absolute;z-index:6;left:50%;bottom:66px;transform:translateX(-50%);pointer-events:none;
+  background:linear-gradient(105deg,#733655eb,#1e273ce8);color:#fff3d0;border-radius:15px;
+  border:1px solid #edc08b;box-shadow:0 5px 25px #0a111a4a;padding:9px 19px;
+  font-size:14px;text-align:center;width:max-content;max-width:86%;
+}
+.flower-field {position:absolute;inset:0;pointer-events:none;z-index:2}
+.wildflower {
+  position:absolute;display:grid;place-items:center;
+  width:33px;height:33px;transform:translate(-50%,-70%);scale:var(--marker-scale);
+  transform-origin:left top;color:var(--shine);border-radius:50%;background:#17273da3;
+  box-shadow:0 0 10px var(--shine),inset 0 0 0 1px var(--shine);
+}
+.wildflower svg {width:84%;filter:drop-shadow(0 0 4px var(--shine))}
+.wildflower::before {content:'✦';position:absolute;right:-8px;top:-10px;font-size:15px;color:#fff7bd;text-shadow:0 0 6px var(--shine)}
+.wildflower::after {
+  content:'';position:absolute;inset:100% 5% -30%;border:2px solid var(--shine);border-radius:50%;
+  background:#0c1a2c66;box-shadow:0 0 7px var(--shine);
+}
+#district dialog.flower-journal {padding:0 17px 17px;width:min(432px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.flower-journal header {
+  margin:0 -17px 12px;padding:40px 16px 12px;display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(#08153025,#0e1b31ef),url(assets/street-market.webp) center 61%/cover;
+}
+.flower-journal h2 {margin:0;letter-spacing:.12em;color:#ffedb9;font:600 23px/1.6 'Yu Mincho',serif;text-shadow:0 2px 8px #05253c}
+.flower-journal header button,.flower-options button,.flower-journal a {
+  min-height:44px;color:#fff3ca;border:1px solid #bea47196;border-radius:12px;
+  background:linear-gradient(#213c4c,#142536);padding:8px 12px;font:600 14px/1.65 system-ui;
+}
+.flower-journal p {margin:12px 0;line-height:1.8;font-size:14px}
+.flower-options {display:grid;gap:7px}
+.flower-options button {display:flex;align-items:center;gap:10px;text-align:left}
+.flower-options button:disabled {background:#112432;border-color:#88c8ba55;color:#a9ecd9}
+.flower-options i {width:30px;flex-shrink:0;line-height:0}
+.flower-options button span {white-space:nowrap}
+.flower-options button small {margin-left:auto;text-align:right}
+.flower-options > small,.flower-journal section small {color:#c4dfda;font-size:12px;text-align:center}
+.flower-journal section:not(:empty) {display:grid;gap:8px;border-top:1px solid #cba76455;padding-top:13px;margin-top:12px}
+.flower-journal a {display:block;text-align:center;overflow-wrap:anywhere}
+.flower-journal .flower-book {text-align:left;color:#ffefca;font-weight:400}
+.flower-journal .garden-link {background:linear-gradient(#ffe6b3,#edb76d);color:#2d201a}
+@media(max-width:460px) {
+  #district #flower-open {left:56%;padding-inline:10px}
+  #district #stars-open {font-size:11px;padding-inline:9px}
+}
+@media(max-width:360px) {
+  #district #flower-open {font-size:11px;padding-inline:7px}
+  #district #stars-open {padding-inline:7px;letter-spacing:0}
+  #district .destination-menu summary {font-size:11px;padding-inline:7px}
+}
+@media(max-width:600px) and (min-height:700px) {
+  #district .control-bar .walk-pad {--pad-width:99px}
+}
+@media(prefers-reduced-motion:no-preference){
+  body:not([data-game-motion=reduced]) .wildflower svg {animation:sea-petal 3.3s ease-in-out infinite alternate;animation-delay:inherit}
+  body:not([data-game-motion=reduced]) .wildflower::before {animation:sea-glint 2.1s linear infinite;animation-delay:inherit}
+  body:not([data-game-motion=reduced]) .flower-cue {animation:sea-bloom .38s ease-out}
+}
+@keyframes sea-petal{from{transform:rotate(-12deg) translateY(1px)}to{transform:rotate(35deg) translateY(-2px)}}
+@keyframes sea-glint{0%,100%{opacity:.15;transform:scale(.35)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes sea-bloom{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+#district .location {transform-origin:left top}
+#district .city-view[data-camera=overview] .location[data-short] {font-size:0;gap:2px;white-space:nowrap;min-height:29px}
+#district .city-view[data-camera=overview] .location[data-short]::after {content:attr(data-short);font-size:11px}
+#district .city-view[data-camera=overview] .wildflower {width:27px;height:27px}
+#district .street-residents .public-walker.passing {opacity:.35;pointer-events:none}
+#district .street-residents .public-walker.passing small {visibility:hidden}
+#district .city-view[data-camera=overview] .street-residents {opacity:.72}
+#district .city-view[data-camera=overview] .public-walker {pointer-events:none}
+#district .city-view[data-camera=overview] .public-walker small {visibility:hidden}
+#district .city-view[data-camera=overview] {
+  background:
+    radial-gradient(ellipse at 50% 45%,#4f6e74a8,transparent 66%),
+    linear-gradient(150deg,#102a3c,#19182a 55%,#112334);
+}
+#overview-title,#overview-key {
+  position:absolute;inset-inline:0;text-align:center;color:#ffedbf;
+  font:500 19px/1.5 'Yu Mincho',serif;letter-spacing:.16em;pointer-events:none;
+}
+#overview-title {top:66px}
+#overview-title::before,#overview-title::after {content:'✧';margin-inline:14px;color:var(--mint);font-size:14px}
+#overview-key {bottom:62px;font:500 12px/1.5 system-ui;letter-spacing:.08em}
+#overview-key span {color:var(--mint);font-weight:900}
+#district .map-leader {
+  position:absolute;left:50%;width:1px;background:linear-gradient(#fff3bece,#ffd17b80);
+  pointer-events:none;box-shadow:0 1px 2px #101416;
+}
+#district .map-leader::after {
+  content:'';position:absolute;bottom:0;left:-1px;background:#fff2b5;border-radius:50%;width:3px;height:3px;
+}
+#district .wildflower {pointer-events:auto}
+body[data-game-motion=reduced] #district :is(.city-portal,#citizen)::after {animation:none}
+@media(prefers-reduced-motion:reduce) {
+  #district .city-view:not([data-camera=overview]) #citizen::after {animation:none}
+}
+#district .city-view[data-camera=overview] #city-world:not([data-venue]) #citizen::after {
+  border:calc(2px * var(--marker-scale)) solid #ffedb5;
+  width:calc(12px * var(--marker-scale));height:calc(12px * var(--marker-scale));
+  box-shadow:0 0 0 calc(2px * var(--marker-scale)) #0d363a,0 0 calc(8px * var(--marker-scale)) #98fce7;
+  background:#18c6b8;
+}

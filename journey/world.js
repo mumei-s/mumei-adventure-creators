@@ -1,8 +1,10 @@
 import {roster, completeRoster, room} from './people.js?v=3';
-import {festival} from './events.js';
+import {festival} from './events.js?v=4';
+import {life} from './garden.js';
+import {library} from './gazette.js';
 import {areas, portrait, postcard, diary, download} from './album.js?v=3';
-import {community} from './participate.js?v=3';
-import {bindMap,city} from './map.js';
+import {community} from './participate.js?v=4';
+import {bindMap,city} from './map.js?v=4';
 
 const trip = window.AtelierJourney;
 const $ = selector => document.querySelector(selector);
@@ -93,6 +95,7 @@ function close(unwind=true) {
   refresh();
 }
 function refresh() {
+  updateGarden();
   const player = traveler();
   $('#traveler').textContent = player.guest && player.name==='ゲスト' ? '自分の設定' : player.name;
   const portraitSlot=$('#portrait').cloneNode(false);
@@ -375,9 +378,16 @@ function album(preselected,friend) {
   }
   filter(current.zone==='halloween');void redraw();
 }
+function openGazette(){
+  close(false);
+  history.replaceState(null,'','#gazette');
+  $('#gazette').scrollIntoView();
+}
+$('#showGazette').onclick=openGazette;
 function menu() {
   show('menu','街の案内');
   const routes=make('div','','set');
+  routes.append(action('窓辺の温室と宝物',()=>go('garden')),action('コミュ障ツールと大会記事',()=>go('koc')),link('ハロウィンの作家街で花火を上げる',gallery+'town/?area=creators'),action('企画の本棚',openGazette));
   routes.append(action('通常版の紹介',()=>go('about')),action('企画の広場',()=>go('events')),link('星灯りの天文台','observatory/'),action('ホーム画面に追加',()=>window.AtelierNav.install()),link('無名S note を開く ↗','https://note.com/ss_yr'));
   routes.append(action('入居と参加方法',()=>go('join')),action('黄金世代の広場',()=>go('flags')),action('街の地図をひらく',openCity),action('街の住人からの手紙',()=>go('letter')),action('名前と姿を選ぶ',()=>go('profile')),action('思い出アルバム',()=>go('album')),action('作者・部屋を探す',()=>go('people')));
   for (const a of document.querySelectorAll('.places a')) routes.append(link(a.querySelector('strong').textContent+'　→',a.href));
@@ -389,16 +399,20 @@ function openCity() {
   city();
 }
 bindMap();
-const panels={people,profile,menu,letter,album,...festival({show,make,content,go,action,link,hint}),...community({show,make,content,go,action,link,hint,album,map:openCity})};
+const shared={show,make,content,go,action,link,hint,ready,roster,room,face,dayNumber};
+const {garden,invitation,updateGarden}=life(shared);
+const {koc,updateBooks}=library(shared);
+const panels={garden,koc,people,profile,menu,letter,album,...festival({show,make,content,go,action,link,hint}),...community({show,make,content,go,action,link,hint,album,map:openCity})};
 function route() {
   const id=location.hash.slice(1);
+  if(id.startsWith('window-')){invitation(id);return;}
   if(id.startsWith('photo-')){
     album(trip.events().find(e=>e.zone==='sky'&&e.id===id.slice(6)));return;
   }
-  if (id==='city') {
+  if (id==='city'||id==='gazette') {
     if (panel.open) panel.close();
     currentPanel='';
-    $('#city').scrollIntoView();
+    $('#'+id).scrollIntoView();
   } else if (Object.hasOwn(panels,id)) panels[id]();
   else close(false);
 }
@@ -417,7 +431,7 @@ panel.addEventListener('click',event=>{if(event.target===panel) {
   if (event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom) close();
 }});
 window.addEventListener('hashchange',route);
-window.addEventListener('pageshow',e=>{if(e.persisted) {refresh();route();}});
+window.addEventListener('pageshow',e=>{if(e.persisted) {refresh();updateBooks();route();}});
 window.addEventListener('storage',e=>{
   if (e.key?.startsWith('atelier-starlight-v1:')) {
     refresh();
@@ -439,6 +453,6 @@ for (let i=0;i<30;i++) {
 refresh();
 if (location.hash) route();
 ready.then(()=>{
-  neighbors();
+  neighbors();updateBooks();
   if (currentPanel==='letter') letter();
 });

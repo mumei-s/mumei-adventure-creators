@@ -12,15 +12,17 @@
 <meta property="og:image" content="https://mumei-s.github.io/mumei-adventure-creators/journey/door.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="journey/festival.css">
+<link rel="preload" as="image" href="journey/lock.webp">
 <link rel="icon" href="halloween-exhibition/preview/assets/atelier-door-normal-192.png">
 <link rel="stylesheet" href="journey/world.css?v=2">
 <link rel="stylesheet" href="journey/portal.css?v=2">
+<link rel="stylesheet" href="journey/life.css">
 <script>
 if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.replace('./directory.html'+location.search+location.hash);
 </script>
-<script src="journey.js?v=20261223-3"></script>
-<script type="module" src="journey/world.js?v=3"></script>
-<script src="journey/nav.js?v=1"></script><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
+<script src="journey.js?v=20261224-1"></script>
+<script type="module" src="journey/world.js?v=4"></script>
+<script src="journey/nav.js?v=2"></script><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="profileIcon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
@@ -45,7 +47,8 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
 </header>
 <main>
  <section class="sky" aria-labelledby="title">
-  <picture><source media="(max-width:680px) and (orientation:portrait)" srcset="journey/door-phone.webp"><img class="skyArt" src="journey/door.webp" fetchpriority="high" alt="図書館の大扉の向こうに、花の咲く水の街と宮殿が広がる"></picture>
+  <picture><source media="(max-width:680px) and (orientation:portrait)" srcset="journey/door-phone.webp"><img class="skyArt" src="journey/door.webp" fetchpriority="high" alt="鍵穴に青い光が宿る図書館の大扉。タップすると水の街が現れます。"></picture>
+  <div class="gateCanvas" aria-hidden="true"><div class="shutters"><i></i><i></i><b></b></div></div>
   <div id="glimmers" aria-hidden="true"></div>
   <button class="magicDoor" aria-label="扉の先の地図へ" data-map></button>
   <div class="intro">
@@ -63,17 +66,27 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
  <nav class="access inset" aria-label="いつでも使える案内">
   <button data-panel="about"><svg><use href="#book"/></svg>通常版の紹介</button>
   <button data-panel="events"><svg><use href="#flag"/></svg>企画の広場</button>
+  <button id="showGazette">企画の本棚　›</button>
+  <button data-panel="koc">コミュ障ツール　›</button>
   <button data-atelier="install"><svg viewBox="0 0 24 24"><path d="M12 15V2M6 8l6-6 6 6M5 12H3v10h18V12h-2"/></svg>ホーム画面に追加</button>
   <a href="https://note.com/ss_yr" target="_blank" rel="noopener">noteへ ↗</a>
  </nav>
+ <section class="inset daybreak" aria-label="街の暮らし">
+  <button data-panel="garden" class="conservatory"><span class="kicker">花を育てて、飾って、招こう</span><strong>窓辺の温室</strong><span id="sprout">最初の種をまく　›</span></button>
+  <div class="bookOfDay" id="todayBook"><span>今日の本棚</span><a href="tower/">マンションへ　→</a></div>
+ </section>
  <section class="inset mapSection" aria-labelledby="mapTitle" id="city">
   <div class="sectionHead"><h2 id="mapTitle" tabindex="-1"><svg><use href="#compass"/></svg>街の地図</h2><span class="rule"></span><button class="pinToggle" aria-pressed="true">地名を隠す</button><button id="expandMap">拡大</button></div>
+  <div class="expeditions">
+    <button data-panel="garden" class="gardenRoute"><b>窓辺の温室</b><span id="prizeCount">集めた宝物を飾る　›</span></button>
+    <a href="halloween-exhibition/preview/town/?area=creators" class="nightRoute"><b>ハロウィンの作家街</b><span>火種を集めて、花火を打ち上げる　›</span><i></i><i></i></a>
+  </div>
   <div class="atlas" id="atlas">
    <img src="journey/atlas.webp" alt="黄金の時計塔を囲む水の都。宮殿やマンション、遊園地が運河と橋でつながっている" decoding="async" fetchpriority="low">
    <div class="shimmer" aria-hidden="true"></div>
    <a style="--x:17;--y:31" href="tower/">マンション</a>
    <a style="--x:51;--y:19" href="halloween-exhibition/preview/?theme=normal">作品の宮殿</a>
-   <a style="--x:84;--y:24" href="halloween-exhibition/preview/?theme=halloween">ハロウィン</a>
+   <a style="--x:84;--y:24" href="halloween-exhibition/preview/town/?area=creators">作家街・花火</a>
    <button style="--x:51;--y:48" class="mainPin" data-panel="flags">黄金世代の広場</button>
    <a style="--x:17;--y:57" href="halloween-exhibition/preview/diorama-city/">運河の街</a>
    <a style="--x:85;--y:55" href="halloween-exhibition/preview/diorama-city/?area=canal&amp;spot=fair.wheel">遊園地</a>
@@ -84,6 +97,12 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
    <button data-panel="letter" id="start" class="gold"><svg><use href="#mail"/></svg><span>街の手紙をひらく</span></button>
    <a href="observatory/">星灯りの天文台で遊ぶ　›</a>
    <button data-panel="album" id="quick">絵はがきをつくる　›</button>
+  </div>
+ </section>
+ <section id="gazette" class="inset" aria-label="企画の本棚">
+  <div class="sectionHead"><h2>企画の本棚</h2><span class="rule"></span><button data-panel="events">企画の広場　›</button></div>
+  <div class="editions">
+   <div id="goldBooks"></div><div id="kocBooks"></div><div id="hallowsBooks"></div>
   </div>
  </section>
  <section class="inset welcome" aria-label="黄金世代と街への参加">
@@ -102,8 +121,8 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
  <section class="destinations inset" aria-labelledby="where">
   <div class="sectionHead"><h2 id="where"><svg><use href="#compass"/></svg>行き先を選ぶ</h2><span class="rule"></span><button data-panel="letter" id="progress">手紙の灯り　0 / 3</button></div>
   <div class="places">
-   <a href="halloween-exhibition/preview/diorama-city/" data-scene="town"><img loading="lazy" src="journey/town.webp" alt=""><span><strong>運河の街</strong><small>カフェやお店を巡る</small></span></a>
-   <a href="tower/" data-scene="tower"><img loading="lazy" src="journey/tower.webp" alt=""><span><strong>マンション</strong><small>部屋を訪ねる・入居する</small></span></a>
+   <a href="halloween-exhibition/preview/diorama-city/" data-scene="town"><img loading="lazy" src="journey/town.webp" alt=""><span><strong>運河の街</strong><small>花を3色集めて、花束に</small></span></a>
+   <a href="tower/" data-scene="tower"><img loading="lazy" src="journey/tower.webp" alt=""><span><strong>マンション</strong><small>住人を訪ねて、花の種をもらう</small></span></a>
    <a href="halloween-exhibition/preview/?theme=halloween" data-scene="halloween"><img loading="lazy" src="journey/halloween.webp" alt=""><span><strong>ハロウィン</strong><small>別企画の作品展示</small></span></a>
    <a href="halloween-exhibition/preview/diorama-city/?area=canal&amp;spot=fair.wheel" data-scene="fair"><img loading="lazy" src="journey/fair.webp" alt=""><span><strong>運河の遊園地</strong><small>夜の観覧車に乗る</small></span></a>
    <a href="halloween-exhibition/preview/maze/?return=theatre" data-scene="maze"><img loading="lazy" src="journey/maze.webp" alt=""><span><strong>宮殿の地下</strong><small>迷宮を探索する</small></span></a>
@@ -114,7 +133,7 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
   <div class="sectionHead"><h2><svg><use href="#star"/></svg>マンションの住人</h2><span class="rule"></span><button data-panel="people">名前で探す　›</button></div>
   <div id="neighbors"></div>
  </section>
- <footer><button data-panel="join">参加方法</button><a href="https://note.com/ss_yr/n/ne9bb9e6f773d">サポーター記事 ↗</a><a href="halloween-exhibition/preview/diorama-city/">街を自由に歩く</a><a href="halloween/">イラスト作成</a><a href="halloween/project-directory.html">企画別の作品名鑑</a><a href="directory.html">カード対戦の体験版</a><a href="https://note.com/ss_yr">無名S note ↗</a></footer>
+ <footer><button data-panel="koc">コミュ障ツール</button><button data-panel="garden">窓辺の温室</button><button data-panel="join">参加方法</button><a href="https://note.com/ss_yr/n/ne9bb9e6f773d">サポーター記事 ↗</a><a href="halloween-exhibition/preview/diorama-city/">街を自由に歩く</a><a href="halloween/">イラスト作成</a><a href="halloween/project-directory.html">企画別の作品名鑑</a><a href="directory.html">カード対戦の体験版</a><a href="https://note.com/ss_yr">無名S note ↗</a></footer>
 </main>
 <dialog id="wide" aria-label="大きな街の地図"><div class="tools"><button id="smaller" aria-label="縮小">−</button><button id="larger" aria-label="拡大">＋</button><button class="pinToggle" aria-pressed="true">地名を隠す</button><button id="mapClose">閉じる</button></div><div id="viewport"></div></dialog>
 <dialog id="panel" aria-labelledby="panelTitle">

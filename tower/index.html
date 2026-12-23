@@ -24,10 +24,11 @@
   <link rel="stylesheet" href="./game-shell.css?v=20261223-night">
   <link rel="stylesheet" href="./tower-lights.css?v=20261223-1">
   <link rel="stylesheet" href="./night-tour.css?v=20261223-1">
-  <script src="../journey.js?v=20261223-3"></script>
-  <script type="module" src="./app.js?v=20261223-night"></script>
+  <link rel="stylesheet" href="./lightworks.css?v=20261224-lights">
+  <script src="../journey.js?v=20261224-1"></script>
+  <script type="module" src="./app.js?v=20261224-lights"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
-<script src="../journey/nav.js?v=1"></script><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
+<script src="../journey/nav.js?v=2"></script><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body id="top">
   <a href="#main" class="skip">本文へ</a>
   <header class="site-header">
@@ -57,7 +58,7 @@
         <div class="night-caption">
           <p>ATELIER TOWER</p>
           <h1 id="hero-title">星灯りの<br>マンション</h1>
-          <p>金色に光る窓から、書き手の部屋へ。<br>階を選ぶと、窓の景色が変わります。</p>
+          <p>金色の窓から、書き手の部屋へ。<br>ロビーで遊んで、温室に飾る時計台を手に入れよう。</p>
           <a class="button primary" id="explore-tower" href="#floors">住人・部屋を探す　↓</a>
           <a class="button outline" href="#move-in">自分の部屋をつくる</a>
         </div>
@@ -115,10 +116,11 @@
       <div class="welcome-desk">
         <p class="hero-kicker">CHECK IN</p>
         <h2 id="move-in-title">自分の部屋をひらく</h2>
-        <p>世代を問わず、noteの書き手ならどなたでも。入居すると、あなたの記事が部屋の本棚に並びます。</p>
+        <p>2026下半期世代の仲間も、ほかの世代のクリエイターも。入居すると、毎日替わる街のおすすめと部屋の本棚から、あなたの記事に出会えます。</p>
         <div class="desk-actions">
           <button type="button" class="button primary" id="open-prompt">入居する</button>
           <a class="button outline" href="#prompt-import">画像２枚がある方</a>
+          <a class="button outline" href="../#garden">窓辺の温室つきの招待状をシェア →</a>
         </div>
       </div>
       <div class="check-in-guide">
@@ -188,7 +190,8 @@
     </section>
 
     <section class="shared-directory" id="spaces" aria-labelledby="shared-heading">
-      <div><p class="hero-kicker">PUBLIC SPACES</p><h2 id="shared-heading">共用部を歩く</h2><p>行きたい場所を選ぶと、そこまでエレベーターでご案内します。</p></div>
+      <div><p class="hero-kicker">PUBLIC SPACES</p><h2 id="shared-heading">共用部を歩く</h2><p>光る印か「遊ぶ」を押すと、その場所の仕掛けが動きます。１か所点灯で時計台、10か所で光の雨。</p></div>
+      <div class="lamp-directory"><b id="lamp-count"></b><a href="../#garden">窓辺の温室へ →</a></div>
       <div class="shared-shortcuts"></div>
     </section>
 

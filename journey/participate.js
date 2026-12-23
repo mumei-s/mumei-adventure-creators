@@ -50,7 +50,10 @@ export function community({show,make,content,go,action,link,hint,album,map}) {
   }
   function resident(){
     show('resident','自分の部屋をつくる');
-    content.append(pic('journey/tower.webp'),make('p','noteを始めた月は問いません。入居にはnoteのクリエイターIDと、アバターと部屋の画像が各1枚必要です。','guideCopy'),
+    content.append(pic('journey/tower.webp'),make('h3','部屋を、作品への入口に。'),
+      make('p','公開した部屋と本棚は、街の「今日の本棚」で順番に紹介します。読者は部屋を訪ねると花の種をもらえます。自分で育てた花と部屋の行き先を添えた招待状も作れます。','guideCopy'),
+      jump('入居する前に温室で遊ぶ','garden'),
+      make('p','noteを始めた月は問いません。入居にはnoteのクリエイターIDと、アバターと部屋の画像が各1枚必要です。','guideCopy'),
       steps('「入居用の画像を準備する」でnote IDを入力し、プロンプトをコピー。','自分のキャラ画像と一緒にChatGPTへ。アバターと部屋の画像を1枚ずつ保存。','空室を選び、画像を2枚登録。画面の案内に従って、noteの自己紹介欄に一時コードを入れて本人確認。'),
       link('入居用の画像を準備する　→','tower/#prompt-play','gold'),
       link('もう2枚ある方は空室を選ぶ　→','tower/#prompt-import'),

@@ -43,9 +43,9 @@ export function community({show,make,content,go,action,link,hint,album,map}) {
     content.append(make('p','見るだけ、遊ぶだけなら登録は不要です。','guideCopy'),
       menu(['square','黄金世代の企画に参加','2026年7〜12月に始めた同期も、ほかの世代のサポーターもこちら。','#flags'],
         ['tower','街に自分の部屋を持つ','どの世代のnoteクリエイターも入居できます。','#resident'],
-        ['town','まずは遊んでみる','名前・会員登録なしで、作家の家や遊園地へ。',map],
+        ['town','まずは遊んでみる','登録なしで運河の街や遊園地へ。',map],
         ['palace','共同マガジンに参加','「魔法の入口🚪」の参加希望を伝える方法。','#magazine']),
-      jump('自分の名前と姿を選ぶ','profile'),
+      jump('通常版の遊び方を見る','about'),jump('自分の名前と姿を選ぶ','profile'),
       hint('企画へのコメント、街への入居、共同マガジンの参加は、それぞれ別の手続きです。'));
   }
   function resident(){

@@ -51,10 +51,21 @@ export function createLanternSky(scene,resources,makeCanvas){
  const paper=makeCanvas(96,96),c=paper.getContext('2d');
  const halo=c.createRadialGradient(48,48,0,48,48,47);halo.addColorStop(0,'#ffd88cfa');halo.addColorStop(.26,'#ff9e4a80');halo.addColorStop(1,'#ffac5f00');
  c.fillStyle=halo;c.fillRect(0,0,96,96);
- c.fillStyle='#ff9771';c.beginPath();c.moveTo(36,33);c.lineTo(61,33);c.lineTo(56,63);c.lineTo(41,63);c.fill();
- c.fillStyle='#ffe28c';c.fillRect(41,34,15,28);c.fillStyle='#fffadd';c.fillRect(46,35,5,26);
- c.fillStyle='#7a373d';c.fillRect(36,32,25,3);c.fillRect(40,61,17,3);
- c.fillStyle='#ffd994';c.fillRect(48,64,1.5,9);
+ // A single carved lantern texture shared by all the floating lights.
+ function carve(fill,points){
+  c.fillStyle=fill;c.beginPath();c.moveTo(...points[0]);
+  for(const [x,y]of points.slice(1))c.lineTo(x,y);c.fill();
+ }
+ carve('#7c492d',[[45,34],[48,24],[54,22],[51,26],[51,34]]);
+ carve('#9eaa5a',[[49,31],[41,24],[33,24],[37,30]]);
+ for(const [x,y,w,h,tone] of [[36,48,11,16,'#d35c29'],[60,48,11,16,'#cf582a'],[42,48,12,18,'#fa7f2e'],[54,48,12,18,'#f0792a'],[48,48,9,19,'#ff9d32']]){
+  c.fillStyle=tone;c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fill();
+ }
+ const candle='#fffcad';
+ carve(candle,[[33,46],[38,37],[44,46]]);
+ carve(candle,[[52,46],[58,37],[63,46]]);
+ carve(candle,[[31,49],[39,53],[42,53],[42,56],[47,56],[47,53],[56,53],[65,49],[57,60],[52,61],[52,58],[48,58],[48,62],[40,60]]);
+ c.fillStyle='#ffd994';c.fillRect(47,67,2,7);
  const map=keep(new THREE.CanvasTexture(paper));map.colorSpace=THREE.SRGBColorSpace;
  const material=keep(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false,toneMapped:false}));
  const lanterns=Array.from({length:19},(_,i)=>{

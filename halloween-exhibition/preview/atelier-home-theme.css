@@ -99,7 +99,7 @@ body[data-layout-page=gallery] #theater[data-mode=normal] .palace-return-row{dis
 #palace-menu .palace-options {grid-template-columns:1fr 1fr}
 #palace-menu .palace-options>button {box-sizing:border-box; width:100%; max-width:none; white-space:nowrap}
 #palace-menu .palace-options>details {align-self:center; text-align:center}
-#palace-menu :is(.creative-world-links a, .note-return-panel, #palace-creators-entrance, button):not([hidden]) {
+#palace-menu :is(a, button):not([hidden]) {
   display:flex; align-items:center; justify-content:center; min-height:44px;
   gap:8px; border-radius:10px; padding:8px 10px; color:inherit;
   background:#ffffff0b; border:1px solid #ffffff4a; text-decoration:none;
@@ -159,4 +159,192 @@ body[data-layout-page=gallery] #theater[data-mode=normal] .palace-return-row{dis
   #palace-invitation #change-invitation {font-size:11px; padding-inline:5px}
   :root body #theater.theater>.masthead.journey-header #journey-heading button,
   :root body #theater.theater>.masthead.journey-header #palace-world-links>a {min-height:34px}
+}
+
+/* The brass instrument panel belongs to both palace entrances. */
+:root body #theater.theater>.masthead.journey-header #palace-actions {
+  width:100%;display:grid;grid-template-columns:1fr 1fr 2.3fr 1.2fr;align-items:stretch;
+  border-top:1px solid #ffe7bc2b; background:linear-gradient(to right, transparent, #ffe6b30b, transparent);
+}
+:root body #theater.theater>.masthead.journey-header #palace-actions>* {
+  appearance:none;margin:0;padding:2px 0;min-width:0;min-height:37px;position:relative;
+  display:flex;justify-content:center;align-items:center;gap:.3em;
+  color:var(--gate-ink);text-decoration:none;border:0;background:none;box-shadow:none;
+  text-shadow:none;font:600 clamp(12px,3.1vw,14px)/1.3 system-ui,sans-serif;letter-spacing:0;
+}
+#palace-actions>*+*::after {content:'';position:absolute;left:0;width:1px;height:45%;background:#ffe7bc47}
+#palace-actions>*::before {color:var(--gate-gold);font-size:1.2em}
+#palace-actions>button:first-child::before {content:'‹';font:700 24px/1 serif}
+#palace-actions>button:nth-child(2)::before {content:'×'}
+#palace-actions>button:nth-child(3)::before {content:'＋'}
+#palace-actions>a::before {content:'↗'}
+:root body #theater.theater>.masthead.journey-header #palace-actions>*:is(:hover,:focus-visible) {background:#fff1;color:var(--gate-gold)}
+#palace-menu[data-collection="normal"] #year-open,
+#ordinary-chapters[hidden],#ordinary-preview[hidden],#ordinary-chapters button[hidden]{display:none!important}
+#theater[data-home-theme=fantasy].has-invitation[data-palace-state=palace] .palace-gate-wrap::after {content:'✧　企画と本棚へ　✧'}
+#theater[data-home-theme=halloween].has-invitation[data-palace-state=palace] .palace-gate-wrap::after {content:'✧　ハロウィン展示へ　✧'}
+
+/* A year-round reading room with indexed tabs and a single featured book. */
+#ordinary-chapters:not([hidden]){
+  flex:none;align-self:center;display:flex;align-items:stretch;
+  margin:10px auto 0;gap:3px;padding:4px;width:min(96%,580px);box-sizing:border-box;
+  background:#0c2526ee;border:1px solid #d9b67596;border-radius:15px;
+  box-shadow:inset 0 0 0 2px #051c2077,0 6px 18px #0004;position:relative;z-index:8;
+}
+#ordinary-chapters button {
+  flex:auto;min-width:0;min-height:42px;border:1px solid transparent;border-radius:10px;
+  padding:4px 2px;font:600 clamp(11.5px,3.15vw,15px)/1.3 system-ui,sans-serif;
+  color:#fff8da;background:transparent;letter-spacing:0;box-shadow:none;
+}
+#ordinary-chapters button[aria-pressed=true],#ordinary-open{
+  color:#27220e;background:linear-gradient(#fff1c8,#edc47c);border:1px solid #dca95a;
+  text-shadow:0 1px 1px #fff6;box-shadow:inset 0 0 0 2px #ffedbc,0 2px 6px #0003;
+}
+#ordinary-chapters #ordinary-list {border:1px solid #fdd79588;color:#ffdc9f}
+#ordinary-chapters button:not(:disabled):hover,#ordinary-open:hover{border-color:#fff2be;filter:brightness(1.12)}
+#ordinary-chapters button:disabled {opacity:.55}
+#ordinary-preview:not([hidden]) {
+  flex:none;position:relative;z-index:7;margin:0 auto;padding:10px 17px 14px;width:min(95%,530px);box-sizing:border-box;
+  background:#102f31f5;color:#fff9e9;border-radius:0 0 18px 18px;text-align:center;
+}
+#ordinary-about {margin:0 auto 12px;text-align:left;white-space:pre-line;overflow-wrap:anywhere;font:500 clamp(14px,3.7vw,16px)/1.65 system-ui,sans-serif}
+#ordinary-open {min-height:44px;width:min(100%,350px);padding:8px;border-radius:22px;font:700 16px/1.4 system-ui,sans-serif}
+#detail[data-collection=normal] .guide-actions {display:flex;gap:5px;flex-wrap:wrap;margin-block:12px}
+#detail[data-collection=normal] .guide-actions a.work-link {flex:auto;margin:0;text-align:center;justify-content:center;text-decoration:none}
+#detail[data-collection=normal] .shelf-title {font-size:18px;line-height:1.5;overflow-wrap:anywhere;margin:18px 0 6px}
+#detail[data-collection=normal] .shelf-welcome {white-space:pre-wrap;border-inline-start:3px solid #c19852;padding-inline-start:12px;font-size:16px;line-height:1.75;overflow-wrap:anywhere}
+#detail[data-collection=normal] :is(.detail-copy,.work-link) {overflow-wrap:anywhere}
+#roster[data-collection=normal] #roster-grid .sample-label {display:block;color:inherit;opacity:.87;font-size:12px}
+body[data-layout-page=gallery] #theater.theater:has(.journey-header) #article-theater .palace-return-row {display:none!important}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater:not([hidden]) {
+  --paper:#fff9e8; --ink:#234440; --gold:#b98c51;
+  background:linear-gradient(#0a2124a1,#0a2124db),url('../../journey/palace.webp') center / cover;
+  min-height:calc(100svh - 150px);gap:9px!important;padding:6px 0 18px!important;
+  color:var(--paper);
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater .edition-label {
+  width:min(92%,920px)!important;margin:0 auto!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater .edition-label>* {
+  color:#ffe9bf!important;font:500 clamp(11px,2.85vw,14px)/1.5 system-ui,sans-serif!important;
+  letter-spacing:.02em!important;white-space:normal!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater #stage:not([hidden]){
+  display:grid!important;isolation:isolate;position:relative!important;place-self:center;align-items:center;
+  width:min(100%,990px)!important;margin:0 auto!important;gap:0!important;
+  grid-template-rows:auto auto auto!important;grid-template-columns:100%!important;
+  height:auto!important;min-height:0!important;overflow:visible!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #room-world {
+  grid-area:1/1!important;position:relative!important;z-index:2;display:grid!important;place-items:center;container-type:normal!important;
+  height:auto!important;width:100%!important;overflow:visible!important;min-height:0!important;
+  padding:8px 0 12px!important;transform:none!important;background:none!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage :is(#room-world>:not(#artwork-open),.gallery-gap-scene),
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage :is(#room-world,.stage-caption)::before,
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage :is(#room-world,.stage-caption)::after {display:none!important}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #room-world #artwork-open {
+  position:relative!important;inset:auto!important;transform:none!important;margin:0!important;
+  width:min(74%,490px)!important;max-width:none!important;max-height:none!important;
+  border-radius:9px!important;background:linear-gradient(128deg,#eac185,#96663b 34%,#ffe2a6 55%,#976138)!important;
+  padding:6px!important;box-shadow:0 12px 18px #0007,0 0 0 1px #ffedbf!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal][data-portrait=true] #stage #room-world #artwork-open {
+  width:min(58%,245px)!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage .stage-navigation {
+  grid-area:1/1!important;z-index:6!important;position:relative!important;align-self:center;
+  inset:auto!important;pointer-events:none;max-width:595px!important;margin:auto!important;
+  width:100%!important;padding:0 3px!important;box-sizing:border-box;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage .stage-navigation button {
+  pointer-events:auto!important;background:#072722e6!important;border:1px solid #f7d997!important;
+  color:#fff7d9!important;min-width:40px!important;max-width:11.8%!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage .stage-caption {
+  grid-area:2/1!important;position:relative!important;inset:auto!important;transform:none!important;
+  width:min(94%,530px)!important;padding:14px 16px 8px!important;margin:5px auto 0!important;
+  color:var(--ink)!important;background:var(--paper)!important;box-sizing:border-box;
+  border:1px solid #c79a57!important;border-bottom:0!important;border-radius:17px 17px 0 0!important;
+  text-align:center;overflow:visible!important;box-shadow:none!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage :is(#room-title,#creator-name,#creator-name>*){
+  color:var(--ink)!important;overflow-wrap:anywhere;white-space:normal!important;letter-spacing:.025em!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #room-title {
+  font:700 clamp(18px,4.7vw,23px)/1.35 "Yu Mincho",serif!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #creator-name>span {
+  display:block!important;font:700 clamp(15px,4.2vw,19px)/1.5 system-ui,sans-serif!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #creator-name>small {
+  display:block!important;font:500 13px/1.5 system-ui,sans-serif!important;color:#805121!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #ordinary-preview {
+  grid-area:3/1;width:min(94%,530px);border:1px solid #c79a57;
+  background:linear-gradient(var(--paper),#f7edce);color:var(--ink);border-top:0;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater .stage-footer {
+  display:block!important;margin:4px auto auto!important;background:#f7f6e6ef!important;max-width:min(94%,740px)!important;
+  padding:6px 8px!important;border-radius:14px;align-self:center;
+}
+@media (min-width:850px){
+  body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater #stage:not([hidden]){
+    grid-template-rows:auto auto!important;grid-template-columns:54% 46%!important;
+  }
+  body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage :is(#room-world,.stage-navigation) {grid-area:1/1/3/2!important}
+  body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage .stage-caption {grid-area:1/2!important;align-self:end}
+  body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #ordinary-preview {grid-area:2/2;align-self:start}
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage .stage-navigation button span {
+  color:inherit!important;opacity:1!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #artwork-open #artwork-fallback:not([hidden]) {
+  color:#fff7e8!important;background:linear-gradient(#13293888,#132938da),url('../../journey/palace.webp') center / cover!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #stage #artwork-open #artwork-fallback>* {
+  color:inherit!important;text-shadow:0 1px 3px #000;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater #room-dots {
+  margin:0!important;padding:0 3px!important;height:auto!important;
+  min-height:0!important;border:none!important;gap:4px!important;justify-content:safe center!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater #room-dots .room-dot {
+  color:#21433f!important;width:60px!important;flex:0 0 60px!important;height:65px!important;
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater #room-dots .room-dot .door-byline {
+  display:block!important;position:absolute!important;inset:auto 0 2px!important;
+  font:600 11px/1.45 system-ui,sans-serif!important;color:#193637!important;
+  width:100%!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;
+  border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;height:auto!important;
+
+}
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] .architectural-frame,
+body[data-layout-page=gallery] #theater.theater[data-mode=normal] #room-dots::before {display:none!important}
+#detail[data-collection=normal] .detail-image-loading[hidden] {display:none!important}
+#detail[data-collection=normal] #detail-content .profile-fallback {
+  background:linear-gradient(#13293870,#132938de),url('../../journey/palace.webp') center / cover!important;
+  border-radius:10px;color:#ffe5af!important;
+}
+@media (min-width:850px) {
+  :root body #theater.theater>.masthead.journey-header {
+    display:grid!important;grid-template-columns:minmax(385px,1fr) 1fr!important;
+    grid-template-rows:auto auto!important;gap:5px 12px!important;
+  }
+  :root body #theater.theater>.masthead.journey-header #journey-heading {grid-area:1/1}
+  :root body #theater.theater>.masthead.journey-header #palace-actions {grid-area:1/2;border:0}
+  :root body #theater.theater>.masthead.journey-header #castle-exit-panel {grid-area:2/1/3/3;width:100%!important}
+  body[data-layout-page=gallery] #theater.theater[data-mode=normal] #article-theater:not([hidden]){
+    min-height:calc(100svh - 112px);padding-top:clamp(14px,4svh,45px)!important;gap:16px!important;
+  }
+}
+body[data-layout-page=gallery] #theater[data-door-id^="atelier-"] #stage #room-world #artwork-image {object-fit:cover!important}
+#palace-menu>a:not([hidden]) {justify-content:space-between;text-align:left}
+#palace-menu>a:not([hidden])::after {content:'›';font:22px/1 serif;color:var(--gate-gold)}
+#palace-menu>a[target=_blank]:not([hidden])::after {content:'↗';font-size:16px}
+#palace-menu>a[href$="#join"]:not([hidden]) {color:var(--gate-gold);border-color:var(--gate-gold)}
+#ordinary-about {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+#theater[data-mode=halloween] #artwork-open #artwork-fallback:not([hidden]) {
+  background:linear-gradient(#1d0f3755,#1b1131cb),url('./assets/palace/magic-courtyard.webp') center / cover!important;
+  text-shadow:0 1px 6px #000;
 }

@@ -53,7 +53,7 @@ let viewController=null,lastTownFrame=null,battleBackdropId=null,townWorldModule
 let eyeControlSignature=null;let cameraOffsetY=0;const eyeCamera=createTownEyeCamera();
 let direction=null,canvasPointer=null,worldTime=0,displayPreferences=null,layoutPreferences=null,resizeFrame=null;const keys=new Set(),held=new Set(),bindings=[];
 const audio=createTownAudio({onChange:updateAudioUI});
-const session=createTownSession({store,onNotice:notify,onWalk:()=>globalThis.AtelierJourney?.visit({zone:'city',id:'town',title:'星灯りの街を歩いた',art:'halloween-exhibition/preview/assets/home/adventure-creators.jpg'}),onChange:snapshot=>{if(snapshot.save)saveStatus(snapshot.save);updateHUD();}});
+const session=createTownSession({store,onNotice:notify,onWalk:()=>globalThis.AtelierJourney?.visit({zone:'halloween',id:'town',title:'ハロウィンの作家街を歩いた',art:'halloween-exhibition/preview/assets/home/adventure-creators.jpg'}),onChange:snapshot=>{if(snapshot.save)saveStatus(snapshot.save);updateHUD();}});
 const sceneRecovery=createTownSceneRecovery({onPause(){loop.stop();try{clearInput();}finally{audio.stop({resetVolume:true});}},onRetry(){clearInput();renderer?.invalidate?.();viewController?.snapshot().view?.invalidate?.();minimapSignature='';loop.start();},onExit:prepareExit});
 function motion(){return settings.motion&&!reduced.matches;}
 function notify(text){if(!text)return;$('town-toast').textContent=text;$('town-toast').dataset.visible='true';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('town-toast').dataset.visible='false',4200);}
@@ -103,7 +103,7 @@ function applyInteraction(result,targetId){
  if(result.transition){eyeCamera.sync(result.state,{reset:true});const room=getTownMap(result.state.mapId);if(room.creatorHome){
    const home=room.creatorHome;
    readingJourney?.visit(home.creatorId);
-   globalThis.AtelierJourney?.visit({zone:'city',id:'house-'+home.creatorId,title:home.homeLabel,name:home.creatorName,art:'halloween-exhibition/preview/assets/palace/palace-interior.webp'});
+   globalThis.AtelierJourney?.visit({zone:'halloween',id:'house-'+home.creatorId,title:home.homeLabel,name:home.creatorName,art:'halloween-exhibition/preview/assets/palace/palace-interior.webp'});
   }
   renderer?.invalidate?.();panel.close();clearInput();notify(result.notice||room.name);return;}
  if(result.dialogue){showDialogue(result.dialogue,targetId);return;}
@@ -127,7 +127,7 @@ function travelThroughFutureGate(){
  if(reduced.matches)location.assign(next);
  else setTimeout(()=>location.assign(next),540);
 }
-function showCastleReturn(){beginPanel('城へ戻りますか。');content.append(el('p','街の記録を保存して、宮殿の入口へ戻ります。城の中の冒険は、街とは別の記録で続けられます。'));const link=el('a','城へ戻る','button-link primary');link.href='../?return=palace';link.onclick=prepareExit;content.append(link,button('街歩きを続ける',closePanel));}
+function showCastleReturn(){beginPanel('ハロウィンの宮殿へ');content.append(el('p','作家街の冒険を保存して、宮殿でハロウィン企画の展示を見られます。'));const link=el('a','宮殿の展示へ','button-link primary');link.href='../?theme=halloween';link.onclick=prepareExit;content.append(link,button('街歩きを続ける',closePanel));}
 const pageReload=createReloadControl({save:()=>session.snapshot().battle?{ok:false,notice:'対戦を終えてから再読み込みしてください。'}:session.save(),beforeReload:()=>{clearInput();audio.stop({resetVolume:true});},onState:state=>{$('town-mode-reload').disabled=state.busy;$('town-mode-message').textContent=state.message;}});
 function prepareReadingJourney(){
  const people=CREATOR_HOMES.filter(home=>home.creatorId!=='ss_yr').concat(CREATOR_HOMES.filter(home=>home.creatorId==='ss_yr')).map(home=>{const person=characterArt?.creatorPage?.(home.creatorId);return person?{...person,name:home.creatorName}:null;}).filter(Boolean);
@@ -138,16 +138,16 @@ function readingProgress(state){
  if(journey.complete)return {title:'終章　物語の灯りがつながった',objective:`${journey.readCount}人の作品を巡りました。好きな家を、また訪ねてみよう。`,completed:true};
  const person=journey.selected,home=getCreatorHome(person?.id),row=home?.gridRow||1,col=home?.gridColumn||1;
  const room=getTownMap(state.mapId).creatorHome;
- const objective=room?`${room.creatorName}のアトリエ。光る手紙をタップ。本人や作品机を調べて記事へ。南の扉から家の前へ。小パネル「街へ戻る」で広場へ戻れます。`:state.mapId==='creator-quarter'?`北から${row}列目・西から${col}軒目の「${person.name}の家」へ。玄関で「家の中へ入る」を選ぼう。`:state.mapId==='lantern-town'?`金色の道案内「参加者の家 →」をたどって住宅街へ。「${person.name}の家」に招待状が届いています。`:'街の金色の道案内から、参加者の家へ向かおう。';
+ const objective=room?`${room.creatorName}のアトリエ。光る封筒で手紙を開こう。展示キャラや作品机から記事へ。南の扉から家の前へ。`:state.mapId==='creator-quarter'?`北から${row}列目・西から${col}軒目の「${person.name}の家」へ。玄関で「家の中へ入る」を選ぼう。`:state.mapId==='lantern-town'?`金色の道案内をたどり、展示通りの「${person.name}の家」へ。`:'作家街の金色の道案内から、展示通りへ向かおう。';
  return {title:`記事巡り　${journey.readCount}/${journey.total}人の物語`,objective,completed:false};
 }
 function appendReadingMark(creatorId,url,link){
  const person=readingJourney?.snapshot().people.find(person=>person.id===creatorId);const work=person?.works.find(item=>item.url===url);if(!work)return;
- const cafe=el('a','しおりを持って水辺のカフェへ','button-link reading-cafe');
+ const cafe=el('a','運河の街へ出て水辺のカフェへ','button-link reading-cafe');
  cafe.href='../diorama-city/?spot=cafe.reading';cafe.hidden=!person.readURLs.includes(url);
  const marked=person.readURLs.includes(url),mark=button(marked?'読んだしるしを残しました':'読んだしるしを残す',()=>{
   if(!readingJourney.markRead(creatorId,url))return;
-  globalThis.AtelierJourney?.visit({zone:'city',id:'read-'+url.split('/').at(-1),title:work.title,name:person.name,url,art:'halloween-exhibition/preview/assets/palace/host-invitation.webp'});
+  globalThis.AtelierJourney?.visit({zone:'halloween',id:'read-'+url.split('/').at(-1),title:work.title,name:person.name,url,art:'halloween-exhibition/preview/assets/palace/host-invitation.webp'});
   cafe.hidden=false;mark.textContent='読んだしるしを残しました';mark.disabled=true;readingJourney.select(creatorId);readingJourney.next();const state=readingJourney.snapshot();notify(state.complete?'みんなの物語の灯りがつながりました。':`読んだしるしを残しました。次は${state.selected.name}の物語へ。`);updateHUD();
  });mark.className='reading-mark';mark.disabled=marked||!person.openedURLs.includes(url);
  link.addEventListener('click',()=>{readingJourney.openArticle(creatorId,url);const current=readingJourney.snapshot().people.find(person=>person.id===creatorId);mark.disabled=!current||current.readURLs.includes(url)||!current.openedURLs.includes(url);updateHUD();});content.append(mark,cafe);
@@ -158,20 +158,21 @@ function drawReadingWaypoint(canvas,state){
 }
 function showJournal(){
  const journey=readingJourney?.snapshot();if(!journey?.total){showTownJournal();return;}
- beginPanel('招待状と物語の手帳',{kind:'reading',eyebrow:'A LETTER TO YOUR NEXT STORY'});content.append(el('p','街に届いた招待状を手がかりに、参加者の家で作品を見つけよう。訪ねる順番は自由です。','dialogue-text'));
+ beginPanel('招待状と物語の手帳',{kind:'reading',eyebrow:'ハロウィンの作家街　／　作品巡り'});content.append(el('p','ハロウィン企画の作品を読みに行こう。17軒の手紙集めとは別に、記事を読んだ作家の数を記録します。','dialogue-text'));
  const progress=el('progress');progress.max=journey.total;progress.value=journey.readCount;progress.setAttribute('aria-label',`読んだしるし ${journey.readCount}/${journey.total}`);content.append(progress,el('p',`${journey.readCount}/${journey.total}人の物語に、読んだしるしが灯りました。`));
  if(journey.complete)content.append(el('p','物語の灯りが、街をひと巡りしました。好きな作品をまた読みに行こう。','dialogue-text'));
  const list=el('div',undefined,'reading-list');for(const person of journey.people){const home=getCreatorHome(person.id),card=el('section',undefined,'town-card');card.dataset.status=person.read?'complete':person.selected?'active':'available';card.append(el('h3',person.name),el('p',home.homeLabel),el('p',person.read?'読んだしるしが灯っています。':person.visited?'家を訪ねました。次は参加作品を読みに行こう。':'招待状が届いています。'),button(person.selected?'いまの行き先':'この人の家を行き先にする',()=>{readingJourney.select(person.id);showJournal();}),button('作品のページをひらく',()=>showCreatorHome(person.id)));list.append(card);}content.append(list,el('p','記事を開いた後、読み終えたら「読んだしるしを残す」を選べます。作品準備中の方にも家とプロフィールがあります。','subtle'),button('街の地図を見る',showMap),button('街の依頼を見る',showTownJournal),button('街歩きに戻る',closePanel));
 }
 function showMenu(){
- beginPanel('メニュー',{kind:'menu',eyebrow:'星灯りの街'});const progress=readingProgress(session.snapshot().state);content.append(el('p',progress.title,'game-menu-progress'));
+ beginPanel('メニュー',{kind:'menu',eyebrow:'ハロウィンの作家街　／　企画展示'});const progress=readingProgress(session.snapshot().state);content.append(el('p',progress.title,'game-menu-progress'));
  const menu=el('div',undefined,'town-menu');menu.dataset.gameMenu='true';menu.setAttribute('aria-label','探索メニュー');
  const lanternButton=button(settings.lantern?'ランタン ON':'ランタン OFF',()=>{toggleLantern();lanternButton.textContent=settings.lantern?'ランタン ON':'ランタン OFF';lanternButton.setAttribute('aria-pressed',String(settings.lantern));});lanternButton.setAttribute('aria-pressed',String(settings.lantern));
  menu.append(button('地図',showMap),lanternButton,button('歩く速さ',showWalkingSpeed),button('パッド・拡大縮小',showControlSettings),button('明るさ・音・表示',showSettings));
  for(const [label,action]of[['クリエイター宅を選ぶ',showCreatorHomes],['街の仲間',showVisitors],['物語の手帳',showJournal],['街の依頼（寄り道）',showTownJournal],['持ち物',showInventory],['記録・バックアップ',showSave]])menu.append(button(label,action));
- for(const [label,href]of[['魔法の入口','../../../'],['黄金世代の広場','../../../#flags'],['参加方法','../../../#join'],['思い出アルバム','../../../#album'],['近未来街区','../diorama-city/?arrival=gate'],['ハロウィンの宮殿','../?theme=halloween']]){
+ for(const [label,href]of[['運河の街へ','../diorama-city/?arrival=gate'],['企画一覧','../../../#events'],['マンションへ','../../../tower/'],['ハロウィンの宮殿','../?theme=halloween'],['魔法の入口','../../../'],['黄金世代の広場','../../../#flags'],['参加方法','../../../#join'],['思い出アルバム','../../../#album']]){
   const link=el('a',label,'button-link');link.href=href;menu.append(link);
  }
+ if(typeof townLetters!=='undefined')menu.append(button('作家街の手紙を開く',()=>townLetters.show()));
  const compare=el('a','キャラ見比べ','button-link');compare.href='../characters/';compare.target='_blank';compare.rel='noopener noreferrer';menu.append(compare,button('操作と物語について',showHelp));
  const scenery=renderer?.status?.();if(scenery?.failed?.length)menu.append(button('街の景色を読み込み直す',()=>{closePanel();void renderer?.retry?.().then(()=>{renderer?.invalidate?.();notify(renderer?.status?.().failed?.length?'読み込めない景色があります。もう一度お試しください。':'街の景色を読み込み直しました。');});}));
  menu.append(button('画面レイアウト・パッド位置',showMenuLayoutSettings),pageReload.element,button('城へ戻る',showCastleReturn),button('探索に戻る',closePanel));content.append(menu);
@@ -181,16 +182,16 @@ function showMenuLayoutSettings(){
 }
 
 function showVisitor(id){
- const visitor=characterArt?.visitor(id);if(!visitor||visitor.interactive===false)return;beginPanel(visitor.name,{kind:'visitor',eyebrow:'FRIENDS OF THE ATELIER'});if(visitor.label!==visitor.name)content.append(el('h3',visitor.label));content.append(el('p',visitor.greeting,'dialogue-text'),el('p',characterArt.fictionNotice,'subtle'));
+ const visitor=characterArt?.visitor(id);if(!visitor||visitor.interactive===false)return;beginPanel(visitor.name,{kind:'visitor',eyebrow:'ハロウィン企画の展示キャラクター'});if(visitor.label!==visitor.name)content.append(el('h3',visitor.label));content.append(el('p',visitor.greeting,'dialogue-text'),el('p',characterArt.fictionNotice,'subtle'));
  const guest=visitor.participationRole==='profile-guest';if(guest)content.append(el('p','参加作品は投稿待ちです。公式プロフィールからご覧ください。','subtle'));
  const links=guest?[]:visitor.articleLinks||[];const unique=new Set();for(const item of links){if(unique.has(item.url))continue;unique.add(item.url);const link=el('a',item.title||'参加記事を読む ↗','button-link');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';content.append(link);appendReadingMark(visitor.creatorId,item.url,link);}
  if(visitor.profileURL){try{const url=new URL(visitor.profileURL);if(url.protocol==='https:'&&url.hostname==='note.com'&&!url.port&&!url.username&&!url.password){const link=el('a','公式プロフィールを見る ↗','button-link');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';content.append(link);}}catch{}}
- if(getCreatorHome(visitor.creatorId))content.append(button('この人の家・参加作品を見る',()=>showCreatorHome(visitor.creatorId)));
+ if(getCreatorHome(visitor.creatorId))content.append(button('このキャラクターの展示と作品を見る',()=>showCreatorHome(visitor.creatorId)));
  content.append(button('街の仲間を見る',showVisitors),button('クリエイターエリアへ',visitCreatorQuarter),button('クリエイター宅を選ぶ',showCreatorHomes),button('街を歩く',closePanel));
 }
 function showCreatorHome(creatorId){
  const home=getCreatorHome(creatorId),person=characterArt?.creatorPage(creatorId);if(!home||!person)return;
- readingJourney?.visit(creatorId);beginPanel(`${home.creatorName}のクリエイターページ`,{kind:'creator-home',eyebrow:home.homeLabel});
+ readingJourney?.visit(creatorId);beginPanel(`${home.creatorName}のクリエイターページ`,{kind:'creator-home',eyebrow:'ハロウィン企画展　／　'+home.homeLabel});
  const identity=el('section',undefined,'creator-home-identity');
  if(person.avatar){const image=el('img');image.src=new URL(person.avatar,new URL('../',import.meta.url)).href;image.alt=`${person.name}のプロフィール画像`;image.width=96;image.height=96;image.decoding='async';image.onerror=()=>image.remove();identity.append(image);}
  identity.append(el('h3',person.name));content.append(identity,el('p',home.description||home.homeLabel,'dialogue-text'),button('この家へ行く',()=>visitCreatorHome(creatorId)));
@@ -205,12 +206,12 @@ function showCreatorHome(creatorId){
   const gallery=el('a','ハロウィンの宮殿で展示を見る','button-link');
   gallery.href='../?theme=halloween&creator='+encodeURIComponent(creatorId);content.append(gallery);
  }
- content.append(el('p','家の名前や飾りは、この街のために作った演出です。','subtle'),button('ほかの参加者の家を見る',showCreatorHomes),button('街歩きに戻る',closePanel));
+ content.append(el('p','この家はハロウィン企画のために描いた架空の展示室です。','subtle'),button('ほかの参加者の家を見る',showCreatorHomes),button('街歩きに戻る',closePanel));
 }
 function showCreatorHomes(){
- beginPanel('クリエイター宅へ',{kind:'homes',eyebrow:'CREATORS’ QUARTER'});content.append(el('p',`${CREATOR_HOMES.length}人それぞれの家とアトリエが並ぶ住宅街。「この家へ行く」で玄関前へ。扉から室内へ入って、本人や作品机を調べてみよう。`,'dialogue-text'),button('クリエイターエリアへ行く',visitCreatorQuarter, 'primary'));
+ beginPanel('クリエイター宅へ',{kind:'homes',eyebrow:'ハロウィン企画展　／　展示通り'});content.append(el('p',`${CREATOR_HOMES.length}軒すべてがハロウィン企画展のアトリエ。「この家へ行く」で玄関に移動します。部屋の光る封筒や作品机を調べてみよう。`,'dialogue-text'),button('クリエイターエリアへ行く',visitCreatorQuarter, 'primary'));
  const search=el('input');search.type='search';search.placeholder='クリエイター名・家の名前で検索';search.setAttribute('aria-label','クリエイター宅を検索');const count=el('p',`${CREATOR_HOMES.length}件の家`,'subtle');count.setAttribute('role','status');content.append(search,count);
- const list=el('div',undefined,'inventory-list');for(const home of CREATOR_HOMES){const card=el('section',undefined,'town-card');card.style.setProperty('--home-color',home.homePalette?.roof||'#bca56b');if(typeof townLetters!=='undefined')card.append(townLetters.portrait(home));card.append(el('h3',home.creatorName),el('p',home.homeLabel),button('この家へ行く',()=>visitCreatorHome(home.creatorId),'primary'));const available=!!characterArt?.creatorPage(home.creatorId);const page=button('クリエイターページを見る',()=>showCreatorHome(home.creatorId));page.disabled=!available;card.append(page);list.append(card);}search.oninput=()=>{const query=search.value.trim().normalize('NFKC').toLocaleLowerCase('ja');let matches=0;for(const [index,card]of Array.from(list.children).entries()){const home=CREATOR_HOMES[index];card.hidden=!`${home.creatorName} ${home.homeLabel}`.normalize('NFKC').toLocaleLowerCase('ja').includes(query);if(!card.hidden)matches++;}count.textContent=matches?`${matches}件の家`:'見つかりません。別の名前で検索してください。';};content.append(list,el('p','街中の「参加者の家 →」の門から、歩いて住宅街へ入ることもできます。','subtle'),button('現在地の地図を見る',showMap),button('街歩きに戻る',closePanel));
+ const list=el('div',undefined,'inventory-list');for(const home of CREATOR_HOMES){const card=el('section',undefined,'town-card');card.style.setProperty('--home-color',home.homePalette?.roof||'#bca56b');if(typeof townLetters!=='undefined')card.append(townLetters.portrait(home));card.append(el('h3',home.creatorName),el('p',home.homeLabel),button('この家へ行く',()=>visitCreatorHome(home.creatorId),'primary'));const available=!!characterArt?.creatorPage(home.creatorId);const page=button('クリエイターページを見る',()=>showCreatorHome(home.creatorId));page.disabled=!available;card.append(page);list.append(card);}search.oninput=()=>{const query=search.value.trim().normalize('NFKC').toLocaleLowerCase('ja');let matches=0;for(const [index,card]of Array.from(list.children).entries()){const home=CREATOR_HOMES[index];card.hidden=!`${home.creatorName} ${home.homeLabel}`.normalize('NFKC').toLocaleLowerCase('ja').includes(query);if(!card.hidden)matches++;}count.textContent=matches?`${matches}件の家`:'見つかりません。別の名前で検索してください。';};content.append(list,el('p','作家街の広場から、展示通りの門をくぐって歩いて来られます。','subtle'),button('現在地の地図を見る',showMap),button('街歩きに戻る',closePanel));
 }
 function visitCreatorQuarter(){
  if(!ready)return;const result=session.visitCreatorQuarter();if(!result)return;returnFocus=$('town-webgl').hidden?$('town-canvas'):$('town-webgl');applyInteraction(result);
@@ -222,7 +223,7 @@ function visitCreatorHome(creatorId=readingJourney?.snapshot().selected?.id||CRE
  ($('town-webgl').hidden?$('town-canvas'):$('town-webgl')).focus({preventScroll:true});
 }
 function showVisitors(){
- beginPanel('街に集まった仲間');content.append(el('p','星灯りの街の通りやアトリエで、企画に集まった仲間たちに会えます。','subtle'));const groups=new Map();for(const visitor of characterArt?.visitors()||[]){if(!groups.has(visitor.creatorId))groups.set(visitor.creatorId,[]);const members=groups.get(visitor.creatorId),sourceId=visitor.sourceCharacterId||visitor.id;if(!members.some(member=>(member.sourceCharacterId||member.id)===sourceId))members.push(visitor);}
+ beginPanel('展示キャラクター図鑑');content.append(el('p','ハロウィン企画に登場するキャラクターたちです。会話や作品のリンクを開けます。','subtle'));const groups=new Map();for(const visitor of characterArt?.visitors()||[]){if(!groups.has(visitor.creatorId))groups.set(visitor.creatorId,[]);const members=groups.get(visitor.creatorId),sourceId=visitor.sourceCharacterId||visitor.id;if(!members.some(member=>(member.sourceCharacterId||member.id)===sourceId))members.push(visitor);}
  const list=el('div',undefined,'inventory-list');for(const members of groups.values()){const card=el('section',undefined,'town-card');card.append(el('h3',members[0].name));if(members[0].participationRole==='profile-guest')card.append(el('p','作品は投稿待ち・公式プロフィールから参加','subtle'));for(const visitor of members.filter(person=>person.interactive!==false))card.append(button(visitor.label+'と話す',()=>showVisitor(visitor.id)));list.append(card);}const status=characterArt?.status();if(status?.failed)content.append(el('p','一部の仲間の姿を読み込めませんでした。名前から会話と記事・プロフィールを開けます。','subtle'),button('仲間の姿を読み込み直す',()=>{characterArt.retryVisitors();closePanel();notify('近くの仲間の姿をもう一度準備します。');}));content.append(list,el('p',characterArt?.fictionNotice||'会話はゲーム内の創作です。','subtle'),button('メニューに戻る',showMenu));
 }
 function showTownJournal(){
@@ -236,7 +237,7 @@ function showInventory(){
  const list=el('div',undefined,'inventory-list');for(const item of townInventory(state)){const card=el('section',undefined,'town-card');card.append(el('h3',item.name),el('strong',`× ${item.count}`,'inventory-count'),el('p',item.description));list.append(card);}if(!list.children.length)list.append(el('p','今は、身軽な旅支度です。'));content.append(list,el('p','星蜜の小瓶は戦闘中に使えます。街の宿屋やベンチでは、休んで体力を戻せます。','subtle'),button('メニューに戻る',showMenu));
 }
 function showMap(){
- const state=session.snapshot().state,map=getTownMap(state.mapId);beginPanel(map.name||'街の地図');const canvas=el('canvas',undefined,'town-map-large');canvas.width=960;canvas.height=720;canvas.setAttribute('aria-label',`${map.name}の地図。三角が現在位置です。`);content.append(canvas);renderer?.drawMap(canvas,state);drawReadingWaypoint(canvas,state);content.append(el('p',state.mapId==='creator-quarter'?'参加者の家が並ぶ住宅街です。各玄関から室内へ入れます。南の広場の結界をくぐると近未来街区へ進みます。東・西・南の並木道から星灯りの街へ戻れます。':state.mapId==='lantern-town'?'クリエイターエリアへは東・西・南の並木道を歩いて進めます。画面の「クリエイターエリアへ」でも広場へ移動できます。城門は北、従来の案内門は広場の西側です。建物の扉に近づき「入る」を選ぶと室内へ進めます。':'現在いる建物の見取り図です。出口の扉へ近づき、調べると通りへ戻れます。','subtle'),el('p','金色の輪は、次に訪ねる場所です。','subtle'),button('物語の手帳を開く',showJournal),button('クリエイターエリアへ',visitCreatorQuarter),button('クリエイター宅を選ぶ',showCreatorHomes),button('街を歩く',closePanel));
+ const state=session.snapshot().state,map=getTownMap(state.mapId);beginPanel(map.name||'街の地図');const canvas=el('canvas',undefined,'town-map-large');canvas.width=960;canvas.height=720;canvas.setAttribute('aria-label',`${map.name}の地図。三角が現在位置です。`);content.append(canvas);renderer?.drawMap(canvas,state);drawReadingWaypoint(canvas,state);content.append(el('p',state.mapId==='creator-quarter'?'展示通りの玄関から各アトリエへ。南の広場の結界から運河の街へ出られます。東・西・南の並木道を歩くと作家街の広場に戻ります。':state.mapId==='lantern-town'?'クリエイターエリアへは東・西・南の並木道を歩いて進めます。画面の「クリエイターエリアへ」でも広場へ移動できます。城門は北、従来の案内門は広場の西側です。建物の扉に近づき「入る」を選ぶと室内へ進めます。':'現在いる建物の見取り図です。出口の扉へ近づき、調べると通りへ戻れます。','subtle'),el('p','金色の輪は、次に訪ねる場所です。','subtle'),button('物語の手帳を開く',showJournal),button('クリエイターエリアへ',visitCreatorQuarter),button('クリエイター宅を選ぶ',showCreatorHomes),button('街を歩く',closePanel));
 }
 function setSceneZoom(value,{persist=true}={}){cameraZoom=normalizeCameraZoom(value);if(persist)saveCameraZoom('town',cameraZoom);updateCameraButton();renderer?.invalidate?.();viewController?.snapshot().view?.invalidate?.();}
 function showControlSettings(){beginPanel('パッド・拡大縮小');content.append(createControlSettings({getMode:()=>padMode,setMode:value=>{clearInput();padMode=savePadMode(value).mode;padBinding?.refresh();},getZoom:()=>cameraZoom,setZoom:setSceneZoom}),button('街歩きに戻る',closePanel));}
@@ -268,7 +269,7 @@ function showSave(){
  const review=el('div');row.append(button('貼り付けた本文を確認',()=>{review.replaceChildren();const parsed=importTownState(text.value);if(!parsed.ok){message.textContent=parsed.notice||'この街のバックアップ形式ではありません。今の記録は変更していません。';return;}const next=parsed.state,progress=townProgress(next);review.append(el('p',`${progress.title}／体力${next.hp}/${next.maxHp}／${next.coins}ルーメン。この記録で街歩きの続きを置き換えます。`),button('確認した記録を復元する',()=>{const result=store.replace?store.replace(next):store.save(next);if(!result.ok){message.textContent=result.notice;return;}session.replace(next);eyeCamera.sync(next,{reset:true});message.textContent='街の記録を復元しました。';review.replaceChildren();renderer?.invalidate?.();},'primary'));message.textContent='内容を確認し、復元するボタンを押してください。';}));
  box.append(label,text,row,review,el('p','復元は街の記録だけを変更します。宮殿・展示・城の中の進行は対象外です。','subtle'));content.append(box,button('最初から歩く…',()=>{review.replaceChildren(el('p','街の物語と持ち物を最初からにします。今の続きを残す場合は、先にバックアップを保存してください。'),button('街を最初から始める',()=>{const next=initialTownState(),result=store.replace?store.replace(next):store.save(next);if(!result.ok){message.textContent=result.notice;return;}session.replace(next);eyeCamera.sync(next,{reset:true});renderer?.invalidate?.();closePanel();notify('街で新しい旅を始めました。');}));}),button('メニューに戻る',showMenu));
 }
-function showHelp(){beginPanel('星灯りの街へ');content.append(button('参加者の家を見に行く',()=>visitCreatorHome(),'primary'),el('p','展示に参加した作者の家に、一通ずつ手紙が届いています。街中の金色の道案内から住宅街へ進み、参加者の家の中へ。キャラと話したり、各アトリエの作品机から記事を読みに行こう。次の行き先は、画面上の物語の手帳に載っています。街の住人の依頼やバトルも、寄り道で楽しめます。','dialogue-text'));const keys=el('dl',undefined,'help-keys');for(const [key,text]of[['屋外目線視点','目線の高さで歩きます。画面をドラッグして見回し、↑↓で前後、←→で旋回。W/Sで前後、A/Dで横移動。'],['見下ろし・遠景・屋内','矢印 / WASDで東西南北へ歩きます。屋内は家の全体が見える俯瞰です。'],['E / Enter','目の前の人と話す・扉や物を調べる'],['M','街の地図'],['J / I','旅の手帳 / 持ち物'],['L','ランタンのON / OFF'],['Esc','メニューを開く・街へ戻る'],['戦闘 1〜5','攻撃・守る・灯り・星蜜・退く']])keys.append(el('dt',key),el('dd',text));content.append(keys,el('p','街の住人と物語はゲーム内のフィクションです。展示の参加者本人の発言や経歴を表すものではありません。音・点滅・時間制限で驚かす演出はありません。','subtle'),button('街を歩く',closePanel,'primary'));}
+function showHelp(){beginPanel('ハロウィンの作家街の歩き方');content.append(button('参加者の家を見に行く',()=>visitCreatorHome(),'primary'),el('p','ここはハロウィン企画の展示会場です。「作家街の手紙」で家を選び、玄関で中へ入ったら、光る封筒をタップ。作品机から参加記事も開けます。「運河の街へ」の看板から通常の街へ出られます。','dialogue-text'));const keys=el('dl',undefined,'help-keys');for(const [key,text]of[['屋外目線視点','目線の高さで歩きます。画面をドラッグして見回し、↑↓で前後、←→で旋回。W/Sで前後、A/Dで横移動。'],['見下ろし・遠景・屋内','矢印 / WASDで東西南北へ歩きます。屋内は家の全体が見える俯瞰です。'],['E / Enter','目の前の人と話す・扉や物を調べる'],['M','街の地図'],['J / I','物語の手帳 / 持ち物'],['L','ランタンのON / OFF'],['Esc','メニューを開く・街へ戻る'],['戦闘 1〜5','攻撃・守る・灯り・星蜜・退く']])keys.append(el('dt',key),el('dd',text));content.append(keys,el('p','展示の家とキャラクターの会話は、この企画のための創作です。展示の参加者本人の発言や経歴を表すものではありません。音・点滅・時間制限で驚かす演出はありません。','subtle'),button('街を歩く',closePanel,'primary'));}
 const battleCommands=[['attack','灯杖で攻撃','灯り +1'],['guard','守る','次の攻撃を軽減・灯り +1'],['spark','星灯り','灯り 2・強い光'],['tonic','星蜜','体力 +28'],['escape','退く','街へ戻る']];
 async function prepareBattleArt(){
  void characterArt.ensureBattleScenery?.();
@@ -297,16 +298,16 @@ function updateHomeRoute(state){
  const canReturn=state.mapId==='creator-quarter'||!!map.creatorHome;
  route.dataset.returnToTown=String(canReturn);
  if(canReturn){
-  route.hidden=!ready;route.removeAttribute('aria-haspopup');route.setAttribute('aria-label','街へ戻る。星灯りの街の広場へ移動');
-  $('home-route-title').textContent='街へ戻る';$('home-route-detail').textContent='星灯りの街の広場へ';$('home-route-arrow').textContent='↩';$('home-route-arrow').style.transform='';homeRouteSignature='';return;
+  route.hidden=!ready;route.removeAttribute('aria-haspopup');route.setAttribute('aria-label','街へ戻る。作家街の広場へ移動');
+  $('home-route-title').textContent='街へ戻る';$('home-route-detail').textContent='作家街の広場へ';$('home-route-arrow').textContent='↩';$('home-route-arrow').style.transform='';homeRouteSignature='';return;
  }
  route.hidden=!ready;route.removeAttribute('aria-haspopup');
  $('home-route-arrow').textContent='⌂';$('home-route-arrow').style.transform='';
  $('home-route-title').textContent='クリエイターエリアへ';
- $('home-route-detail').textContent='広場へ移動 · 家を自由に巡る';
- route.setAttribute('aria-label','クリエイターエリアの広場へ移動');
+ $('home-route-detail').textContent='展示通りへ · 17軒を巡る';
+ route.setAttribute('aria-label','ハロウィンの展示通りへ移動');
 }
-function updateHUD(){const snapshot=session.snapshot(),state=snapshot.state,progress=readingProgress(state),map=getTownMap(state.mapId),target=contextTarget(),signature=[map.id,progress.title,progress.objective,target?.id,ready].join('|');if(signature===hudSignature)return;hudSignature=signature;$('panel-close').textContent=map.creatorHome?'← 室内に戻る':'← 街へ戻る';$('area-name').textContent=map.name;$('quest-title').textContent=progress.title;$('journal-open').title=progress.title+'：'+progress.objective;$('quest-objective').textContent=progress.objective;$('interact').disabled=!ready||!target;$('interact').textContent=target?(target.type==='creator-home'?`${getCreatorHome(target.creatorId)?.creatorName||'参加者'}の家の中へ入る`:target.type==='portal'?`${(target.name||target.label||'扉').replace(/へ$/,'')}へ`:target.name||target.label||'調べる'):'周りを歩く';$('interact').setAttribute('aria-label',target?`${target.name||target.label||'近くの対象'}を調べる`:'近くに調べる対象はありません');}
+function updateHUD(){const snapshot=session.snapshot(),state=snapshot.state,progress=readingProgress(state),map=getTownMap(state.mapId),target=contextTarget(),signature=[map.id,progress.title,progress.objective,target?.id,ready].join('|');if(signature===hudSignature)return;hudSignature=signature;$('panel-close').title=map.creatorHome?'室内に戻る':'作家街に戻る';$('area-name').textContent=map.name;$('quest-title').textContent=progress.title;$('journal-open').title=progress.title+'：'+progress.objective;$('quest-objective').textContent=progress.objective;$('interact').disabled=!ready||!target;$('interact').textContent=target?(target.type==='creator-home'?`${getCreatorHome(target.creatorId)?.creatorName||'参加者'}の家の中へ入る`:target.type==='portal'?`${(target.name||target.label||'扉').replace(/へ$/,'')}へ`:target.name||target.label||'調べる'):'周りを歩く';$('interact').setAttribute('aria-label',target?`${target.name||target.label||'近くの対象'}を調べる`:'近くに調べる対象はありません');}
 function fitCanvas(canvas){const ratio=canvasPixelRatio(canvas),width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}}
 function resize(){viewpointLayout.refresh();cameraOffsetY=townControlOffset(document.querySelector('.town-world').getBoundingClientRect(),$('town-pad').getBoundingClientRect(),document.querySelector('.viewpoint-control').getBoundingClientRect());if(!$('town-canvas').hidden)fitCanvas($('town-canvas'));renderer?.invalidate?.();viewController?.snapshot().view?.invalidate?.();if(battleCanvas&&!sceneRecovery.blocked)try{drawBattle();}catch(error){sceneRecovery.report(error);}}
 function scheduleResize(){if(resizeFrame!==null)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;const main=$('town-main'),{width,height}=main.getBoundingClientRect();main.dataset.townOrientation=width>=350&&width>height?'landscape':'portrait';main.dataset.townNarrow=String(width<340);main.dataset.townShort=String(height<300);resize();});}
@@ -332,6 +333,22 @@ $('town-mode-reload').onclick=()=>void pageReload.controller.run();
 $('lantern-toggle').onclick=toggleLantern;$('interact').onclick=()=>interact();$('menu-open').onclick=showMenu;$('journal-open').onclick=showJournal;$('inventory-open').onclick=showInventory;$('map-open').onclick=showMap;$('minimap-open').onclick=showMap;$('home-route').onclick=()=>{const map=getTownMap(session.snapshot().state.mapId);if(map.id==='creator-quarter'||map.creatorHome)returnToTown();else visitCreatorQuarter();};
 function prepareExit(){try{clearInput();}finally{try{audio.stop({resetVolume:true});}finally{session.save();}}}
 $('castle-return').addEventListener('click',prepareExit);
+function leaveExhibition(action){
+ try{prepareExit();}finally{
+  const nav=globalThis.AtelierNav;
+  if(nav?.[action])nav[action]();
+  else location.assign(action==='back'?'../diorama-city/?arrival=gate':'../../../');
+ }
+}
+function townBack(){
+ if(panel.open){closePanel();return;}
+ const map=getTownMap(session.snapshot().state.mapId);
+ if(ready&&(map.creatorHome||map.id==='creator-quarter')){returnToTown();return;}
+ leaveExhibition('back');
+}
+$('town-back').onclick=townBack;
+for(const node of document.querySelectorAll('[data-town-end]'))node.onclick=()=>leaveExhibition('end');
+for(const node of document.querySelectorAll('[data-town-install]'))node.onclick=()=>globalThis.AtelierNav?.install?.();
 window.addEventListener('blur',()=>{clearInput();audio.stop({resetVolume:true});});window.addEventListener('orientationchange',()=>{clearInput();scheduleResize();});
 window.addEventListener('pagehide',()=>{pageActive=false;releaseViewPreload();void viewController?.setMode('2d',{suspend:true});if(!ready)bootAbort?.abort();loop.stop();clearInput();audio.stop({resetVolume:true});session.save();});
 window.addEventListener('pageshow',()=>{pageActive=true;gateTransition=false;$('future-gate-transition').hidden=true;clearInput();padMode=readPadMode();padBinding?.refresh();audio.stop({resetVolume:true});resize();if(!ready&&bootAbort?.signal.aborted)void boot();else if(!document.hidden){loop.start();resumeTownView();}});

@@ -5,6 +5,7 @@
   const prefix = 'atelier-starlight-v1:';
   const preview = 'halloween-exhibition/preview/';
   const backdrops = {
+    sky: 'observatory/dome.webp',
     tower: 'tower/assets/sky-lounge.webp',
     city: preview + 'diorama-city/assets/street-market.webp',
     halloween: preview + 'assets/palace/magic-courtyard.webp',
@@ -54,7 +55,7 @@
       const url = new URL(path,home);
       if (!url.href.startsWith(home)) return '';
       const asset = url.href.slice(home.length).split(/[?#]/)[0];
-      return /^(?:tower\/(?:assets|published\/media)|halloween-exhibition\/preview|journey)\/[a-z0-9_./-]+\.(?:webp|jpe?g|png|avif|img)$/i.test(asset) ? asset : '';
+      return /^(?:observatory|tower\/(?:assets|published\/media)|halloween-exhibition\/preview|journey)\/[a-z0-9_./-]+\.(?:webp|jpe?g|png|avif|img)$/i.test(asset) ? asset : '';
     } catch { return ''; }
   }
   function artFor(event) {
@@ -67,7 +68,10 @@
     if (data.zone==='city' && id.startsWith('letter-')) title=title.replace(/^黒猫の手紙「/,'街の手紙「');
     if (!id || !title || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return null;
     const url = typeof data.url === 'string' && /^https:\/\/note\.com\/[\w-]+\/(?:n|m)\/[\w-]+(?:[?#].*)?$/i.test(data.url) ? data.url.split(/[?#]/)[0] : '';
-    return {zone:data.zone,id,title,name:clean(data.name,48),url,art:localImage(data.art),date:data.date};
+    // Old home and reading visits belong to the Halloween exhibition.
+    const zone=data.zone==='city' && /^(?:town$|house-|read-|letter-)/.test(id)?'halloween':data.zone;
+    if(zone==='halloween'&&id==='town')title='ハロウィンの作家街を歩いた';
+    return {zone,id,title,name:clean(data.name,48),url,art:localImage(data.art),date:data.date};
   }
   // One entry per destination per day, most recent first.
   function events() {
@@ -89,7 +93,7 @@
     const found = [
       recent.find(item=>item.zone==='city'),
       recent.find(item=>item.zone==='tower'),
-      recent.find(item=>['halloween','maze','palace'].includes(item.zone))
+      recent.find(item=>['sky','palace','maze','halloween'].includes(item.zone))
     ];
     const day = Math.floor(Date.parse(today())/86400000);
     const story = dateMessage[day%dateMessage.length];

@@ -542,6 +542,16 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const scene=roomStage(room,visitor.source,{traveler:traveler || visitor,loadTraveler,onTraveler,signal:controller.signal,inputRoot:dialog,preparedInterior:view.interior});
     const stage=scene.querySelector('.world-stage');stage.classList.add('shared-stage');stage.dataset.space=id;
     details.replaceChildren(make('p','',space.note));
+    if (id==='lobby'||id==='sky'||id==='owner') {
+      const places=make('nav','lounge-routes');
+      places.setAttribute('aria-label','夜の行き先');
+      const stars=make('a','observatory-link','✦ 星灯りの天文台へ ↗');
+      stars.href='../observatory/';
+      const events=make('a','events-link','企画一覧へ ↗');
+      events.href='../#events';
+      places.append(stars,events);
+      details.prepend(places);
+    }
     const controls=scene.querySelector('.world-control-dock');
     dock.hidden=false;dock.replaceChildren(controls);content.replaceChildren(scene);
 

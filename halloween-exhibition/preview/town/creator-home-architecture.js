@@ -352,7 +352,7 @@ export function buildCreatorHome({building,b,materials,resources,roofGeometry,ma
 
 /** A clear opening and a named sign make both ends of the new lane discoverable. */
 export function buildCreatorQuarterGate({portal,b,materials,resources,makeCanvas}){
-  const {x,z}=portal,bucket='gate-'+portal.id,label=portal.to==='creator-quarter'?'参加者の住宅街':'星灯りの街';
+  const {x,z}=portal,bucket='gate-'+portal.id,label=portal.to==='creator-quarter'?'作家の展示通り':'作家街の広場';
   for(const side of[-1,1]){
     const px=x+side*1.6;b.box(px,.16,z-.1,.59,.32,.64,materials.stone,0,bucket);b.box(px,1.34,z-.1,.26,2.5,.3,materials.wood,0,bucket);
     b.box(px,2.59,z-.1,.42,.16,.47,materials.gold,0,bucket);b.peak(px,2.84,z-.1,.35,.42,materials.roofPlum,bucket);

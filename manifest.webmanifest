@@ -1,0 +1,23 @@
+{
+  "id":"./",
+  "name":"魔法の入口｜無名S note Atelier",
+  "short_name":"魔法の入口",
+  "lang":"ja",
+  "start_url":"./?source=pwa",
+  "scope":"./",
+  "display":"standalone",
+  "orientation":"any",
+  "background_color":"#051329",
+  "theme_color":"#071831",
+  "description":"住人の部屋を訪ねて、運河の街で遊ぶ。無名S noteのクリエイター街。",
+  "icons":[
+    {"src":"halloween-exhibition/preview/assets/atelier-door-normal-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"halloween-exhibition/preview/assets/atelier-door-normal-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"halloween-exhibition/preview/assets/atelier-door-normal-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts":[
+    {"name":"マンション","url":"./tower/"},
+    {"name":"星灯りの天文台","url":"./observatory/"},
+    {"name":"企画の広場","url":"./#events"}
+  ]
+}

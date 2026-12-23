@@ -225,17 +225,19 @@ export function createTownSceneGeometry(map=getTownMap(),{materials=null,resourc
     if(map.id==='lantern-town'){
       const pennant=new THREE.ConeGeometry(.17,.45,4,1,false,Math.PI/4);
       pennant.rotateZ(Math.PI);resources.add(pennant);
-      const middle=32,rows=[15,21];
-      for(const z of rows){
+      // A shorter third string frames the way back to the ordinary district.
+      const rows=[[32,15,4.85],[32,21,4.85],[24.5,37,1.8]];
+      for(const [middle,z,half] of rows){
         for(const side of [-1,1]){
-          const x=middle+side*4.85;
+          const x=middle+side*half;
           b.round(x,1.95,z,.064,3.9,materials.wood);
           b.round(x,.19,z,.16,.38,materials.stone);
           b.round(x,3.75,z,.14,.24,materials.gold);
           b.ball(x,4,z,.14,.17,.14,materials.glass);
         }
-        for(let i=-19;i<=19;i++){
-          const x=middle+i*.25,y=3.15+.62*(i/19)**2;
+        const count=Math.floor(half/.25);
+        for(let i=-count;i<=count;i++){
+          const x=middle+i*.25,y=3.15+.62*(i/count)**2;
           b.box(x,y,z,.26,.052,.042,materials.gold);
           if(i%2)continue;
           if(i%4)b.instance(pennant,[materials.roofWarm,materials.roofTeal,materials.bookGold][Math.abs(i/2)%3],x,y-.24,z,1,1,.3);

@@ -50,7 +50,7 @@ function paintHouse(canvas,home){
 
 export function createTownLetters({beginPanel,content,el,button,visitCreatorHome,showCreatorHome,showCreatorHomes,closePanel,showHelp}){
  const gallery=document.getElementById('letter-gallery'),seal=document.getElementById('letter-seal');
- const square=document.getElementById('golden-square');
+ const square=document.getElementById('canal-gate');
  const key='mumei:town:cat-letters:v1';
  const found=new Set();
  try{
@@ -58,29 +58,50 @@ export function createTownLetters({beginPanel,content,el,button,visitCreatorHome
   if(Array.isArray(records))for(const home of CREATOR_HOMES)if(records.includes(home.creatorId))found.add(home.creatorId);
  }catch{}
  const href=(label,path)=>{const a=el('a',label);a.href=path;return a;};
- const plaza=()=>href('黄金世代の広場','../../../#flags');
- const join=()=>href('世代を問わず参加する','../../../#join');
+ function exits(){
+  const nav=el('nav',undefined,'exhibit-exits');
+  nav.setAttribute('aria-label','作家街から移動する');
+  for(const [label,path,scene] of [
+   ['ハロウィンの宮殿','../?theme=halloween','palace'],
+   ['運河の街へ','../diorama-city/?arrival=gate','canal'],
+   ['企画一覧','../../../#events','events'],
+   ['マンション','../../../tower/','tower'],
+   ['思い出アルバム','../../../#album','album'],
+   ['魔法の入口','../../../','home'],
+  ]){
+   const a=href(label,path);a.dataset.scene=scene;nav.append(a);
+  }
+  return nav;
+ }
  let current=null;
  function next(from){return CREATOR_HOMES.slice(from).concat(CREATOR_HOMES.slice(0,from)).find(home=>!found.has(home.creatorId))||CREATOR_HOMES[from%CREATOR_HOMES.length];}
  function show(home=next(0),opening=false){
-  const index=CREATOR_HOMES.indexOf(home),map=getTownMap(home.interiorId),letter=letterIn(map),inside=current===home.creatorId&&found.has(current);
-  beginPanel(inside?letter.title:opening?'星灯りの街へようこそ':'街の手紙',{kind:'letters',eyebrow:'街の手紙　／　'+found.size+'通開封 ・ 全'+CREATOR_HOMES.length+'通'});
+  const index=CREATOR_HOMES.indexOf(home),map=getTownMap(home.interiorId),letter=letterIn(map);
+  const picked=found.has(home.creatorId),inside=current===home.creatorId;
+  beginPanel(picked?letter.title:opening?'ハロウィンの作家街':'作家街の手紙',{kind:'letters',eyebrow:'ハロウィン企画展　／　展示通り'});
   const panel=el('section',undefined,'letters-panel');
+  const meter=el('div',undefined,'exhibit-meter');
+  meter.append(el('strong','手紙を集めよう'),el('span','開封 '+found.size+' / '+CREATOR_HOMES.length));
+  const progress=el('progress');progress.max=CREATOR_HOMES.length;progress.value=found.size;
+  progress.setAttribute('aria-label','開封した作家街の手紙');
+  meter.append(progress);panel.append(meter);
+  if(opening)panel.append(el('p','ハロウィン企画の作家とキャラクターを描いた、17軒の展示室。家を選んで、光る封筒をひとつずつ見つけよう。'));
   const slide=el('div',undefined,'letters-slide');
   const turn=delta=>show(CREATOR_HOMES[(index+delta+CREATOR_HOMES.length)%CREATOR_HOMES.length]);
   const prev=button('‹',()=>turn(-1)),forward=button('›',()=>turn(1));
   prev.setAttribute('aria-label','前の家');forward.setAttribute('aria-label','次の家');
   slide.append(portrait(home),prev,forward);
-  const picked=found.has(home.creatorId);
-  panel.append(slide,el('h3',home.creatorName+'の家'),el('small',(picked?'開封済み　':'')+home.homeLabel+'　·　'+(index+1)+' / '+CREATOR_HOMES.length));
-  panel.append(el('p',picked?letter.story:'この家の「'+letter.item.label+'」に一通の手紙が届いています。中に入って、光る封筒をタップしてみよう。'));
-  if(inside||picked){
+  const number=el('span','展示 '+String(index+1).padStart(2,'0'),'exhibit-number');
+  slide.append(number);
+  panel.append(slide,el('h3',home.creatorName+'の家'),el('small',(picked?'開封済み　':'')+home.homeLabel));
+  panel.append(el('p',picked?letter.story:'手がかりは「'+letter.item.label+'」。'+(inside?'室内の':'玄関から中に入って、')+'光る封筒をタップしてみよう。'));
+  if(picked){
    panel.append(button('作者と作品を見る',()=>showCreatorHome(home.creatorId),'primary'));
    if(inside&&found.size<CREATOR_HOMES.length)panel.append(button('次の家を選ぶ',()=>show(next(index+1))));
-   if(inside&&found.size===CREATOR_HOMES.length)panel.append(el('p','全ての手紙がそろった夜、窓の灯りが一つにつながりました。今度はあなたの作品を飾ってみませんか。'),href('自分の作品を飾るには','../../../#join'));
+   if(inside&&found.size===CREATOR_HOMES.length)panel.append(el('p','全ての手紙がそろった夜、窓の灯りが一つにつながりました。今度はあなたの作品を飾ってみませんか。'),href('ほかの企画を探す','../../../#events'));
   }
-  if(inside){
-   const copy=button('この家の招待リンクをコピー',async()=>{
+  if(inside&&picked){
+   const copy=button('この展示の招待リンクをコピー',async()=>{
     const url=new URL('./?creator='+encodeURIComponent(home.creatorId),location.href);
     try{
      await navigator.clipboard.writeText(url.href);
@@ -94,11 +115,22 @@ export function createTownLetters({beginPanel,content,el,button,visitCreatorHome
    panel.append(copy);
   }
   if(!inside)panel.append(button('この家の玄関へ',()=>visitCreatorHome(home.creatorId),'primary'));
-  const actions=el('nav');actions.append(button('家を一覧で探す',showCreatorHomes),button('街を自由に歩く',closePanel));
+  else if(!picked)panel.append(button('室内で封筒を探す',closePanel,'primary'));
+  const actions=el('nav');actions.append(button('家を一覧で探す',showCreatorHomes),button(inside?'室内に戻る':'作家街を歩く',closePanel));
   panel.append(actions);
-  const invite=el('aside');
-  invite.append(el('strong','2026年下半期黄金世代'),el('p','同期の企画を無名S noteが応援。街の家は作品展示用です。マンションの入居はどの世代でも。'),plaza(),join());
-  panel.append(invite,href('思い出アルバムを見る','../../../#album'),button('歩き方・操作方法',showHelp));
+  const collection=el('section',undefined,'exhibit-collection');
+  collection.append(el('strong','展示室を選ぶ'),el('small','◆ 開封済み'));
+  const seals=el('div',undefined,'exhibit-seals');
+  for(const [i,room] of CREATOR_HOMES.entries()){
+   const opened=found.has(room.creatorId);
+   const seal=button(String(i+1).padStart(2,'0'),()=>show(room));
+   seal.setAttribute('aria-label',room.creatorName+'の展示　'+(opened?'開封済み':'未開封'));
+   seal.setAttribute('aria-pressed',String(i===index));seal.dataset.opened=String(opened);
+   seals.append(seal);
+  }
+  collection.append(seals);panel.append(collection);
+  panel.append(el('p','家と手紙はハロウィン企画のための創作です。普段の街を歩くなら「運河の街へ」、入居者の部屋を訪ねるなら「マンション」へ。','exhibit-note'));
+  panel.append(exits(),button('歩き方・操作方法',showHelp));
   content.append(panel);
  }
  function portrait(home){
@@ -114,7 +146,7 @@ export function createTownLetters({beginPanel,content,el,button,visitCreatorHome
   const {title}=letterIn(getTownMap(home.interiorId));
   found.add(current);
   try{localStorage.setItem(key,JSON.stringify([...found]));}catch{}
-  globalThis.AtelierJourney?.visit({zone:'city',id:'letter-'+current,title:'街の手紙「'+title+'」',name:home.creatorName,art:'halloween-exhibition/preview/assets/palace/host-invitation.webp'});
+  globalThis.AtelierJourney?.visit({zone:'halloween',id:'letter-'+current,title:'作家街の手紙「'+title+'」',name:home.creatorName,art:'halloween-exhibition/preview/assets/palace/host-invitation.webp'});
   show(home);
  };
  let last='';
@@ -136,7 +168,8 @@ export function createTownLetters({beginPanel,content,el,button,visitCreatorHome
   const count=String(found.size);
   if(last!==count){
    gallery.hidden=false;
-   gallery.textContent='街の手紙　'+count+' / '+CREATOR_HOMES.length;
+   gallery.textContent='作家街の手紙　'+count+' / '+CREATOR_HOMES.length;
+   gallery.style.setProperty('--opened',100*found.size/CREATOR_HOMES.length+'%');
    last=count;
   }
   if(!id)return;

@@ -32,6 +32,7 @@ test('featured home links stop at the actual door and only entering earns a hous
   assert.equal(trip.events.length,0);
   trip.applyInteraction(trip.session.interact(home.id));
   assert.equal(trip.events.length,1);
+  assert.equal(trip.events[0].zone,'halloween');
   assert.equal(trip.events[0].id,'house-'+home.creatorId);
   assert.equal(trip.events[0].title,home.homeLabel);
   assert.equal(trip.events[0].name,home.creatorName);
@@ -84,4 +85,26 @@ test('guest walking art uses native RPG directions and takes precedence over a p
   assert.equal(pose.image,image);
   assert.deepEqual(pose.frame,[512,512,256,256]);
  }
+});
+
+test('exhibition back closes a panel or returns to the plaza before leaving, and exit always saves',()=>{
+ const calls=[],nodes={},session=createTownSession();
+ const context={
+  session,getTownMap,ready:true,panel:{open:true},
+  $:id=>nodes[id]??={},
+  document:{querySelectorAll:selector=>[nodes[selector]={}]},
+  prepareExit(){calls.push('save');},
+  closePanel(){context.panel.open=false;calls.push('close');},
+  returnToTown(){session.returnToTown();calls.push('plaza');},
+  AtelierNav:{install(){calls.push('install');},back(){calls.push('back');},end(){calls.push('end');}},
+ };
+ const navigation=source.slice(source.indexOf('function leaveExhibition('),source.indexOf("window.addEventListener('blur'"));
+ vm.runInNewContext(navigation,context);
+ session.visitCreatorHome(CREATOR_HOMES[0].creatorId);
+ session.interact(CREATOR_HOMES[0].id);
+ nodes['town-back'].onclick();nodes['town-back'].onclick();nodes['town-back'].onclick();
+ assert.deepEqual(calls,['close','plaza','save','back']);
+ context.panel.open=true;
+ nodes['[data-town-install]'].onclick();nodes['[data-town-end]'].onclick();
+ assert.deepEqual(calls.slice(4),['install','save','end']);
 });

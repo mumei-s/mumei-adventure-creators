@@ -506,7 +506,7 @@ test('Halloween-only entrance is a separate maze link, never an inline horror mo
  assert.equal(h.$('horror-toggle'),undefined);
  h.$('mode-normal').click();
  assert.equal(h.$('horror-entrance').hidden,true);
- assert.equal(h.$('year-open').hidden,false);
+ assert.equal(h.$('year-open').hidden,true);
  h.$('mode-halloween').click();
  assert.equal(h.$('horror-entrance').hidden,false);
  assert.equal(h.$('year-open').hidden,false);
@@ -514,14 +514,15 @@ test('Halloween-only entrance is a separate maze link, never an inline horror mo
 
 test('normal mode binds evergreen content, not Halloween article image or links', async()=>{
  const h=await harness();h.$('mode-normal').click();
- assert.equal(h.$('artwork-image').src,archive.creators[0].avatar);
+ assert.equal(h.$('artwork-image').src,'./assets/atelier-magic-gate-share-wide-20261108.jpg');
  assert.equal(h.$('edition-text').textContent,'CREATORS’ YEARBOOK · 通年');
  assert.equal(h.$('invitation-year').textContent,'CREATORS’ COLLECTION');
  h.$('artwork-open').click();
- assert.match(h.$('detail-content').textContent,/作品の掲載は準備中/);
+ assert.match(h.$('detail-content').textContent,/魔法の入口/);
  assert.doesNotMatch(h.$('detail-content').textContent,/ハロウィン企画|招待状/);
- assert.equal(h.$('detail-content').querySelectorAll('a').length,1);
- assert.equal(h.$('detail-content').querySelector('a').href,archive.creators[0].profileURL);
+ const links=h.$('detail-content').querySelectorAll('a').map(a=>a.href);
+ assert.deepEqual(links.slice(0,2),['https://note.com/ss_yr/n/n25eec9b16e76',archive.creators[0].profileURL]);
+ assert.ok(links.includes('../../#join'));assert.ok(links.includes('../../#events'));assert.ok(links.includes('../../observatory/'));
  h.$('detail').close();h.$('mode-halloween').click();
  assert.equal(h.$('artwork-image').src,archive.years[0].entries[0].image);
 });
@@ -553,7 +554,7 @@ test('malformed or stale maze return state safely falls back to real current rec
 
 test('storage denial still permits mode switches, navigation, and separate-room entrance',async()=>{
  const h=await harness({storageThrows:true});h.$('mode-normal').click();
- await h.api.navigate(4);assert.equal(h.api.state.currentIndex,4);
+ await h.api.navigate(1);assert.equal(h.api.state.currentIndex,1);
  h.$('artwork-open').click();assert.equal(h.api.state.storageOK,false);
  h.$('detail').close();h.$('mode-halloween').click();
  assert.equal(h.$('horror-entrance').hidden,false);
@@ -563,13 +564,13 @@ test('mode switch cancels obsolete animation and retains current creator',async(
  const h=await harness({reduced:false});h.$('next').click();await h.tick(100);
  h.$('mode-normal').click();await h.flush();
  assert.equal(h.api.state.currentIndex,0);assert.equal(h.api.state.busy,false);
- assert.equal(h.$('artwork-image').src,archive.creators[0].avatar);
+ assert.equal(h.$('artwork-image').src,'./assets/atelier-magic-gate-share-wide-20261108.jpg');
 });
 
 test('evergreen collection persists across new empty Halloween years',async()=>{
  const data=structuredClone(archive);data.years.push({year:2027,title:'',description:'',entries:[]});
  const h=await harness({data,savedMode:'normal'});
- assert.equal(h.$('total-index').textContent,String(creatorCount).padStart(2,'0'));
+ assert.equal(h.$('total-index').textContent,'02');
  assert.equal(h.$('edition-text').textContent,'CREATORS’ YEARBOOK · 通年');
 });
 
@@ -756,15 +757,16 @@ test('spatial seal targets follow each annual roster instead of hardcoded people
 });
 
 
-test('normal roster jumps to the selected creator despite derived evergreen records',async()=>{
- const h=await harness({savedMode:'normal'});h.$('list-open').click();
+test('normal roster jumps to the selected creator with an explicit evergreen record',async()=>{
+ const data=structuredClone(archive);data.evergreenEntries=[{creatorId:'koakumako',title:'本棚の作品',submissionStatus:'submitted'}];
+ const h=await harness({data,savedMode:'normal'});h.$('list-open').click();
  h.$('roster-grid').querySelectorAll('button')[2].click();await h.tick(0);
  assert.equal(h.api.state.currentIndex,2);assert.equal(h.$('room-title').textContent,archive.creators.find(c=>c.id===h.$('theater').dataset.creatorId).name);
 });
 
 test('normal real submissions bind only to their creator and remain independent of Halloween',async()=>{
  const data=structuredClone(archive);data.evergreenEntries=[{creatorId:'koakumako',title:'Evergreen test entry',submissionStatus:'published',message:'Normal-only fixture',links:[{title:'Normal test link',url:'https://example.com/normal'}]}];
- const h=await harness({data,savedMode:'normal'});await h.api.navigate(1);h.$('artwork-open').click();
+ const h=await harness({data,savedMode:'normal'});await h.api.navigate(2);h.$('artwork-open').click();
  assert.match(h.$('detail-content').textContent,/Normal-only fixture/);
  h.$('detail').close();h.$('mode-halloween').click();h.$('artwork-open').click();
  assert.doesNotMatch(h.$('detail-content').textContent,/Normal-only fixture|Normal test link/);
@@ -789,6 +791,7 @@ test('hidden exhibition work becomes a verified profile without leaking article 
 });
 test('numeric order is stable and normal mode keeps the same creator across collections',async()=>{
  const data=structuredClone(archive);data.years[0].entries[creatorDoorIndex('naemotion')].order=-1;
+ data.evergreenEntries=[{creatorId:'naemotion',title:'通常作品',submissionStatus:'submitted'}];
  const h=await harness({data});assert.equal(h.$('room-title').textContent,data.creators[4].name);
  h.$('mode-normal').click();assert.equal(h.$('room-title').textContent,data.creators[4].name);
  h.$('mode-halloween').click();assert.equal(h.api.state.currentIndex,0);
@@ -815,10 +818,10 @@ test('requested exact Halloween title is visible, with a neutral normal-mode tit
 test('ordinary submitted title is displayed on stage, in detail, and in roster', async()=>{
  const data=structuredClone(archive);
  data.evergreenEntries=[{creatorId:'ss_yr',title:'日々の文章と、小さな発見',submissionStatus:'published',links:[{title:'本文を読む',url:'https://note.com/ss_yr/n/n123456789abc'}]}];
- const h=await harness({data,savedMode:'normal'});
+ const h=await harness({data,savedMode:'normal'});await h.api.navigate(2);
  assert.match(h.$('creator-name').textContent,/日々の文章と、小さな発見/);
  h.$('artwork-open').click();assert.match(h.$('detail-content').textContent,/日々の文章と、小さな発見/);
- h.$('detail').close();h.$('list-open').click();assert.match(h.$('roster-grid').children[0].textContent,/日々の文章と、小さな発見/);
+ h.$('detail').close();h.$('list-open').click();assert.match(h.$('roster-grid').children[2].textContent,/日々の文章と、小さな発見/);
  assert.doesNotMatch(h.$('detail-content').textContent,/ハロウィン企画への招待状/);
 });
 
@@ -914,8 +917,9 @@ test('reduced-motion and explicit ambience pause block automatic movement but le
 });
 
 test('normal mode retains only genuine local door records without exposing history controls',async()=>{
- const h=await harness({savedMode:'normal'});assert.equal(h.api.seenDoors().length,0);assert.equal(h.$('passport'),undefined);
- await h.api.navigate(3);h.$('artwork-open').click();h.$('detail').close();await h.tick(0);assert.equal(h.api.seenDoors().length,1);assert.equal(h.api.countPeople(),1);
+ const data=structuredClone(archive);data.evergreenEntries=[{creatorId:'mama_ca',title:'通常作品',submissionStatus:'submitted'}];
+ const h=await harness({data,savedMode:'normal'});assert.equal(h.api.seenDoors().length,0);assert.equal(h.$('passport'),undefined);
+ await h.api.navigate(2);h.$('artwork-open').click();h.$('detail').close();await h.tick(0);assert.equal(h.api.seenDoors().length,1);assert.equal(h.api.countPeople(),1);
  assert.equal(h.api.state.progress.doorStamps.evergreen[0],'legacy-evergreen-mama_ca');assert.equal(h.$('visit-count'),undefined);assert.equal(h.$('passport-open'),undefined);
 });
 
@@ -970,7 +974,7 @@ test('roster retains page on creator/detail return and resets for mode or year c
  const selected=h.$('roster-grid').querySelectorAll('button')[0].dataset.creatorId;
  h.$('roster-grid').querySelectorAll('button')[0].click();await h.tick(0);assert.equal(h.$('theater').dataset.creatorId,selected);
  h.$('artwork-open').click();h.$('detail').close();await h.tick(0);h.$('list-open').click();assert.equal(h.$('roster-page-status').textContent,`2 / ${pageCount} ページ`);
- h.api.setMode('normal');assert.equal(h.$('roster-page-status').textContent,`1 / ${Math.ceil(creatorCount/5)} ページ`);
+ h.api.setMode('normal');assert.equal(h.$('roster-page-status').textContent,`1 / 1 ページ`);
  h.$('roster-next').click();h.api.setMode('halloween');assert.equal(h.$('roster-page-status').textContent,`1 / ${pageCount} ページ`);
  h.$('roster-next').click();h.api.setYear(2025);assert.equal(h.$('roster-page-status').textContent,'1 / 1 ページ');assert.equal(h.$('roster-grid').querySelectorAll('button').length,1);
 });
@@ -1018,9 +1022,9 @@ test('automatic slideshow selects both same-creator doors independently',async()
 });
 test('multiple ordinary articles each retain their own door, title, image and URL',async()=>{
  const data=structuredClone(archive);data.evergreenEntries=[{doorId:'ordinary-a',creatorId:'ss_yr',submissionStatus:'submitted',title:'普通の作品 A',image:'https://example.com/a.png',links:[{title:'A',url:'https://note.com/ss_yr/n/aaa'}]},{doorId:'ordinary-b',creatorId:'ss_yr',submissionStatus:'submitted',title:'普通の作品 B',image:'https://example.com/b.png',links:[{title:'B',url:'https://note.com/ss_yr/n/bbb'}]}];
- const ordinaryDoorCount=creatorCount+data.evergreenEntries.length-1;
- const h=await harness({data,savedMode:'normal'});assert.equal(h.$('total-index').textContent,String(ordinaryDoorCount).padStart(2,'0'));assert.equal(h.$('sample-notice').textContent,`参加者${creatorCount}人 · 扉${ordinaryDoorCount}枚`);
- for(const index of [0,1]){await h.api.navigate(index);const entry=data.evergreenEntries[index];assert.equal(h.$('theater').dataset.doorId,entry.doorId);assert.equal(h.$('artwork-image').src,entry.image);h.$('artwork-open').click();assert.match(h.$('detail-content').textContent,new RegExp(entry.title));assert.ok(h.$('detail-content').querySelectorAll('a').some(a=>a.href===entry.links[0].url));assert.doesNotMatch(h.$('detail-content').textContent,/ハロウィン企画への招待状|作品準備中/);h.$('detail').close();await h.tick(0);}
+ const ordinaryDoorCount=2+data.evergreenEntries.length;
+ const h=await harness({data,savedMode:'normal'});assert.equal(h.$('total-index').textContent,String(ordinaryDoorCount).padStart(2,'0'));assert.equal(h.$('sample-notice').textContent,`企画紹介 2件 · 通年作品 2件`);
+ for(const index of [0,1]){await h.api.navigate(index+2);const entry=data.evergreenEntries[index];assert.equal(h.$('theater').dataset.doorId,entry.doorId);assert.equal(h.$('artwork-image').src,entry.image);h.$('artwork-open').click();assert.match(h.$('detail-content').textContent,new RegExp(entry.title));assert.ok(h.$('detail-content').querySelectorAll('a').some(a=>a.href===entry.links[0].url));assert.doesNotMatch(h.$('detail-content').textContent,/ハロウィン企画への招待状|作品準備中/);h.$('detail').close();await h.tick(0);}
  h.api.setMode('halloween');assert.equal(h.$('theater').dataset.doorId,'legacy-archive-2026-ss_yr');assert.equal(String(h.api.countPeople()),'0');
 });
 
@@ -1051,7 +1055,7 @@ test('ordinary gate finishes its animation into normal introductions and returns
  await h.tick(550);
  assert.equal(h.api.state.displayMode,'normal');assert.equal(h.$('article-theater').hidden,false);
  assert.equal(h.$('theater').dataset.creatorId,'ss_yr');
- assert.equal(h.$('artwork-image').src,archive.creators[0].avatar);
+ assert.equal(h.$('artwork-image').src,'./assets/atelier-magic-gate-share-wide-20261108.jpg');
  assert.doesNotMatch(h.$('creator-name').textContent,/ハロウィン企画への招待状/);
  assert.equal(h.$('palace-return').hidden,false);
  h.$('palace-return').click();assert.equal(h.$('theater').dataset.palaceState,'palace');assert.equal(h.$('article-theater').hidden,true);
@@ -1265,14 +1269,14 @@ test('town return ignores malformed, obsolete and creator-door-mismatched snapsh
 test('ordinary and fresh gallery visits do not consume an old town return snapshot',async()=>{
  const snapshot=JSON.stringify({year:2026,creatorId:'ss_yr',doorId:'owner-work-2026',search:'old-filter',activeTag:'参加者',rosterPage:2});
  for(const savedMode of ['normal','halloween']){
-  const h=await harness({entrance:true,savedMode,returnState:snapshot});assert.equal(h.api.state.displayMode,savedMode);assert.equal(h.api.state.currentIndex,0);assert.equal(h.api.state.search,'');assert.equal(h.api.state.activeTag,'');assert.equal(h.$('roster-page-status').textContent,'1 / 4 ページ');
-  if(savedMode==='normal'){assert.equal(h.$('town-entrance').hidden,false);assert.equal(h.$('artwork-image').src,archive.creators[0].avatar);}
+  const h=await harness({entrance:true,savedMode,returnState:snapshot});assert.equal(h.api.state.displayMode,savedMode);assert.equal(h.api.state.currentIndex,0);assert.equal(h.api.state.search,'');assert.equal(h.api.state.activeTag,'');assert.equal(h.$('roster-page-status').textContent,savedMode==='normal'?'1 / 1 ページ':'1 / 4 ページ');
+  if(savedMode==='normal'){assert.equal(h.$('town-entrance').hidden,false);assert.equal(h.$('artwork-image').src,'./assets/atelier-magic-gate-share-wide-20261108.jpg');}
  }
 });
 test('choosing ordinary mode during a town-return load prevents Halloween context restoration',async()=>{
  const data=structuredClone(archive);data.years.push({...structuredClone(data.years[0]),year:2025});
  const h=await harness({data,entrance:true,autoLoad:false,urlSearch:'?return=palace',returnState:JSON.stringify({year:2025,creatorId:'ss_yr',doorId:'owner-work-2026',search:'old-filter',activeTag:'参加者',rosterPage:2})});
- h.api.setMode('normal');await h.succeed(h.requests[0]);assert.equal(h.api.state.displayMode,'normal');assert.equal(h.api.state.currentYear,2026);assert.equal(h.api.state.search,'');assert.equal(h.api.state.activeTag,'');assert.equal(h.$('town-entrance').hidden,false);assert.equal(h.$('artwork-image').src,archive.creators[0].avatar);
+ h.api.setMode('normal');await h.succeed(h.requests[0]);assert.equal(h.api.state.displayMode,'normal');assert.equal(h.api.state.currentYear,2026);assert.equal(h.api.state.search,'');assert.equal(h.api.state.activeTag,'');assert.equal(h.$('town-entrance').hidden,false);assert.equal(h.$('artwork-image').src,'./assets/atelier-magic-gate-share-wide-20261108.jpg');
 });
 
 
@@ -1333,4 +1337,64 @@ test('closed castle does not load hidden article artwork and roster portraits us
  }
  h.$('palace-gate').click();
  assert.equal(h.$('artwork-image').src,archive.years[0].entries[0].image);
+});
+
+test('the regular catalogue never enrolls the seasonal roster and keeps two public guides separate', async()=>{
+ const data=structuredClone(archive);
+ data.evergreenEntries=[{creatorId:'koakumako',title:'非公開',visible:false}];
+ const h=await harness({data,savedMode:'normal'});
+ assert.equal(h.$('ordinary-work').hidden,true);
+ assert.equal(h.$('sample-notice').textContent,'企画紹介 2件');
+ h.$('ordinary-list').click();
+ const catalogue=h.$('roster-grid').querySelectorAll('button');
+ assert.deepEqual(catalogue.map(item=>item.dataset.doorId),['atelier-guide','atelier-support']);
+ assert.ok(catalogue.every(item=>item.dataset.creatorId==='ss_yr'));
+ h.$('roster').close();
+ h.$('ordinary-support').click();
+ h.$('ordinary-open').click();
+ const links=h.$('detail-content').querySelectorAll('a').map(item=>item.href);
+ assert.ok(links.includes('https://note.com/ss_yr/n/ne9bb9e6f773d'));
+ assert.ok(links.includes('../../#flags'));
+ assert.ok(!links.includes('https://note.com/ss_yr/n/n25eec9b16e76'));
+ h.$('detail').close();h.$('mode-halloween').click();
+ assert.equal(h.$('ordinary-chapters').hidden,true);
+ assert.equal(h.$('ordinary-preview').hidden,true);
+ assert.equal(h.$('total-index').textContent,String(doorCount).padStart(2,'0'));
+ assert.ok(!h.$('room-dots').children.some(item=>item.dataset.doorId.startsWith('atelier-')));
+});
+
+test('published guest shelves use their matching room and only the resident’s own articles',async()=>{
+ const {residentDoors}=await import('../palace-journey.js');
+ const original=globalThis.fetch;
+ const home='https://example.org/atelier/';
+ const id='a62abc52-2710-43c9-a169-dc16100d1361';
+ const other='35c2fa99-be1a-436e-a648-f9c5c647af75';
+ const pin='https://note.com/shelf/n/nabcdef012345';
+ const entries={
+   'list.json':{rooms:[{id,noteId:'shelf',name:'本棚'},{id:'../invalid',noteId:'hidden'},{id:other,noteId:'second'}]},
+   ['rooms/'+id+'.json']:{id,noteId:'shelf',profile:{name:'入居者',description:'プロフィール',articles:[
+     {title:'記事',url:'https://note.com/shelf/n/n123456789abc'},
+     {title:'他の作者',url:'https://note.com/other/n/nbcdef1234567'},
+     {title:'偽サイト',url:'https://note.com.example.com/shelf/n/nabcdef012345'},
+     {title:'一押し',url:pin}
+   ]},design:{title:'読書室',welcome:'ようこそ',pin}},
+   ['rooms/'+other+'.json']:{id:other,noteId:'shelf',profile:{description:'別の人の自己紹介'}}
+ };
+ try{
+   globalThis.fetch=async(url,options)=>{
+     assert.equal(options.credentials,'omit');
+     assert.ok(url.href.startsWith(home+'tower/published/'));
+     const key=url.href.slice((home+'tower/published/').length);
+     return {ok:key in entries,json:async()=>entries[key]};
+   };
+   const shelves=await residentDoors(home,'shelf');
+   assert.equal(shelves.length,2);
+   const [card,rejected]=shelves;
+   assert.equal(card.doorId,'tower-'+id);
+   assert.equal(card.resident.profileURL,'https://note.com/shelf');
+   assert.equal(card.resident.bio,'プロフィール');assert.equal(card.roomTitle,'読書室');assert.equal(card.message,'ようこそ');
+   assert.deepEqual(card.links.map(x=>x.title),['一押し','記事']);
+   assert.ok(card.links[0].pinned);assert.deepEqual(card.tags,['入居者の本棚']);
+   assert.equal(rejected.resident.bio,undefined);assert.equal(rejected.links,undefined);
+ }finally{globalThis.fetch=original;}
 });

@@ -22,7 +22,7 @@ const lanes = [
 
 const places = {
   shops:{label:'乗り物のショップ',action:'車・バイク・自転車のお店へ',point:points.northWalk,sign:[608,280],venue:'avenueShops'},
-  gate:{label:'結界広場',action:'結界をくぐる',point:points.gate,sign:[220,399],link:'../town/?arrival=future-gate',
+  gate:{label:'結界広場',action:'ハロウィンの作家街へ',point:points.gate,sign:[220,399],link:'../town/?arrival=future-gate',
     scene:'青緑に光る結界が雨上がりの広場に浮かぶ。主人公が光へ手を伸ばす瞬間を横から描く。'},
   station:{label:'高架駅',action:'駅前を見学する',point:points.station,sign:[136,276],
     image:'./assets/street-station.webp', alt:'夕暮れのガラス張りの高架駅と、灯りのともった階段',

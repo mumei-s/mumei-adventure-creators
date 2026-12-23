@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06162f">
+<title>星灯りの天文台｜魔法の入口</title>
+<meta name="description" content="マンションの屋上で、鏡を回して星の光を扉まで運ぼう。6つの星図と日替わりの夜空が待っています。">
+<link rel="preload" as="image" href="dome.webp">
+<link rel="stylesheet" href="game.css">
+<script src="../journey.js"></script>
+<script type="module" src="game.js"></script>
+<script src="../journey/nav.js?v=1"></script><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
+<body>
+<header>
+<button data-atelier="back">‹ 戻る</button><button data-atelier="end">終了</button>
+<h1>星灯りの天文台</h1>
+<button id="sound" aria-label="効果音" aria-pressed="false">音 OFF</button><button data-atelier="open" aria-label="ホーム追加・noteへ">☰</button>
+</header>
+<main>
+<div class="intro"><small>ATELIER TOWER　✦　屋上</small>
+<h2 id="title"></h2><p id="story"></p>
+<button id="charts" class="brass">星図を選ぶ　<span></span></button>
+<div class="legend"><p><span>☀</span> 金の太陽から光が出ます。</p><p><span>◈</span> 鏡を押すと向きが変わります。<br>３回に１回は光が素通りします。</p><p><span>✦</span> 星をすべて通り、青い扉へ。</p></div>
+</div>
+<section class="play" aria-label="光の星図">
+<div class="readings"><button id="mobileCharts">星図を選ぶ</button><span id="stars"></span><span id="moves"></span><span id="record"></span></div>
+<div class="orrery">
+<div class="dial"></div><div class="dial inner"></div>
+<div class="sky"><svg id="sky" viewBox="0 0 700 700" aria-hidden="true">
+<defs>
+<pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M50 0V100M0 50H100" stroke="#9ae5ff" opacity=".095" stroke-dasharray="6 8" stroke-width="2"/><circle cx="50" cy="50" r="3.4" fill="#fdedbc" opacity=".4"/></pattern>
+<filter id="glow" x="-90%" y="-90%" width="280%" height="280%"><feGaussianBlur stdDeviation="8"/></filter>
+<linearGradient id="gold"><stop stop-color="#fff8cd"/><stop offset=".5" stop-color="#ffdc7b"/><stop offset="1" stop-color="#ffbc58"/></linearGradient>
+<g id="star"><path d="M0-35Q4-5 28 0Q4 5 0 35Q-4 5-28 0Q-4-5 0-35Z"/><path d="M-16-16L0-5 16-16 5 0 16 16 0 5-16 16-5 0Z" opacity=".66"/></g>
+<g id="door"><path fill="#1471a4" stroke="#a6eaff" stroke-width="4" d="M-25 32V-8a25 25 0 0 1 50 0V32Z"/><path d="M-18 29V-8a18 18 0 0 1 36 0V29M0-25V30M-32 34H32" fill="none" stroke="#fff2b7" stroke-width="3"/><circle cx="-6" cy="10" r="3" fill="white"/></g>
+</defs>
+<rect width="700" height="700" fill="url(#grid)"/>
+<g id="lamps"></g><g id="light" fill="none" stroke-linejoin="round"><polyline stroke="#ffac44" stroke-width="17" filter="url(#glow)"/><polyline stroke="#ffe994" stroke-width="6"/><polyline class="spark" stroke="#fff" stroke-width="6" stroke-dasharray="14 52"/></g>
+<g id="sockets"></g></svg>
+<div id="mirrors"></div></div>
+</div>
+<p id="hint" role="status"></p>
+<div class="controls"><button id="undo">↶ 一手戻す</button><button id="retry">最初から</button><button id="help">ヒント</button><button id="rules">遊び方</button></div>
+</section>
+</main>
+<footer><a href="../tower/#move-in">マンション</a><a href="../#events">企画の広場</a><a href="../#album">思い出アルバム</a><a href="https://note.com/ss_yr" target="_blank" rel="noopener">note ↗</a></footer>
+<dialog id="sheet"><div id="inside"></div><button id="close">星図に戻る</button></dialog>
+</body></html>

@@ -9,3 +9,154 @@
 .palace-day-residents{position:absolute;inset:0;z-index:9;width:100%;height:100%;pointer-events:none;filter:brightness(var(--visitor-brightness,1))}
 /* Ordinary introductions need the same visible route back to the palace. */
 body[data-layout-page=gallery] #theater[data-mode=normal] .palace-return-row{display:flex!important}
+
+/* The entrance keeps the horizon clear. Route labels and the invitation are
+   ordinary HTML so the scene still works when motion or images are disabled. */
+#theater, #palace-menu {
+  --gate-bg:#102f32;
+  --gate-light:#a3dfcc;
+  --gate-ink:#fffae7;
+  --gate-gold:#f5d496;
+}
+#theater[data-home-theme=halloween], body:has(#theater[data-home-theme=halloween]) #palace-menu {
+  --gate-bg:#281c39;
+  --gate-light:#dfbafa;
+  --gate-gold:#ffc67e;
+}
+:root body #theater.theater>.masthead.journey-header {
+  gap:4px;
+  padding: max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 6px max(9px,env(safe-area-inset-left));
+  background:linear-gradient(115deg,#ffffff0d,transparent 62%),var(--gate-bg)!important;
+  border-bottom:1px solid var(--gate-gold)!important;
+  color:var(--gate-ink)!important;
+}
+:root body #theater.theater>.masthead.journey-header>:is(.palace-toolbar,#castle-exit-panel)[hidden] {
+  display:none!important;
+}
+:root body #theater.theater>.masthead.journey-header>#castle-exit-panel {
+  padding:0; border:0; background:none; box-shadow:none;
+}
+#journey-heading {
+  width:100%; display:flex; align-items:center; gap:clamp(5px,1.3vw,14px);
+}
+#journey-heading>.brand {
+  display:flex; flex:1; align-items:center; justify-content:flex-start;
+  min-width:0; padding:0; margin:0; min-height:44px; text-decoration:none;
+}
+:root body #theater.theater>.masthead.journey-header #journey-heading #site-title {
+  display:flex!important; flex-direction:column; align-items:stretch; gap:1px; overflow:hidden;
+}
+:root body #theater.theater>.masthead.journey-header #journey-heading #site-title>* {
+  display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  width:100%; max-width:100%; color:var(--gate-ink)!important; text-align:left;
+  font:600 clamp(13px,3vw,16px)/1.55 system-ui,sans-serif!important;
+  text-shadow:none; letter-spacing:.02em;
+}
+:root body #theater.theater>.masthead.journey-header #journey-heading #site-title>strong {
+  color:var(--gate-gold)!important;
+  font:600 clamp(13px,3.4vw,19px)/1.25 Georgia,serif!important;
+}
+:root body #theater.theater>.masthead.journey-header #journey-heading #site-title>small {display:none}
+:root body #theater.theater>.masthead.journey-header #journey-heading .mode-switch {
+  display:flex; gap:0; background:#0003; border-radius:10px; padding:2px;
+}
+:root body #theater.theater>.masthead.journey-header #journey-heading button {
+  display:flex; align-items:center; justify-content:center; min-height:40px; min-width:42px;
+  padding:4px clamp(7px,2vw,16px); margin:0; border-radius:8px; border:1px solid transparent;
+  color:var(--gate-ink); background:none; box-shadow:none;
+  font:600 clamp(12px,3vw,14px)/1.2 system-ui,sans-serif; white-space:nowrap;
+}
+:root body #theater.theater>.masthead.journey-header #journey-heading>button {border-color:#fffeeb66}
+:root body #theater.theater>.masthead.journey-header #journey-heading button[aria-pressed=true] {
+  background:var(--gate-gold); color:var(--gate-bg); text-shadow:none;
+}
+:root body #theater.theater>.masthead.journey-header #palace-world-links {
+  display:grid!important; gap:3px; padding:0; margin:0;
+  grid-template-columns:1fr .66fr 1.15fr 1.17fr 1fr!important;
+}
+:root body #theater.theater>.masthead.journey-header #palace-world-links>a,
+:root body #theater.theater>.masthead.journey-header #palace-world-links>#palace-town-entrance {
+  box-sizing:border-box; min-width:0; width:100%; min-height:41px; height:auto;
+  justify-content:center; align-items:center; position:relative;
+  background:#ffffff0b!important; color:var(--gate-ink)!important;
+  border:1px solid #fff2ce30!important; border-radius:8px; box-shadow:none;
+  padding:3px 0!important; font:600 clamp(11px,2.9vw,14px)/1.3 system-ui,sans-serif;
+  text-decoration:none; text-shadow:none; white-space:nowrap; letter-spacing:0;
+}
+:root body #theater.theater>.masthead.journey-header #palace-world-links>a:is(:hover,:focus-visible) {
+  border-color:var(--gate-gold)!important; color:var(--gate-gold)!important;
+}
+#palace-menu {
+  box-sizing:border-box; width:min(92vw,400px); max-height:90vh; max-height:90dvh;
+  overflow:auto; padding:16px; background:var(--gate-bg); color:var(--gate-ink);
+  border:1px solid var(--gate-gold); border-radius:18px; margin:auto; inset:0;
+}
+#palace-menu[open] {display:grid; gap:10px}
+#palace-menu::backdrop {background:#070812ad}
+#palace-menu .creative-world-links, #palace-menu .palace-options {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px;
+}
+#palace-menu .palace-options {grid-template-columns:1fr 1fr}
+#palace-menu .palace-options>button {box-sizing:border-box; width:100%; max-width:none; white-space:nowrap}
+#palace-menu .palace-options>details {align-self:center; text-align:center}
+#palace-menu :is(.creative-world-links a, .note-return-panel, #palace-creators-entrance, button):not([hidden]) {
+  display:flex; align-items:center; justify-content:center; min-height:44px;
+  gap:8px; border-radius:10px; padding:8px 10px; color:inherit;
+  background:#ffffff0b; border:1px solid #ffffff4a; text-decoration:none;
+  font:600 14px/1.35 system-ui,sans-serif;
+}
+#palace-menu .creative-world-links>a:not([hidden]) {justify-content:flex-start}
+#palace-menu .creative-thumbnail {width:52px; height:42px; border-radius:6px; object-fit:cover}
+#palace-menu .creative-world-links br {display:none}
+#palace-menu .creative-world-links small {display:block; color:var(--gate-light); font-size:12px}
+#palace-menu #castle-visit-counter {position:relative; width:auto; margin:0; color:inherit}
+#palace-menu .castle-visit-explanation {position:static; margin-top:4px; color:inherit; font-size:12px}
+#palace-menu :is(button,a):hover {border-color:var(--gate-gold)}
+#palace-menu:not([open]), #palace-invitation[hidden],
+#theater:not([data-palace-state=palace]) #palace-invitation {display:none!important}
+#theater.has-invitation #palace-entrance .palace-caption-stack {display:none!important}
+#theater.has-invitation[data-palace-state=palace] .palace-gate-wrap::after {
+  content:"門をひらく"; pointer-events:none;
+  position:absolute; z-index:21; bottom:6%; left:50%; transform:translateX(-50%);
+  background:var(--gate-bg); color:var(--gate-gold); border:1px solid var(--gate-gold);
+  padding:5px clamp(10px,2vw,22px); border-radius:99px; box-shadow:0 3px 14px #0008;
+  font:600 clamp(13px,2.8vw,16px)/1.5 system-ui,sans-serif; white-space:nowrap; letter-spacing:.06em;
+}
+#palace-invitation {
+  box-sizing:border-box; position:absolute; left:50%; transform:translateX(-50%);
+  bottom:max(12px,env(safe-area-inset-bottom)); width:min(calc(100% - 24px),550px);
+  z-index:22; display:flex; align-items:center; gap:6px;
+  background:linear-gradient(105deg,#ffffff0e,transparent),var(--gate-bg);
+  border:1px solid var(--gate-gold); border-radius:17px; box-shadow:0 5px 18px #0006;
+  padding:5px; color:var(--gate-ink); pointer-events:auto;
+}
+#palace-invitation button:not([hidden]) {
+  display:flex; align-items:center; gap:9px; justify-content:center; min-width:0; min-height:44px;
+  border:0; margin:0; padding:4px; color:inherit; background:none; box-shadow:none; text-shadow:none;
+  border-radius:11px; font:600 13px/1.45 system-ui,sans-serif;
+}
+#palace-invitation #invited-work {flex:1; text-align:left}
+#palace-invitation #invited-work>span {min-width:0; flex:1}
+#palace-invitation #invited-portrait {object-fit:cover; width:43px; height:43px; border-radius:50%; border:1px solid var(--gate-gold)}
+#palace-invitation #invited-work :is(small,strong) {
+  display:block; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; line-height:1.75;
+}
+#palace-invitation #invited-work small {font-size:12px; color:var(--gate-gold)}
+#palace-invitation #invited-work strong {font-size:clamp(14px,3.7vw,16px)}
+#palace-invitation #invited-work b {color:var(--gate-gold); font-size:26px}
+#palace-invitation #change-invitation {flex:none; padding-inline:10px; color:var(--gate-bg); background:var(--gate-gold)}
+#palace-invitation button:hover {background:#ffffff12}
+:is(.journey-header,#palace-menu,#palace-invitation) :is(a,button):focus-visible {outline:3px solid var(--gate-light); outline-offset:2px}
+@media (max-width:360px) {
+  :root body #theater.theater>.masthead.journey-header #journey-heading button {padding-inline:5px}
+  :root body #theater.theater>.masthead.journey-header #journey-heading #site-title>strong {display:none}
+  :root body #theater.theater>.masthead.journey-header #journey-heading #site-title>small {display:block; font-size:11px!important}
+  #palace-invitation #invited-portrait {width:34px; height:34px}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #palace-invitation {width:min(43%,350px); left:6px; transform:none; bottom:5px}
+  #palace-invitation #invited-portrait {display:none}
+  #palace-invitation #change-invitation {font-size:11px; padding-inline:5px}
+  :root body #theater.theater>.masthead.journey-header #journey-heading button,
+  :root body #theater.theater>.masthead.journey-header #palace-world-links>a {min-height:34px}
+}

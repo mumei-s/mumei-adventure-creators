@@ -17,17 +17,18 @@
   <link rel="modulepreload" href="../../../tower/facility-floors.js?v=20261118-city2">
   <script type="module" async src="./scene-entry.js?v=20261119-scene"></script>
   <link rel="stylesheet" href="../../../tower/resident-talk.css?v=community1">
-  <link rel="stylesheet" href="./district.css?v=20261119-scene">
+  <link rel="stylesheet" href="./district.css?v=20261223-1">
   <link rel="stylesheet" href="./walk-pad.css?v=2">
   <link rel="stylesheet" href="../../../tower/quality-assist.css?v=202611181820">
   <link rel="stylesheet" href="../../../tower/game-shell.css?v=20261120-art-choice">
-  <script type="module" src="./district.js?v=20261204-article-confirm"></script>
+  <script src="../../../journey.js?v=20261223-1"></script>
+  <script type="module" src="./district.js?v=20261223-1"></script>
   <script type="module" src="../../../tower/visit-counter.js?v=20261119-community1"></script>
 </head>
 <body>
 <main id="district" tabindex="-1">
   <header class="bar">
-    <div class="return-links"><a class="return" href="../town/?arrival=future-gate"><span aria-hidden="true">←</span> 戻る</a><a href="../../../halloween/">トップ</a></div>
+    <div class="return-links"><a class="return" href="../town/?arrival=future-gate"><span aria-hidden="true">←</span> 戻る</a><a href="../../../">旅の入口</a></div>
     <div class="title"><span>Atelier Tower</span><h1 id="district-title">近未来街区</h1></div>
     <div class="time-tools">
       <time id="clock" aria-label="街区の時刻">17:40</time>
@@ -103,6 +104,18 @@
       <button id="retry-walker" class="spot-prompt" type="button" hidden>アバターを再読み込み</button>
     </div>
   </div>
+  <dialog id="bookmark" aria-labelledby="bookmark-title">
+    <div class="place-body">
+      <h2 id="bookmark-title">窓辺に残されたしおり</h2>
+      <p id="bookmark-message">表には街の地図、裏には小さな部屋番号。次の物語を探しに行こう。</p>
+      <nav aria-label="しおりの行き先">
+        <a href="../town/?invitation=cafe"><strong>星灯りの街</strong>次の作品が待つ家へ</a>
+        <a id="bookmark-tower" href="../../../tower/?from=diorama#today"><strong>マンション</strong>掲示板で続きを探す</a>
+        <a id="bookmark-palace" href="../?theme=halloween"><strong>ハロウィンの宮殿</strong>作品の展示へ</a>
+      </nav>
+      <form method="dialog"><button type="submit">← カフェに戻る</button></form>
+    </div>
+  </dialog>
   <dialog id="place-dialog" aria-labelledby="place-title">
     <img class="place-image" alt="">
     <div class="place-body">

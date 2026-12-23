@@ -593,9 +593,16 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         backgroundUrl:new URL(`./assets/${space.image}.webp`,location.href).href,occupied:Boolean(actor?.id)});
     });
     details.append(create);
+    const album=make('a','button outline','旅のアルバム →');
+    album.href='../#album';
+    details.append(album);
     if(id==='owner'){
       const link=make('a','button outline','無名S noteの作品を読む ↗');link.href='https://note.com/ss_yr';link.target='_blank';link.rel='noopener';details.append(link);
     }
+    window.AtelierJourney?.visit({
+      zone:'tower', id:'space-'+id, title:floorLabel(levelFor(id))+' '+space.title,
+      art:'tower/assets/'+space.image+'.webp',
+    });
   }
   function open(id,animate=true,restore=false){
     if(!Object.hasOwn(sharedSpaces,id))return;

@@ -5,6 +5,8 @@ import { createTownAudio } from '../halloween-exhibition/preview/town/audio.js';
 
 // Keep the same entrance and pre-portal arrival when moving between the two worlds.
 export const gameDestinations = Object.freeze([
+  { label: '旅の入口', url: new URL('../', import.meta.url).href },
+  { label: '旅のアルバム', url: new URL('../#album', import.meta.url).href },
   { label: 'INSIGHT', url: 'https://mumei-s.github.io/note-insight/' },
   { label: 'Atelier（イラスト作成ツール）', url: new URL('../halloween/', import.meta.url).href },
   { label: '元の街へ戻る（時空の歪みの手前）', url: new URL('../halloween-exhibition/preview/town/?arrival=future-gate', import.meta.url).href },

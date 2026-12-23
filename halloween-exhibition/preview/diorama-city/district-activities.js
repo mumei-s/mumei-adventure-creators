@@ -53,7 +53,7 @@ function readItems(pairs) {
   return items;
 }
 
-export function createCityVisit(storage, traveller) {
+export function createCityVisit(storage, traveller, onActivity=()=>{}) {
   const key = 'atelier-city:visit:v1:' + traveller;
   let saved;
   try { saved = JSON.parse(storage?.getItem(key)); } catch { /* Memory works without storage. */ }
@@ -101,11 +101,13 @@ export function createCityVisit(storage, traveller) {
       receipt = [...basket.values()];
       basket.clear();
       save();
+      onActivity('market','register');
       return true;
     },
     setGlass(colors) {
       glass = [...colors];
       save();
+      onActivity('mirrorRoom','glass');
     },
     remember(venue,point) {
       if (!Object.hasOwn(actionNotes,venue) || !Object.hasOwn(actionNotes[venue],point)) return;
@@ -113,6 +115,7 @@ export function createCityVisit(storage, traveller) {
         actions.delete('park.' + (point === 'dusk' ? 'night' : 'dusk'));
       actions.add(venue+'.'+point);
       save();
+      onActivity(venue,point);
     },
     experience(venue,point) {
       if (venue === 'market') {

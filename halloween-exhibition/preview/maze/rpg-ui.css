@@ -60,3 +60,23 @@ body[data-layout="desktop"] #panel.library-mode{width:min(1100px,95vw)}
 #game [contenteditable]:not([contenteditable="false"]) *{
   -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto;
 }
+
+/* Dialog surfaces in the underground palace stay dark in daylight mode. */
+html[data-site-theme=light] body[data-layout-page=maze] #game>header :is(button,.brand) {color:#fff2d8; border-color:#917f6a}
+html[data-site-theme=light] body[data-layout-page=maze] #panel :is(p,h3,label,output) {color:#fff2d8}
+html[data-site-theme=light] body[data-layout-page=maze] #panel :is(button,select) {background:#27414f; color:#ffefd6; border-color:#bda97b}
+html[data-site-theme=light] body[data-layout-page=maze] #panel button.primary {background:#f5d59c; color:#382038}
+html[data-site-theme] body[data-layout-page=maze] #panel .story-journal>p:first-child {
+  color:#d9bd83; font:600 12px/1.45 Georgia,serif; letter-spacing:.12em;
+}
+html[data-site-theme] body[data-layout-page=maze] #panel .story-journal>h3 {color:#ffdb94}
+html[data-site-theme] body[data-layout-page=maze] #panel .story-journal>.primary {
+  width:100%; min-height:46px; background:#f5d59c; color:#382038; font-size:15px; border:0;
+}
+html[data-site-theme] body[data-layout-page=maze] #panel>.close {
+  color:#fff4dd; background:#192d39; border:1px solid #b8a679;
+}
+html[data-site-theme] body[data-layout-page=maze] #panel .clear-celebration+#clear-album {
+  display:flex; justify-content:center; align-items:center; text-align:center;
+  min-height:48px; margin:10px 0; background:#f5d59c; color:#382038; border-radius:12px;
+}

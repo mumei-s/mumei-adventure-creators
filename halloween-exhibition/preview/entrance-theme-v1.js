@@ -1,4 +1,4 @@
-/* Theme-only switch on the original TOP controls. No dimensions or markup reflow. */
+/* Keep the gallery, its theme controls and the shared journey in one entrance. */
 (() => {
   'use strict';
   const root = document.getElementById('theater');
@@ -24,6 +24,10 @@
     if (localStorage.getItem(key) === 'halloween') theme = 'halloween';
   } catch { /* A blocked local store must not disable navigation. */ }
 
+  const requestedTheme = new URLSearchParams(location.search).get('theme');
+  if (requestedTheme === 'normal') theme = 'fantasy';
+  if (requestedTheme === 'halloween') theme = 'halloween';
+
   const apply = (next, persist = true) => {
     theme = next === 'halloween' ? 'halloween' : 'fantasy';
     root.dataset.homeTheme = theme;
@@ -46,6 +50,12 @@
     if (image && image.getAttribute('src') !== desktop) image.setAttribute('src', desktop);
     if (persist) {
       try { localStorage.setItem(key, theme); } catch { /* Optional. */ }
+      const url = new URL(location.href);
+      if (url.searchParams.has('theme') || url.searchParams.has('creator')) {
+        url.searchParams.set('theme', isHalloween ? 'halloween' : 'normal');
+        url.searchParams.delete('creator');
+        history.replaceState(null, '', url);
+      }
     }
   };
 
@@ -81,19 +91,74 @@
   window.addEventListener('pagehide', () => titleObserver.disconnect(), { once: true });
   // Move the original live controls; retain their handlers, count and lifecycle.
   // The creator district is a real town route; the roster remains in Settings.
-  function arrangeControls() {
-    const toolbar = root.querySelector('.toolbar-primary');
-    const settings = document.querySelector('.visitor-preferences');
-    const exit = document.getElementById('app-exit');
-    const counter = document.getElementById('castle-visit-counter');
-    const roster = document.getElementById('list-open');
-    if (toolbar) {
-      for (const control of [exit, counter]) {
-        if (control && control.parentElement !== toolbar) toolbar.append(control);
-      }
+  function arrangeTravelHeader() {
+    const header = root.querySelector('.masthead');
+    const routes = document.getElementById('palace-world-links');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = 'メニュー';
+    open.setAttribute('aria-haspopup', 'dialog');
+    open.setAttribute('aria-controls', 'palace-menu');
+    const menu = document.createElement('dialog');
+    menu.id = 'palace-menu';
+    menu.setAttribute('aria-label', '宮殿メニュー');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '← 閉じる';
+    close.className = 'palace-menu-close';
+    const settings = header.querySelector('.visitor-settings-trigger');
+    const options = document.createElement('div');
+    options.className = 'palace-options';
+    options.append(settings, document.getElementById('year-open'), document.getElementById('app-exit'));
+    const moveCounter = () => {
+      const counter = document.getElementById('castle-visit-counter');
+      if (!counter) return false;
+      options.append(counter);
+      return true;
+    };
+    if (!moveCounter()) {
+      const watcher = new MutationObserver(() => { if (moveCounter()) watcher.disconnect(); });
+      watcher.observe(header, {childList:true, subtree:true});
+      window.addEventListener('pagehide', () => watcher.disconnect(), {once:true});
     }
-    if (settings && roster && roster.parentElement !== settings) settings.append(roster);
-    return Boolean(toolbar && settings && exit && counter && roster);
+    const creatorDistrict = document.getElementById('palace-creators-entrance');
+    const note = header.querySelector('.note-return-panel');
+    menu.append(close, creatorDistrict, header.querySelector('.creative-world-links'), note, options);
+    document.body.append(menu);
+    open.addEventListener('click', () => menu.showModal());
+    menu.addEventListener('click', event => {
+      if (event.target.closest('a,button')) menu.close();
+    }, true);
+
+    const top = document.createElement('div');
+    top.id = 'journey-heading';
+    const themeSwitch = header.querySelector('.mode-switch');
+    themeSwitch.append(magic, halloween);
+    top.append(header.querySelector('.brand'), themeSwitch, open);
+    header.prepend(top);
+    header.querySelector('.palace-toolbar').hidden = true;
+    const link = (href, text) => {
+      const item = document.createElement('a');
+      item.href = href;
+      item.textContent = text;
+      return item;
+    };
+    const home = globalThis.AtelierJourney?.home || new URL('../../', location.href).href;
+    const street = document.getElementById('palace-town-entrance');
+    const maze = document.getElementById('palace-maze-entrance');
+    street.textContent = '街';
+    maze.textContent = '宮殿の地下';
+    routes.replaceChildren(link(home,'旅の入口'), street, link(home+'tower/','マンション'), maze, link(home+'#album','アルバム'));
+    header.classList.add('journey-header');
+  }
+  function arrangeControls() {
+    const settings = document.querySelector('.visitor-preferences');
+    const roster = document.getElementById('list-open');
+    if (!settings || !roster || !document.getElementById('app-exit')
+        || !root.querySelector('.visitor-settings-trigger')) return false;
+    if (roster.parentElement !== settings) settings.append(roster);
+    arrangeTravelHeader();
+    return true;
   }
   if (!arrangeControls()) {
     const controlsObserver = new MutationObserver(() => {

@@ -4,9 +4,9 @@ import {startTownBattle,townBattleCommand,townBattleTurn,finishTownBattle} from 
 import {integrateVelocity,locomotionPhase} from '../maze/movement-runtime.js?v=20261017-review1';
 const terminal=phase=>['victory','defeat','escaped'].includes(phase);
 /** The town owns its state and receipts. It never reads labyrinth progress. */
-export function createTownSession({store,state:provided,onChange=()=>{},onNotice=()=>{}}={}){
+export function createTownSession({store,state:provided,onChange=()=>{},onNotice=()=>{},onWalk=()=>{}}={}){
  const loaded=provided?{state:provided}:store?.load?.()||{state:initialTownState()};
- let passageNeedsRelease=false;
+ let passageNeedsRelease=false,walkRecorded=false;
  let state=loaded.state||initialTownState(),battle=null,effect=null,lastOutcome=null,velocity={x:0,z:0},distance=0,time=0,saveAge=0,revision=0,walking=false;
  const publish=()=>{revision++;onChange(snapshot());};
  function snapshot(){return {state,battle,effect,time,walking,walkPhase:locomotionPhase(distance,1.15),revision,notice:loaded.notice||''};}
@@ -73,6 +73,7 @@ export function createTownSession({store,state:provided,onChange=()=>{},onNotice
   const previous=state;state=moveTown(state,integrated.dx,integrated.dz);const dx=state.position.x-previous.position.x,dz=state.position.z-previous.position.z;
   velocity={x:Math.abs(dx-integrated.dx)>.000001?0:integrated.x,z:Math.abs(dz-integrated.dz)>.000001?0:integrated.z};
   const travelled=Math.hypot(dx,dz);walking=travelled>.00001;distance+=travelled;saveAge+=step;
+  if(!walkRecorded&&distance>=1.5){walkRecorded=true;onWalk();}
   if(walking){const passage=getTownMap(state.mapId).portals.find(portal=>portal.openPassage&&Math.hypot(portal.x-state.position.x,portal.z-state.position.z)<.9);if(passage){const result=interactTown(state,passage.id);if(result.transition){replace(result.state);passageNeedsRelease=true;onNotice(result.notice);return snapshot();}}}
   if(walking&&saveAge>=3){saveAge=0;save();}return snapshot();
  }

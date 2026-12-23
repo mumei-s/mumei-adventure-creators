@@ -86,12 +86,14 @@ async function visitOwnRoom(owner) {
 }
 
 // Only a response to a keyed request can authorize a registered player on this page.
-export function createPlayerSession(getOwner, visit = visitOwnRoom) {
+export function createPlayerSession(getOwner, visit = visitOwnRoom, onVerified) {
   let entry;
   function accept(owner, room) {
     if (getOwner() !== owner || !hasRoomKey(owner) || room?.isOwner !== true || room.id !== owner.id ||
         !room.noteId || (owner.noteId && owner.noteId !== room.noteId)) return null;
+    if (entry?.room === room && entry.owner === owner) return room;
     entry = {owner, room};
+    onVerified?.(residentTraveler(room));
     return room;
   }
   return {

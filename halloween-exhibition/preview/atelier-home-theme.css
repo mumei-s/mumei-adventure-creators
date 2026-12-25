@@ -348,3 +348,13 @@ body[data-layout-page=gallery] #theater[data-door-id^="atelier-"] #stage #room-w
   background:linear-gradient(#1d0f3755,#1b1131cb),url('./assets/palace/magic-courtyard.webp') center / cover!important;
   text-shadow:0 1px 6px #000;
 }
+
+/* Hold the camera still when the navigation row becomes inert. */
+:root body #theater.theater:is([data-palace-state=opening],[data-palace-state=walking])>.masthead.journey-header>#castle-exit-panel[hidden] {
+  display:block!important;
+  opacity:.55;
+  pointer-events:none;
+}
+#theater[data-palace-state=palace] .palace-gate-inner {visibility:hidden}
+#theater[data-palace-state=palace] .palace-gate-leaf {transition:none}
+#theater[data-palace-state=opening] .palace-gate-leaf {transition-timing-function:cubic-bezier(.45,.06,.43,1)}

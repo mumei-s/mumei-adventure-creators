@@ -21,7 +21,13 @@ const base=process.env.ATELIER_TEST_URL||'http://127.0.0.1:4173/';
       assert.deepEqual(bad,[]);
       assert.ok(await dialog.evaluate(n=>n.getBoundingClientRect().left>=0&&n.getBoundingClientRect().right<=innerWidth));
     }
-    await p.goto(base);
+    await p.goto(new URL('directory.html#battle',base).href);
+    await p.waitForURL(new URL(base).href);
+    await p.waitForSelector('.edition');
+    assert.equal(await p.locator('a[href="directory.html"]').count(),0);
+    await p.goto(new URL('#battle',base).href);
+    await p.reload();
+    assert.equal(await p.locator('.magicDoor').count(),1);
     await p.waitForSelector('.edition');
     assert.ok((await p.locator('.skyArt').getAttribute('src')).endsWith('library-hall.webp'));
     assert.equal(await p.locator('.shutters').count(),1);

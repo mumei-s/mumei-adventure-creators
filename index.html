@@ -17,11 +17,8 @@
 <link rel="stylesheet" href="journey/world.css?v=2">
 <link rel="stylesheet" href="journey/portal.css?v=2">
 <link rel="stylesheet" href="journey/life.css?v=2">
-<script>
-if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.replace('./directory.html'+location.search+location.hash);
-</script>
 <script src="journey.js?v=20261225-1"></script>
-<script type="module" src="journey/world.js?v=5"></script>
+<script type="module" src="journey/world.js?v=6"></script>
 <script defer src="atelier-create.js?v=1"></script>
 <link rel="stylesheet" href="journey/create-at-door.css">
 <script src="journey/nav.js?v=2"></script><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
@@ -142,7 +139,7 @@ if (/^#(directory|battle|owner|apply|home)$/.test(location.hash)) location.repla
   <div class="sectionHead"><h2><svg><use href="#star"/></svg>マンションの住人</h2><span class="rule"></span><button data-panel="people">名前で探す　›</button></div>
   <div id="neighbors"></div>
  </section>
- <footer><button data-panel="koc">コミュ障ツール</button><button data-panel="garden">窓辺の温室</button><button data-panel="join">参加方法</button><a href="https://note.com/ss_yr/n/ne9bb9e6f773d">サポーター記事 ↗</a><a href="halloween-exhibition/preview/diorama-city/">街を自由に歩く</a><a href="halloween/">イラスト作成</a><a href="halloween/project-directory.html">企画別の作品名鑑</a><a href="directory.html">カード対戦の体験版</a><a href="https://note.com/ss_yr">無名S note ↗</a></footer>
+ <footer><button data-panel="koc">コミュ障ツール</button><button data-panel="garden">窓辺の温室</button><button data-panel="join">参加方法</button><a href="https://note.com/ss_yr/n/ne9bb9e6f773d">サポーター記事 ↗</a><a href="halloween-exhibition/preview/diorama-city/">街を自由に歩く</a><a href="halloween/">イラスト作成</a><a href="halloween/project-directory.html">企画別の作品名鑑</a><a href="https://note.com/ss_yr">無名S note ↗</a></footer>
 </main>
 <dialog id="wide" aria-label="大きな街の地図"><div class="tools"><button id="smaller" aria-label="縮小">−</button><button id="larger" aria-label="拡大">＋</button><button class="pinToggle" aria-pressed="true">地名を隠す</button><button id="mapClose">閉じる</button></div><div id="viewport"></div></dialog>
 <dialog id="panel" aria-labelledby="panelTitle">

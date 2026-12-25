@@ -6,7 +6,7 @@ import os from 'node:os';
 import {exclusionReason, stagePages, validateReferences} from './stage-pages.mjs';
 
 test('dependencies, development evidence and backend code stay out', () => {
-  for (const file of ['halloween/node_modules/esbuild/bin/esbuild', 'halloween/scripts/check.mjs', 'halloween/audit/report.json', 'halloween/verification/v18/published.jpg', 'halloween/supabase/functions/main.ts', 'tower/supabase/functions/creator-tower/index.ts', 'halloween-exhibition/preview/maze/tests/rpg.test.mjs', '.github/workflows/pages.yml']) assert.ok(exclusionReason(file), file);
+  for (const file of ['app.js', 'styles.css', 'halloween/node_modules/esbuild/bin/esbuild', 'halloween/scripts/check.mjs', 'halloween/audit/report.json', 'halloween/verification/v18/published.jpg', 'halloween/supabase/functions/main.ts', 'tower/supabase/functions/creator-tower/index.ts', 'halloween-exhibition/preview/maze/tests/rpg.test.mjs', '.github/workflows/pages.yml']) assert.ok(exclusionReason(file), file);
 });
 test('originals, dynamic assets, visual proofs, backend config and public data stay available', () => {
   for (const file of ['halloween/assets/verification/v14/woodcut-sea.png', 'halloween/assets/style-film-light-original-v28-4-3.png', 'halloween/japan-photo-v18.png', 'halloween/sample-001.jpg', 'halloween/runtime-config.js', 'halloween-exhibition/preview/data/archive.json', 'halloween-exhibition/preview/maze/assets/rigs/owner/parts.webp', 'preview-v3/chunks/app-01.txt', 'tower/index.html', 'tower/assets/tower.webp', 'CNAME', '.nojekyll']) assert.equal(exclusionReason(file), null, file);
@@ -20,15 +20,15 @@ async function put(root, relative, content) { await fs.mkdir(path.dirname(path.j
 
 test('stages copies and leaves source evidence untouched', async t => {
   const root = await fixture(t); const source = path.join(root, 'source'); const out = path.join(root, 'out');
-  await put(source, 'index.html', '<script src="./app.js?v=1"></script>');
-  await put(source, 'app.js', 'export const ready = true;');
+  await put(source, 'index.html', '<script src="./journey.js?v=1"></script>');
+  await put(source, 'journey.js', 'export const ready = true;');
   await put(source, 'halloween/audit/report.json', '{"keepOriginal":true}');
   await put(source, 'halloween/node_modules/package/big.js', 'do not publish');
   const report = await stagePages(source, out);
   assert.equal(report.stagedFiles, 2); assert.ok(report.savedBytes > 0);
   assert.equal(await fs.readFile(path.join(source, 'halloween/audit/report.json'), 'utf8'), '{"keepOriginal":true}');
   await assert.rejects(fs.stat(path.join(out, 'halloween/node_modules')));
-  assert.equal(await fs.readFile(path.join(out, 'app.js'), 'utf8'), 'export const ready = true;');
+  assert.equal(await fs.readFile(path.join(out, 'journey.js'), 'utf8'), 'export const ready = true;');
 });
 test('removed runtime dependencies fail staging before copying', async t => {
   const root = await fixture(t);

@@ -25,10 +25,10 @@
   <link rel="stylesheet" href="./tower-lights.css?v=20261223-1">
   <link rel="stylesheet" href="./night-tour.css?v=20261223-1">
   <link rel="stylesheet" href="./lightworks.css?v=20261225-studios">
-  <link rel="stylesheet" href="./studios.css?v=1">
-  <script defer src="../atelier-create.js?v=1"></script>
-  <script src="../journey.js?v=20261225-1"></script>
-  <script type="module" src="./app.js?v=20261225-studios"></script>
+  <link rel="stylesheet" href="./studios.css?v=20261225-guest">
+  <script defer src="../atelier-create.js?v=2"></script>
+  <script src="../journey.js?v=20261225-2"></script>
+  <script type="module" src="./app.js?v=20261225-guest"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
 <script src="../journey/nav.js?v=2"></script><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body id="top">
@@ -60,11 +60,10 @@
         <div class="night-caption">
           <p>ATELIER TOWER</p>
           <h1 id="hero-title">星灯りの<br>マンション</h1>
-          <p>自分の姿で、書き手の部屋を訪ねよう。<br>好きな場所で記事やイラスト、サムネも作れます。</p>
-          <a class="button primary" id="tower-avatar" href="../#avatar"><svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="12" r="5"/><path d="M4 28v-3a10 7 0 0 1 20 0v3zM24 3l1.5 4.5L30 9l-4.5 1.5L24 15l-1.5-4.5L18 9l4.5-1.5Z"/></svg>自分のアバターをつくる　›</a>
-          <a id="tower-costume" href="./?costume=1#prompt-import" hidden>このアバターで入居を準備　→</a>
+          <p>見学は無名Sのアバターで。<br>入居すると、自分の姿で街を歩けます。</p>
+          <a class="button primary" id="tower-avatar" href="#prompt-play"><svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="12" r="5"/><path d="M4 28v-3a10 7 0 0 1 20 0v3zM24 3l1.5 4.5L30 9l-4.5 1.5L24 15l-1.5-4.5L18 9l4.5-1.5Z"/></svg>アバターと部屋をつくる　›</a>
           <a class="button outline" id="explore-tower" href="#floors">住人・部屋を探す　↓</a>
-          <a class="button outline" href="#move-in">自分の部屋をつくる</a>
+          <a class="button outline" href="#move-in">入居の手順を見る</a>
         </div>
       </div>
       <div class="night-facade" id="tower-view" role="group" aria-label="12階のマンション。階を選ぶか、光る窓から住人の部屋へ">
@@ -242,12 +241,11 @@
           <button type="button" class="button outline" id="prompt-import-tab" aria-pressed="false" aria-controls="prompt-import">空室を選んで入居する</button>
         </div>
         <section id="prompt-write">
-          <p>「プロンプトをコピー」を押して、下のアプリ版かWeb版を開きます。ChatGPTに指示文を貼り、キャラ画像と一緒に送ってください。部屋の希望に答えたら、アバターと部屋の２枚を保存し、この画面に戻ります。</p>
+          <p>プロンプトをコピーしてChatGPTに貼り付けます。部屋の希望に答えたら、アバターと部屋の画像を１枚ずつ保存し、ここに戻ってください。</p>
           <p id="room-reference-status" role="status"></p>
           <a id="room-save-reference" class="quiet" download hidden>端末の参照画像を保存</a>
           <details><summary>部屋の希望を先にメモする（任意）</summary><label for="prompt-ideas">部屋の希望 <small>任意</small></label>
           <input id="prompt-ideas" type="text" maxlength="160" placeholder="例 雨の夜景が見える珈琲の書斎"></details>
-          <textarea id="prompt-text" class="prompt-text" aria-label="コピーするプロンプト" rows="5" readonly></textarea>
           <div class="dialog-actions">
             <button type="button" class="button primary" id="copy-play-prompt">プロンプトをコピー</button>
           </div>
@@ -256,6 +254,7 @@
             <a class="button outline" id="chatgpt-app-launch" href="https://chatgpt.com/open-app" rel="noopener noreferrer">アプリ版を開く</a>
             <a class="button outline" href="./chatgpt-web.html" target="_blank" rel="noopener noreferrer">Web版を開く</a>
           </div>
+          <textarea id="prompt-text" class="prompt-text" aria-label="コピーするプロンプト" rows="5" readonly></textarea>
           <details hidden id="room-article-draft" class="article-draft"><summary>そのままnoteに貼れる記事本文</summary>
         <label>記事原稿（編集できます）<textarea rows="9" aria-label="編集できる記事本文"></textarea></label>
         <button type="button">記事本文をコピー</button><p role="status"></p>

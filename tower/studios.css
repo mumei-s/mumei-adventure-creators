@@ -11,6 +11,7 @@
   color:#342545;letter-spacing:.03em;font:700 clamp(14px,1.4vw,17px)/1.45 var(--serif);padding:8px;
 }
 #tower-avatar svg {flex:none}
+#prompt-write .prompt-launch {margin-top:10px}
 #night-square .night-caption .button {min-width:0;white-space:normal;text-align:center}
 @container tower-page (min-width:1041px) {
   #night-square .night-caption .outline {width:100%}
@@ -189,10 +190,3 @@
 @keyframes lamp-dim {from{opacity:.31}to{opacity:1}}
 @keyframes drop-circle {0%{opacity:0;transform:scale(.05)}17%{opacity:.9}56%,100%{opacity:0;transform:scale(1.5)}}
 @keyframes light-pan {0%{translate:-50%;opacity:0}50%{opacity:.19}100%{translate:90%;opacity:0}}
-#tower-avatar canvas {width:30px;height:41px;flex:none}
-#tower-avatar:has(canvas) {padding-block:4px}
-#tower-costume:not([hidden]) {
-  display:flex;align-items:center;justify-content:center;min-height:42px;grid-column:1/-1;
-  color:#ffedbd;background:#081930e8;font:600 14px/1.35 var(--sans);
-  border:1px solid #b99a64;border-radius:9px;text-align:center;
-}

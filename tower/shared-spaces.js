@@ -1,10 +1,10 @@
 import { mediaUrl, setArtworkSource } from './public-directory.js?v=20261119-review';
 import { residentWalkers } from './resident-walkers.js?v=20261119-scene';
 import { displayVehicle, garageVehiclePose, vehicleBays } from './vehicle-display.js?v=20261121-garage-lines';
-import { roomStage } from './world.js?v=20261225-studios';
+import { roomStage } from './world.js?v=20261225-guest';
 import { facilityFloors, facilityActorHeight } from './facility-floors.js?v=20261121-garage-view';
-import { visitor, residentTraveler, hasRoomKey, readWalkDraft, avatarImageUrl } from './avatar-travel.js?v=20261119-scene';
-import { autoResidentWalker } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261119-scene';
+import { visitor, residentTraveler, hasRoomKey, avatarImageUrl } from './avatar-travel.js?v=20261225-guest';
+import { autoResidentWalker } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261225-guest';
 
 import { bindStudio } from './atelier-scenes.js';
 import { bindLamp, paintDirectory, rotatingGuests } from './lightworks.js?v=20261224-lights';
@@ -136,6 +136,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         link.append(make('span','',number),make('strong','',label));
         links.append(link);
         if(!room.avatarVersion&&!room.photo)return;
+        if(!lastPlayer&&avatarImageUrl(room.id,room.avatarVersion)===visitor.source)return;
         const guest=action('',visit,'lounge-guest');
         guest.setAttribute('aria-label',number+'号室 '+label+'を訪ねる');
         guest.title=link.title;
@@ -578,12 +579,6 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const loadTraveler=hasRoomKey(getOwner()) && !traveler ? async()=>residentTraveler(await loadPlayer()) || visitor : null;
     const onTraveler=actor=>{if(actor.id && view===session){illustrate.updateActor(actor);view.refresh?.();}};
     const scene=roomStage(room,visitor.source,{traveler:traveler || visitor,loadTraveler,onTraveler,signal:controller.signal,inputRoot:dialog,preparedInterior:view.interior});
-    window.addEventListener('atelier:costume',()=>{
-      if(hasRoomKey(getOwner()))return;
-      const updated=getActor()||visitor;
-      scene.setTraveler(updated);
-      illustrate.updateActor(updated);
-    },{signal:controller.signal});
     const stage=scene.querySelector('.world-stage');stage.classList.add('shared-stage');stage.dataset.space=id;
     details.replaceChildren(make('p','',space.note));
     if (id==='lobby'||id==='sky'||id==='owner') {
@@ -795,7 +790,6 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
   });
   document.getElementById('shared-exit').addEventListener('click',()=>{hideSpace();entrance(()=>{
     const destination=new URL('../halloween-exhibition/preview/diorama-city/?arrival=tower',location.href);
-    if(!hasRoomKey(getOwner()) && readWalkDraft())destination.searchParams.set('walker','draft');
     location.assign(destination);
   });});
   function restoreSpace(){

@@ -1,4 +1,4 @@
-import {draw,recipe,example} from './figure.js?v=1';
+import {character,palace} from './album.js?v=4';
 import {writing,drawTitle} from './editions.js?v=1';
 
 const serif='"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif';
@@ -95,31 +95,31 @@ function compose(canvas,state,image,actor,cover){
     const x=(w-width)*state.x,top=(h-height)*state.y;
     c.save();
     c.fillStyle='#08101c60';c.beginPath();
-    c.ellipse(x+width*.5,top+height*.933,width*.32,height*.044,0,0,Math.PI*2);c.fill();
+    c.ellipse(x+width*.5,top+height*.987,width*.42,height*.027,0,0,Math.PI*2);c.fill();
+    c.imageSmoothingQuality='high';
     c.shadowColor='#120e20a6';c.shadowBlur=27;c.shadowOffsetY=12;
     c.drawImage(actor,x,top,width,height);c.restore();
   }
   if(cover)lettering(c,state);
 }
-export function workshop({main,$,actions,make,control,say,open,route,scene,savePicture,download,keep,load,signal,trip}){
+export function workshop({main,$,actions,make,control,say,route,scene,savePicture,download,keep,load,signal,trip}){
   const festival=location.pathname.includes('/preview/town/');
   const place=scene.place||(festival?'ハロウィンの作家街':'魔法の入口');
-  const detail=scene.scene||'青い光が宿る扉と、星を映す水の街。';
+  const detail=scene.scene||'花の咲く石段と、金色の飾りが輝く宮殿の大門。';
   const initial=writing(place,detail,1);
   const key='draft:'+place.slice(0,100);
   const draft=load(key)||{};
-  const look=load('avatar');
+  const player=trip.profile();
   const validLink=/^https:\/\/note\.com\/[a-z0-9_]+(?:\/n\/n[\da-f]+)?(?:[?#].*)?$/i.test(scene.url||'');
-  let mode=scene.mode||'cover',bg,extra,character,dirty=false,revert=null;
-  const state={title:initial.title,label:place,by:look?.name||'',body:initial.body,style:1,format:0,
-    weather:1,x:.93,y:.75,size:.94,focus:.5,seed:1,thought:'',visible:true,...draft};
-  main.className='board';
+  let mode=scene.mode||'cover',bg,extra,actor,dirty=false,revert=null;
+  const state={title:initial.title,label:place,by:'',body:initial.body,style:1,format:0,
+    weather:1,x:.84,y:.83,size:.76,focus:.5,seed:1,thought:'',visible:true,...draft};
   main.innerHTML=`
   <div class="preview">
     <div class="toggle tabs"><button data-mode="article">記事</button><button data-mode="art">イラスト</button><button data-mode="cover">サムネ</button></div>
     <div class="painting"><canvas width="1920" height="1080" role="img" aria-label="作品のプレビュー"></canvas><span>風景を準備中…</span></div>
     <small class="place"></small>
-    <div class="subrow quick"><button class="change">アバターを作る</button><button class="reframe">配置を変える</button></div>
+    <div class="subrow quick"><small class="subject"></small><button class="reframe"></button></div>
   </div>
   <div class="custom">
     <label class="headline">タイトル<input data-bind="title" maxlength="72"></label>
@@ -149,21 +149,30 @@ export function workshop({main,$,actions,make,control,say,open,route,scene,saveP
       <details class="prompt"><summary>ChatGPTで新しく描く</summary>
         <textarea aria-label="イラスト作成用プロンプト" rows="5" readonly></textarea>
         <div class="subrow"><button>プロンプトをコピー</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く ↗</a></div>
-        <p class="fine">自分の姿を使う場合は、全身のPNGを保存し、コピーした文と一緒にChatGPTに添付してください。</p>
+        <p class="fine">人物を描くときは、コピーした文と一緒に参考画像をChatGPTに添付してください。この画面の画像は自動で送信されません。</p>
       </details>
     </div>
   </div>`;
   const canvas=$('canvas'),stage=$('.painting'),locationLabel=$('.place');
   let original;
-  const fallback=route(festival?'journey/writers-lane.webp':'journey/door.webp');
-  const local=new URL(scene.image||fallback,document.baseURI);
-  const source=local.href.startsWith(trip.home)?local.href:fallback;
+  const fallback=()=>festival?loadImage(route('journey/writers-lane.webp')):palace();
+  function backdrop(){
+    if(!scene.image)return fallback();
+    const image=new URL(scene.image,document.baseURI);
+    if(!image.href.startsWith(trip.home)||image.pathname.endsWith('/journey/door.webp'))return fallback();
+    return loadImage(image.href).catch(fallback);
+  }
   function paint(){
-    if(!bg||signal.aborted)return;
-    const subject=state.visible?(extra||character):null;
+    if(signal.aborted)return;
+    const subject=state.visible?(extra||actor):null;
+    const pending=state.visible&&!extra&&actor===undefined;
+    png.disabled=share.disabled=!bg||pending;
+    $('.sliders').hidden=!subject;
+    $('.subject').textContent=!state.visible?'風景のみ':extra?'選んだ人物画像':pending?'人物を読み込み中…':
+      !actor?'人物画像を読み込めません':player.guest?'無名Sのアバター':'登録したアバター';
+    if(!bg)return;
     compose(canvas,state,bg,subject,mode==='cover');
     stage.querySelector('span').hidden=true;
-    $('.sliders').hidden=!state.visible;
     $('.prompt textarea').value='次の条件で完成イラストを1枚、横16対9で描いてください。\n場所は「'+place+'」。'+detail+'\n'+(state.visible?'人物画像があれば、本人の顔立ち、髪、服、体格、画風を保ち、自然な動作で描く。人物画像がなければ、景色を主役にする。':'人物を描かない。')+'\n'+['自然光','星の光と小さな光の粒','風に舞う花びら','雨上がりの光の反射'][state.weather]+'。'+(state.thought?'着想は「'+state.thought+'」。':'')+(mode==='cover'?'左側に見出しを入れる空間を残す。':'')+'文字、ロゴ、透かしは入れない。';
   }
   function save(){
@@ -197,16 +206,13 @@ export function workshop({main,$,actions,make,control,say,open,route,scene,saveP
     $('.arttools').hidden=prose;$('.labels').hidden=mode!=='cover';
     $('.quick').hidden=prose;stage.hidden=prose;
     locationLabel.textContent=place+(prose?'　｜　下書き':'　｜　1920 × 1080');
-    $('.change').textContent=look?'アバターを着替える':'アバターをつくる';
     $('.reframe').textContent=mode==='cover'?'文字なしにする':'サムネにする';
     $('.undo').hidden=!revert;
     actions.replaceChildren(...(prose?[article,txt]:navigator.canShare?[png,share]:[png,control('記事を書く',()=>change('article'))]));
-    png.disabled=share.disabled=!bg;
     paint();
   }
   const change=next=>{mode=next;select();main.scrollTop=0;$('.custom').scrollTop=0;say('')};
   for(const b of main.querySelectorAll('[data-mode]'))b.onclick=()=>change(b.dataset.mode);
-  $('.change').onclick=()=>open('avatar');
   $('.reframe').onclick=()=>change(mode==='cover'?'art':'cover');
   $('.source').checked=Boolean(state.cite);$('.source').onchange=e=>{state.cite=e.target.checked;save()};
   if(!validLink)$('.cite').hidden=true;
@@ -245,7 +251,9 @@ export function workshop({main,$,actions,make,control,say,open,route,scene,saveP
       if(!/^image\/(?:webp|png|jpeg)$/.test(file.type)||file.size>18000000){say('18MB以下のPNG・JPEG・WebPを選んでください。');return}
       const url=URL.createObjectURL(file);
       try{
-        const image=await loadImage(url);
+        const image=kind==='figure'?await character({avatar:url}):await loadImage(url);
+        if(signal.aborted)return;
+        if(!image)throw new Error('image');
         if(kind==='background')bg=image;
         else{extra=image;state.visible=$('.show').checked=true}
         select();say('選んだ画像はこの画面だけで使います。');
@@ -254,11 +262,29 @@ export function workshop({main,$,actions,make,control,say,open,route,scene,saveP
     };
   }
   $('.reset').onclick=()=>{bg=original;extra=null;select();say('')};
-  character=make('canvas');character.width=690;character.height=972;
-  draw(character,look?recipe(look.look):example,{row:0,phase:.5});
   inputs();select();
-  loadImage(source).catch(()=>loadImage(fallback)).then(image=>{
+  // Use the same registered art and the same single frame as the album.
+  // A visitor borrows the host's appearance, never the host's byline.
+  character(player).catch(()=>null).then(frame=>{
     if(signal.aborted)return;
+    actor=frame||null;
+    // A walking sheet has much smaller frames than a standalone illustration.
+    // Position the first frame on the path, clear of the gate and its railing.
+    if(actor&&!extra){
+      if(!draft.size){
+        state.size=Math.max(.25,Math.min(.76,Math.round(200*actor.height/(1080*.86))/100));
+        $('[data-scale=size]').value=state.size*100;
+      }
+      if(!scene.image&&!festival&&draft.x==null&&actor.width<actor.height*.5){
+        state.x=.69;
+        $('[data-scale=x]').value=state.x*100;
+      }
+    }
+    paint();
+  });
+  backdrop().then(image=>{
+    if(signal.aborted)return;
+    if(!image)throw new Error('backdrop');
     original=image;
     if(!bg)bg=image;
     select();

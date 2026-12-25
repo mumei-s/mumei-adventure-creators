@@ -1,5 +1,6 @@
 import {scanAtlas} from '../halloween-exhibition/preview/diorama-city/atlas-layout.js';
 
+import {decodeArtwork} from '../tower/public-directory.js';
 const trip = window.AtelierJourney;
 const serif = '"Yu Mincho","Noto Serif CJK JP","Hiragino Mincho ProN",serif';
 const cache = new Map();
@@ -14,14 +15,28 @@ function picture(url) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.src = url;
-    const ready = img.decode().then(() => img).catch(() => { cache.delete(url); return null; });
+    const ready = decodeArtwork(img).then(() => img).catch(() => { cache.delete(url); return null; });
+    if (url.startsWith('blob:')) return ready;
     if (cache.size >= 18) cache.delete(cache.keys().next().value);
     cache.set(url,ready);
   }
   return cache.get(url);
 }
 
-async function character(actor) {
+// Use the same artwork and hinge coordinates as the ordinary palace entrance.
+export async function palace() {
+  const base = trip.home+'halloween-exhibition/preview/assets/palace/';
+  const [walls,doors] = await Promise.all(['palace-normal-desktop.webp','gate-desktop.webp'].map(path=>picture(base+path)));
+  if (!walls || !doors) throw new Error('宮殿の画像を読み込めませんでした。');
+  const canvas = document.createElement('canvas');
+  const w=canvas.width=walls.naturalWidth, h=canvas.height=walls.naturalHeight;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(walls,0,0);
+  ctx.drawImage(doors,w*.38157895,h*.30393199,w*.23744019,h*.43889479);
+  return canvas;
+}
+
+export async function character(actor) {
   const image = await picture(actor?.avatar);
   if (!image) return null;
   const width = image.naturalWidth, height = image.naturalHeight;
@@ -66,13 +81,13 @@ function place(ctx,figure,x,base,height) {
 // Draw off-screen first. Slow image decodes must never overwrite a newer selection.
 export async function postcard(item,traveler,companions,showNames,caption) {
   const [background,actor,...visitors] = await Promise.all([
-    picture(trip.artFor(item)),character(traveler),...companions.map(character),
+    trip.artFor(item).endsWith('/journey/door.webp') ? palace() : picture(trip.artFor(item)),character(traveler),...companions.map(character),
   ]);
   const board = document.createElement('canvas');
   board.width = 1600; board.height = 900;
   const ctx = board.getContext('2d');
   ctx.fillStyle = '#0d203e'; ctx.fillRect(0,0,1600,900);
-  const landscape = background || await picture('journey/door.webp');
+  const landscape = background || await palace();
   if (landscape) cover(ctx,landscape,0,0,1600,900);
   const film = ctx.createLinearGradient(0,0,0,900);
   film.addColorStop(0,'#04112898'); film.addColorStop(.36,'#07132804');

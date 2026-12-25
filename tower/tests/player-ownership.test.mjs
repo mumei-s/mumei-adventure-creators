@@ -30,7 +30,8 @@ test('showing a room or a creator name does not authorize a player',async()=>{
     assert.equal(await player.load(),null);assert.equal(player.room,null);
   }
   assert.equal(residentTraveler({...room,isOwner:false}),null);
-  assert.ok(visitor.source.endsWith('/assets/resident.webp'));
+  assert.ok(visitor.source.endsWith('/tower/published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55/avatar-1.img'));
+  for (const key of ['id','noteId','key','vehicles','host']) assert.equal(visitor[key],undefined);
 });
 
 test('a confirmed room is shared within its page and never retained after changing owners',async()=>{

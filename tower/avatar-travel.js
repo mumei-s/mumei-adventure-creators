@@ -1,4 +1,4 @@
-import { hostPortrait } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261119-scene';
+import { hostPortrait } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261225-guest';
 import { mediaUrl, TOWER_API } from './public-directory.js?v=20261119-review';
 export { TOWER_API };
 export const OWNER_STORAGE = 'atelier-tower-owner-v1';
@@ -40,9 +40,14 @@ export function clearWalkDraft(noteId) {
   }
 }
 
+// A visitor borrows only the published drawing, never the host's note ID,
+// room key, vehicles or room privileges. The 603 × 714 upload is a trimmed
+// sheet; autoResidentWalker detects all 16 frames from its transparent gutters.
 export const visitor = Object.freeze({
-  name: 'ビジター', source: new URL('./assets/resident.webp', import.meta.url).href, visitor: true,
+  name: 'ビジター', visitor: true,
+  source: avatarImageUrl('1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55', 1),
 });
+const residentDefault = new URL('./assets/resident.webp', import.meta.url).href;
 
 export const vehicleLabels = Object.freeze({bicycle:'自転車', motorcycle:'バイク', garage:'地下駐車場の車', parkingTower:'立体駐車場の車'});
 
@@ -73,7 +78,7 @@ export function residentTraveler(room) {
   }
   return {id:room.id, noteId:room.noteId, host, vehicles, name:room.design.avatarName || room.profile.name || room.noteId,
     custom, profile, atlas:custom && room.design.world?.atlas === true,
-    source:custom ? avatarImageUrl(room.id,room.avatarVersion) : profile ? room.profile.photo : host ? hostPortrait : visitor.source};
+    source:custom ? avatarImageUrl(room.id,room.avatarVersion) : profile ? room.profile.photo : host ? hostPortrait : residentDefault};
 }
 
 async function visitOwnRoom(owner) {

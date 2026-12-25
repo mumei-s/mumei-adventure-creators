@@ -2,11 +2,11 @@ import { bindStreetTouch } from './walk-touch.js';
 import { flowerWalk } from './flower-walk.js';
 import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=studio1';
 import { decodeArtwork } from '../../../tower/public-directory.js?v=20261119-review';
-import {streetResidents} from './residents.js?v=studio1';
+import {streetResidents} from './residents.js?v=20261225-guest';
 import { areaFor, firstScene, sceneArt } from './scene-entry.js?v=studio1';
 import { canWalkFloorSegment, facilityRoute } from '../../../tower/facility-floors.js?v=20261118-city2';
 import { makeWalkPad, bindWalking } from './walk-controls.js?v=202611181820';
-import { avatarSnapshot, hostWalker, autoResidentWalker } from './host-avatar.js?v=studio1';
+import { avatarSnapshot, hostWalker, autoResidentWalker } from './host-avatar.js?v=20261225-guest';
 import { applyDistrictLight } from './scene-time.js?v=1';
 import { distance, streetAreas, walkable, walkingRoute, canWalk, snapGround, steer, landmarkAt } from './paths.js?v=studio1';
 import { districtTraffic } from './traffic.js?v=202611181820';
@@ -15,7 +15,7 @@ import { vehicleStudio } from '../../../tower/vehicle-studio.js?v=20261119-scene
 import { bindActivities, createCityVisit, playgroundPose } from './district-activities.js?v=20261223-water3';
 import { bindSpotIllustration } from './spot-illustration.js?v=20261204-article-confirm';
 import { districtCamera, exteriorHeight } from './camera.js?v=studio1';
-import { TOWER_API, OWNER_STORAGE, readWalkDraft, draftTraveler, visitor, residentTraveler, hasRoomKey, createPlayerSession } from '../../../tower/avatar-travel.js?v=20261223-journey';
+import { TOWER_API, OWNER_STORAGE, readWalkDraft, draftTraveler, visitor, residentTraveler, hasRoomKey, createPlayerSession } from '../../../tower/avatar-travel.js?v=20261225-guest';
 import { initGameShell } from '../../../tower/game-shell.js?v=20261223-night';
 
 const gameShell=initGameShell({page:'city'});
@@ -50,8 +50,9 @@ try {owner=JSON.parse(localStorage.getItem(OWNER_STORAGE));} catch {}
 const album=globalThis.AtelierJourney;
 const player=createPlayerSession(()=>owner,undefined,({noteId,name,source,atlas})=>
   album?.setResident({noteId,name,avatar:source,atlas}));
-const localDraft=readWalkDraft();
-const onDraft=(!hasRoomKey(owner) || (currentUrl.searchParams.get('walker')==='draft' && localDraft?.noteId===owner.noteId)) ? localDraft : null;
+// Only the explicit walk from a room preview may use an unpublished image.
+const localDraft=currentUrl.searchParams.get('walker')==='draft' ? readWalkDraft() : null;
+const onDraft=(!hasRoomKey(owner) || localDraft?.noteId===owner.noteId) ? localDraft : null;
 window.addEventListener('storage',event=>{if(event.key===OWNER_STORAGE || event.key===null) location.reload();});
 const visitTower=new URL(towerHome);
 if (onDraft) {
@@ -215,11 +216,6 @@ let activeSpotActor=null, walkerRequest=0;
 async function chooseWalker() {
   const request=++walkerRequest;
   let actor=draftTraveler(onDraft) || visitor, keyNotice='';
-  if(!onDraft&&!hasRoomKey(owner)){
-    const guest=album?.profile();
-    // A local guest's costume grants neither a room key nor a resident identity.
-    if(guest?.guest&&guest.avatar)actor={...visitor,name:guest.name,source:guest.avatar,atlas:guest.atlas};
-  }
   citizen.hidden=true;
   root.dataset.walkerState='loading';
   updateVisit();
@@ -234,10 +230,10 @@ async function chooseWalker() {
   }
   if(request!==walkerRequest)return;
   activeSpotActor=actor;
+  streetPeople.setPlayer(actor);
   showSpotPrompt.updateActor(actor);
   const image=new Image();
   image.alt=actor.name;image.draggable=false;
-  if(actor.source===visitor.source) image.className='visitor-art';
   if(actor.custom && actor.source.startsWith(TOWER_API))image.crossOrigin='anonymous';
   image.src=actor.source;
   let timer;
@@ -245,7 +241,6 @@ async function chooseWalker() {
     await Promise.race([decodeArtwork(image),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('walker')),12000);})]);
   }finally{clearTimeout(timer);}
   if(request!==walkerRequest)return;
-  streetPeople.setPlayer(actor.id || '');
   citizen.replaceChildren(image,seatedFrame);
   paintAvatar=actor.host ? hostWalker(image) : autoResidentWalker(image,{atlas:actor.atlas});
   paintAvatar(stride,false);
@@ -691,7 +686,8 @@ function tick(time) {
       if(streetDistance>=60)recordCity('walk-'+areaId,area.title+'を散策',area.image);
     }
     stride+=advance/(venue ? 13 : Math.max(8,actorHeight(position[1])*.25));
-    paint(dx,dy,advance>0);
+    // Plant both feet on the arrival frame, even when animation is paused.
+    paint(dx,dy,advance>0 && Boolean(vector || route.length));
   } else {
     paintAvatar(stride,false);
   }
@@ -925,13 +921,6 @@ el('street-create').addEventListener('click',()=>{
   const line=localLines[venueId+'.'+nearby];
   window.AtelierCreate.open({place:label,scene:line?scene+' 着想「'+line+'」':scene,image});
 });
-el('create-avatar').addEventListener('click',()=>{
-  destinations.open=false;stopWalking();
-  if(window.AtelierCreate?.avatar)window.AtelierCreate.avatar();
-  else location.assign('../../../#avatar');
-});
-window.addEventListener('atelier:costume',()=>{stopWalking();void chooseWalker().catch(failedWalker);});
-
 el('place-create').addEventListener('click',()=>{dialog.close();openSpot();});
 pump.addEventListener('click',()=>{
   if (motion?.kind!=='swing') return;

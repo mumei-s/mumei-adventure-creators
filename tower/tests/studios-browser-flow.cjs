@@ -64,17 +64,16 @@ const base=process.env.TOWER_TEST_URL||new URL('tower/',process.env.ATELIER_TEST
     await page.locator('[data-destination=sky]').click();
     await page.waitForSelector('.shared-stage[data-space=sky]');
     await page.unroute(pattern);
-    await page.evaluate(async()=>{
-      const {recipe,sheet}=await import('../journey/figure.js');
-      const design=recipe({style:2,hair:2,detail:3});
-      window.AtelierJourney.setGuest({name:'工房テスト',avatar:sheet(design).toDataURL('image/webp',.9),design});
-    });
+    // A previous customizer link must never prefill a generated character.
+    await page.evaluate(()=>localStorage.setItem('atelier-starlight-v1:guest',JSON.stringify({avatar:'data:image/webp;base64,AA==',design:{style:2}})));
     await page.goto(base+'?costume=1#prompt-import');
-    await page.waitForSelector('#generated-avatar-preview:not([hidden])');
-    assert.equal(await page.inputValue('#generated-avatar-mode'),'atlas');
-    assert.ok(await page.locator('#copy-room-only').isVisible());
-    assert.match(await page.locator('#import-instructions').textContent(),/準備済み/);
+    await page.waitForSelector('#prompt-dialog[open] #prompt-write');
+    assert.equal(await page.locator('#generated-avatar-preview').isVisible(),false);
+    assert.match(await page.textContent('#prompt-title'),/アバターと部屋/);
+    assert.equal(await page.locator('#copy-room-only').isVisible(),false);
+    assert.equal(await page.inputValue('#generated-avatar'),'');
+    assert.equal(new URL(page.url()).hash,'#prompt-play');
     assert.deepEqual(errors,[]);
-    console.log('PASS tower check-in, studio handoff and resident paging in a full 144-room tower across six viewports');
+    console.log('PASS tower check-in, legacy link and original prompt and resident paging in a full 144-room tower across six viewports');
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

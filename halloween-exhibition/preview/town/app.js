@@ -187,7 +187,7 @@ function showMenu(){
  beginPanel('メニュー',{kind:'menu',eyebrow:'ハロウィンの作家街　／　企画展示'});const progress=readingProgress(session.snapshot().state);content.append(el('p',progress.title,'game-menu-progress'));
  const menu=el('div',undefined,'town-menu');menu.dataset.gameMenu='true';menu.setAttribute('aria-label','探索メニュー');
  const lanternButton=button(settings.lantern?'ランタン ON':'ランタン OFF',()=>{toggleLantern();lanternButton.textContent=settings.lantern?'ランタン ON':'ランタン OFF';lanternButton.setAttribute('aria-pressed',String(settings.lantern));});lanternButton.setAttribute('aria-pressed',String(settings.lantern));
- if(typeof openCreation==='function')menu.append(button('ここで作る',()=>openCreation()),button('作品用アバター工房',()=>openCreation(true)));
+ if(typeof openCreation==='function')menu.append(button('ここで作る',()=>openCreation()),button('入居用アバターをつくる',()=>openCreation(true)));
  if(typeof document!=='undefined'&&document.body?.dataset?.padPosition!=='center'&&typeof pageDisplayPreferences!=='undefined'){
   menu.append(button('十字キーを中央下へ',()=>{pageDisplayPreferences.setPreferences({side:'center'});closePanel();}));
  }

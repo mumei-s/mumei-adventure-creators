@@ -159,7 +159,8 @@ export function createTownRenderer({makeCanvas=defaultCanvas,art={images:{},vers
     }
     if(tile!=='~')for(const [dx,dz]of[[-1,0],[1,0],[0,-1],[0,1]]){
       const neighbor=map.tiles[z+dz]?.[x+dx];
-      if(road&&neighbor&&'gf'.includes(neighbor)){const xx=px+(dx===1?TILE-5:0),yy=py+(dz===1?TILE-5:0);c.fillStyle='#d2c6a54d';c.fillRect(xx,yy,dx?5:TILE,dz?5:TILE);line(c,xx,yy,xx+(dx?0:TILE),yy+(dz?0:TILE),'#273c4855',1);}
+      if(road&&neighbor&&'gf'.includes(neighbor)){const xx=px+(dx===1?TILE-5:0),yy=py+(dz===1?TILE-5:0);c.fillStyle=map.id==='creator-quarter'?'#74515e':'#d2c6a54d';c.fillRect(xx,yy,dx?5:TILE,dz?5:TILE);
+      if(map.id==='creator-quarter'){c.fillStyle=(x+z)%3?'#c19e5b':'#ffe9a6';c.fillRect(xx+(dx<0?4:0),yy+(dz<0?4:0),dx?1.3:TILE,dz?1.3:TILE);}line(c,xx,yy,xx+(dx?0:TILE),yy+(dz?0:TILE),'#273c4855',1);}
       if(neighbor==='~'){const xx=px+(dx===1?TILE-9:0),yy=py+(dz===1?TILE-9:0);box(c,xx,yy,dx?9:TILE,dz?9:TILE,1,'#959f91','#344e60');for(let i=0;i<4;i++){const ox=dx?0:i*17,oz=dz?0:i*17;line(c,xx+ox,yy+oz,xx+ox+(dx?9:0),yy+oz+(dz?9:0),'#40576a',1);}}
     }
     if(tile==='p'&&x===27&&z===21){c.strokeStyle='#c6b18088';c.lineWidth=2;for(const radius of[24,19]){c.beginPath();c.ellipse(px+TILE/2,py+TILE/2,radius,radius,0,0,TAU);c.stroke();}poly(c,Array.from({length:10},(_,i)=>{const a=i*TAU/10-Math.PI/2,r=i%2?9:19;return[px+32+Math.cos(a)*r,py+32+Math.sin(a)*r];}),'#c6b18066');}

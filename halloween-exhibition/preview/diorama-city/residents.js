@@ -1,21 +1,21 @@
 import { residentWalkers } from '../../../tower/resident-walkers.js?v=20261119-scene';
 import { talkToResident } from '../../../tower/resident-talk.js?v=20261119-owner';
 import { publicView } from '../../../tower/public-directory.js?v=20261119-review';
-import { exteriorHeight } from './camera.js?v=flowers1';
+import { exteriorHeight } from './camera.js?v=studio1';
 
 export function streetResidents(layer,menu){
   const select=menu.querySelector('select'),talk=menu.querySelector('button');
   let area,venue=false,rooms=[],page=0,rotation=0,lastRequest=0,pending=false,paintTime=0,signature='';
   let directory=[],exclude='';
-  const groupSize=8;
+  const groupSize=5;
   let viewer=[-100,-100];
   function pathFor(i){
     const lanes=area.lanes;
-    const [from,to]=lanes[(i*3+page)%lanes.length];
+    const [from,to]=lanes[(i*Math.floor(lanes.length/groupSize)+page+2)%lanes.length];
     return [area.points[from],area.points[to]];
   }
   const actors=residentWalkers(layer,pathFor,(node,x,y)=>{
-    node.classList.toggle('passing',Math.abs(viewer[0]-x)<24&&Math.abs(viewer[1]-y)<35);
+    node.classList.toggle('passing',Math.abs(viewer[0]-x)<31&&Math.abs(viewer[1]-y)<42);
     const h=exteriorHeight(y);node.style.left=x+'px';node.style.top=y+'px';
     node.style.height=h+'px';node.style.width=h*.85+'px';node.style.zIndex=String(Math.round(y));
   });

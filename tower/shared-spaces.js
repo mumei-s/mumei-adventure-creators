@@ -1,11 +1,12 @@
 import { mediaUrl, setArtworkSource } from './public-directory.js?v=20261119-review';
 import { residentWalkers } from './resident-walkers.js?v=20261119-scene';
 import { displayVehicle, garageVehiclePose, vehicleBays } from './vehicle-display.js?v=20261121-garage-lines';
-import { roomStage } from './world.js?v=20261121-garage-view';
+import { roomStage } from './world.js?v=20261225-studios';
 import { facilityFloors, facilityActorHeight } from './facility-floors.js?v=20261121-garage-view';
 import { visitor, residentTraveler, hasRoomKey, readWalkDraft, avatarImageUrl } from './avatar-travel.js?v=20261119-scene';
 import { autoResidentWalker } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261119-scene';
 
+import { bindStudio } from './atelier-scenes.js';
 import { bindLamp, paintDirectory, rotatingGuests } from './lightworks.js?v=20261224-lights';
 import { vehicleStudio } from './vehicle-studio.js?v=20261119-scene';
 
@@ -93,44 +94,79 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     session?.refresh?.();
   }
   function guests(stage) {
+    const lounge=make('section','lounge-directory');
+    const tools=make('div','guest-tools');
+    const search=make('input','guest-search');
+    search.type='search';search.placeholder='名前・号室で探す';
+    search.setAttribute('aria-label','ラウンジで住人を探す');
     const links=make('div','guest-links');
-    details.append(links);
-    let lastCatalog,lastPlayer;
-    return ()=>{
-      const catalog=getCatalog(),playerId=getActor()?.id;
-      if(catalog===lastCatalog && playerId===lastPlayer)return;
-      lastCatalog=catalog;lastPlayer=playerId;
+    const count=make('output','guest-count');
+    const pages=make('div','guest-pages');
+    let start=0,lastCatalog,lastPlayer,capacity=0;
+    const back=action('‹ 前へ',()=>{start-=capacity;paint();});
+    const next=action('次へ ›',()=>{start+=capacity;paint();});
+    tools.append(make('strong','','住人の部屋へ'),count);
+    pages.append(back,next);
+    lounge.append(tools,search,links,pages);details.prepend(lounge);
+    const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/号室|[\s@]/g,'');
+    const id=stage.dataset.space;
+    const floor=facilityFloors[id];
+    // Leave the walking lane free and keep the front row away from corner actions.
+    const positions=id==='sky'?[3,6,2,1,5,4]:[2,4,3,1,0,6];
+    function paint(){
       stage.querySelectorAll('.lounge-guest').forEach(guest=>guest.remove());
       links.replaceChildren();
-      const floor=facilityFloors[stage.dataset.space];
-      const pool=(catalog?.rooms??[]).filter(room=>(room.avatarVersion||room.photo)&&room.id!==playerId);
-      const rooms=rotatingGuests(pool,stage.dataset.space).slice(0,floor.guests.length);
-      if(rooms.length)links.append(make('p','muted','ここで出会える住人　·　人物か名前を選ぶと部屋へ移動します。'));
+      const q=normalize(search.value);
+      const pool=(lastCatalog?.rooms??[]).filter(room=>room.id!==lastPlayer&&
+        (!q||normalize([parkingNumber(room.slot,lastCatalog.perFloor),room.name,room.avatarName,room.noteId].join(' ')).includes(q)));
+      const all=rotatingGuests(pool,id);
+      start=Math.max(0,Math.min(start,Math.floor((all.length-1)/capacity)*capacity));
+      const rooms=all.slice(start,start+capacity);
+      count.textContent=rooms.length?(start+1)+'–'+(start+rooms.length)+' / '+pool.length+'人':'0人';
+      lounge.hidden=!q&&!all.length;
+      pages.hidden=all.length<=capacity;
+      back.disabled=start===0;next.disabled=start+capacity>=all.length;
+      if(!rooms.length&&q)links.append(make('p','muted','一致する住人がいません。'));
       rooms.forEach((room,index)=>{
         const visit=()=>{hideSpace();visitRoom(room.id);};
-        const guest=action('',visit,'lounge-guest');
-        const number=parkingNumber(room.slot,catalog.perFloor);
+        const number=parkingNumber(room.slot,lastCatalog.perFloor);
         const label=room.avatarName || (room.noteId==='ss_yr'?'無名S note':room.name) || room.noteId;
-        guest.setAttribute('aria-label',number+'号室 '+label+'を訪ねる');
-        guest.title=number+'号室 '+label;
-        guest.addEventListener('pointerdown',event=>event.stopPropagation());
-        const [u,v]=floor.guests[index],height=facilityActorHeight(floor,v);
-        guest.style.left=`${100*u}%`;guest.style.top=`${100*v}%`;
-        guest.style.height=`${100*height}%`;guest.style.width=`${100*height*.56/floor.aspect}%`;
-        guest.style.zIndex=String(21+Math.round(v*100));
-        const image=make('img');
-        image.alt=room.name||room.noteId;
-        if(room.avatarVersion)image.crossOrigin='anonymous';
-        setArtworkSource(image,room.avatarVersion ? avatarImageUrl(room.id,room.avatarVersion) : room.photo);
-        guest.append(image,make('small','',number+' · '+label));
-        stage.append(guest);
-        if(room.avatarVersion)autoResidentWalker(image,{atlas:room.world?.atlas===true})(0,false);
         const link=action('',visit);
-        link.title=guest.title;
+        link.title=number+'号室 '+label;
         link.append(make('span','',number),make('strong','',label));
         links.append(link);
+        if(!room.avatarVersion&&!room.photo)return;
+        const guest=action('',visit,'lounge-guest');
+        guest.setAttribute('aria-label',number+'号室 '+label+'を訪ねる');
+        guest.title=link.title;
+        guest.addEventListener('pointerdown',event=>event.stopPropagation());
+        const [u,v]=floor.guests[positions[index]],height=facilityActorHeight(floor,v);
+        guest.style.left=100*u+'%';guest.style.top=100*v+'%';
+        guest.style.height=100*height+'%';guest.style.width=100*height*.56/floor.aspect+'%';
+        guest.style.zIndex=String(21+Math.round(v*100));
+        const image=make('img');
+        image.alt=label;
+        if(room.avatarVersion)image.crossOrigin='anonymous';
+        setArtworkSource(image,room.avatarVersion ? avatarImageUrl(room.id,room.avatarVersion) : room.photo);
+        guest.append(image,make('small','',number+'号室'));
+        stage.append(guest);
+        if(room.avatarVersion)autoResidentWalker(image,{atlas:room.world?.atlas===true})(0,false);
       });
+    }
+    search.addEventListener('input',()=>{start=0;paint();});
+    const viewport=stage.closest('.shared-viewport');
+    const refresh=()=>{
+      const catalog=getCatalog(),playerId=getActor()?.id;
+      const size=viewport.clientWidth<440?3:viewport.clientWidth<680?4:6;
+      if(catalog===lastCatalog&&playerId===lastPlayer&&size===capacity)return;
+      start=Math.floor(start/size)*size;capacity=size;
+      lastCatalog=catalog;lastPlayer=playerId;
+      paint();
     };
+    const resize=new ResizeObserver(refresh);
+    resize.observe(viewport);
+    controller.signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
+    return refresh;
   }
   function cameras(stage) {
     const feeds=[['エントランス','entrance-lounge'],['車寄せ','driveway'],['地下駐車場','garage'],['駐輪場','bicycle-court']];
@@ -542,6 +578,12 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const loadTraveler=hasRoomKey(getOwner()) && !traveler ? async()=>residentTraveler(await loadPlayer()) || visitor : null;
     const onTraveler=actor=>{if(actor.id && view===session){illustrate.updateActor(actor);view.refresh?.();}};
     const scene=roomStage(room,visitor.source,{traveler:traveler || visitor,loadTraveler,onTraveler,signal:controller.signal,inputRoot:dialog,preparedInterior:view.interior});
+    window.addEventListener('atelier:costume',()=>{
+      if(hasRoomKey(getOwner()))return;
+      const updated=getActor()||visitor;
+      scene.setTraveler(updated);
+      illustrate.updateActor(updated);
+    },{signal:controller.signal});
     const stage=scene.querySelector('.world-stage');stage.classList.add('shared-stage');stage.dataset.space=id;
     details.replaceChildren(make('p','',space.note));
     if (id==='lobby'||id==='sky'||id==='owner') {
@@ -616,6 +658,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         backgroundUrl:new URL(`./assets/${space.image}.webp`,location.href).href,occupied:Boolean(actor?.id)});
     });
     details.append(create);
+    bindStudio({id,space,stage,controls,details,nav});
     const album=make('a','button outline','思い出アルバム →');
     album.href='../#album';
     details.append(album);
@@ -663,6 +706,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       if(!dialog.open)dialog.showModal();
       centerDestination();
       content.closest('.shared-scroll').scrollTop=0;
+      nav.parentElement.scrollTop=0;
       if(id!=='owner'){render(id);return;}
       // The server validates the resident's key before returning isOwner.
       const gate=make('div','owner-door');

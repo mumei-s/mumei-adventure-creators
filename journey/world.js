@@ -204,7 +204,7 @@ function profile(afterSave) {
   }
   const form=make('form','','set');
   const save=make('button','この姿で遊ぶ','gold');
-  form.append(options,label,handle,hint('登録なしで遊べます。IDはこの端末で行き先を選ぶために使います。入居の本人確認はマンションで行えます。'),save);
+  form.append(action('髪や服を選んでアバターをつくる',()=>window.AtelierCreate.avatar()),options,label,handle,hint('登録なしで遊べます。IDはこの端末で行き先を選ぶために使います。入居の本人確認はマンションで行えます。'),save);
   id.oninput=()=>id.setCustomValidity('');
   form.onsubmit=e=>{
     e.preventDefault();
@@ -212,7 +212,7 @@ function profile(afterSave) {
     if (noteId && !/^[a-z0-9_]{1,32}$/.test(noteId)) {
       id.setCustomValidity('英数字とアンダーバーでnote IDを入力してください。');id.reportValidity();return;
     }
-    trip.setGuest({noteId,name:name.value.trim()||noteId,avatar:selected});
+    trip.setGuest({noteId,name:name.value.trim()||noteId,avatar:selected,design:selected===player.avatar?player.design:null});
     refresh();
     if(typeof afterSave==='function') {history.replaceState(history.state,'','#album');afterSave();}
     else go('letter');
@@ -405,6 +405,7 @@ const {koc,updateBooks}=library(shared);
 const panels={garden,koc,people,profile,menu,letter,album,...festival({show,make,content,go,action,link,hint}),...community({show,make,content,go,action,link,hint,album,map:openCity})};
 function route() {
   const id=location.hash.slice(1);
+  if(id==='avatar'||id==='create')return;
   if(id.startsWith('window-')){invitation(id);return;}
   if(id.startsWith('photo-')){
     album(trip.events().find(e=>e.zone==='sky'&&e.id===id.slice(6)));return;
@@ -455,4 +456,39 @@ if (location.hash) route();
 ready.then(()=>{
   neighbors();updateBooks();
   if (currentPanel==='letter') letter();
+});
+$('#makeAvatar').onclick=$('#wardrobe').onclick=()=>window.AtelierCreate.avatar();
+$('#makeWork').onclick=()=>window.AtelierCreate.open();
+$('#createFromCity').onclick=()=>window.AtelierCreate.open({place:'星灯りの運河',image:'journey/atlas.webp',scene:'時計塔と街の運河。金色の灯りを映す水の中に、もう一つの街が見える。'});
+let renderSamples=()=>{};
+window.addEventListener('atelier:costume',()=>{
+  refresh();renderSamples();
+  if(currentPanel==='profile'&&panel.open)profile();
+});
+import('./figure.js?v=1').then(({example,recipe,draw})=>{
+  const left=$('.doorSample canvas:first-child'),right=$('.doorSample canvas:last-child');
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  let here=false,frame=0,last=0,d;
+  const sample=recipe({detail:3,style:0,hair:3,dye:2,skin:1,suit:3});
+  function paint(time){
+    if(!time||time-last>=55){
+      const play=!reduced.matches,phase=play?time*.0065:0;
+      draw(left,sample,{row:1,phase,walk:play,flip:true});
+      draw(right,d,{phase:phase+1.5,walk:play,blink:play&&time>0&&time%3900<110});
+      last=time;
+    }
+    if(here&&!reduced.matches)frame=requestAnimationFrame(paint);
+  }
+  function schedule(){
+    cancelAnimationFrame(frame);
+    here=document.visibilityState==='visible'&&!document.querySelector('dialog[open]')&&left.getBoundingClientRect().top<innerHeight&&left.getBoundingClientRect().bottom>0;
+    paint(0);
+  }
+  renderSamples=()=>{const user=trip.profile();d=user.design?recipe(user.design):example;schedule()};
+  renderSamples();
+  if(window.IntersectionObserver)new IntersectionObserver(schedule).observe(left);
+  addEventListener('atelier:maker',schedule);
+  document.addEventListener('visibilitychange',schedule);
+  panel.addEventListener('toggle',schedule);
+  reduced.addEventListener('change',schedule);
 });

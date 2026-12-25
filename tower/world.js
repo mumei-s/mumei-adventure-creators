@@ -241,12 +241,17 @@ function attachMotion(frame,scene,walker,obstacles,updateAvatar,signal,inputRoot
     scene.focus({preventScroll:true});
   },{signal});
   const blocked=()=>document.hidden||!frame.closest('dialog[open]')||Array.from(document.querySelectorAll('dialog[open]')).at(-1)!==frame.closest('dialog');
-  bindWalking(inputRoot ?? frame,controls,{
+  const walking=bindWalking(inputRoot ?? frame,controls,{
     signal,
     blocked,
     change(value){vector=value;route=[];run();},
     step([dx,dz]){destination(x+dx*.1,z+dz*.1);},
   });
+  window.addEventListener('atelier:maker',event=>{
+    if(!event.detail?.open)return;
+    walking.reset();route=[];vector=null;last=0;
+    cancelAnimationFrame(tickHandle);tickHandle=0;pose();
+  },{signal});
   signal?.addEventListener('abort',()=>cancelAnimationFrame(tickHandle),{once:true});
   if(calibrated){
     const viewButton=make('button',viewport.classList.contains('registered-viewport')?'quiet registered-camera':'quiet shared-camera');viewButton.type='button';viewButton.textContent=overview?'歩く視点へ':'全景を見る';viewButton.setAttribute('aria-pressed',String(overview));

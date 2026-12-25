@@ -164,13 +164,23 @@
   }
   function profile() {
     const resident = read('resident');
-    return resident?.noteId ? person(resident,true) : person(read('guest'),false);
+    if(resident?.noteId)return person(resident,true);
+    const saved=read('guest'), guest=person(saved,false);
+    if(saved?.design && typeof saved.avatar==='string' && saved.avatar.length<1100000 &&
+        /^data:image\/(?:webp|png);base64,[a-zA-Z0-9+/]+=*$/.test(saved.avatar)){
+      return {...guest,design:saved.design,avatar:saved.avatar,atlas:true};
+    }
+    return guest;
   }
   function setResident(data) {
     save('resident', data ? person(data,true) : null);
   }
   function setGuest(data) {
-    save('guest',person(data,false));
+    const guest=person(data,false);
+    if(data?.design && data.avatar?.startsWith('data:image/')){
+      guest.design=data.design;guest.avatar=data.avatar;guest.atlas=true;
+    }
+    save('guest',guest);
   }
   window.AtelierJourney = Object.freeze({
     home,today,visit,events,awards,artFor,outfits,profile,setResident,setGuest,adventure,dateMessage,

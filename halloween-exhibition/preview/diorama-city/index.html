@@ -12,30 +12,27 @@
   <meta property="og:description" content="自分のキャラクターで街を歩き、２枚のイラストとnote記事をつくる。">
   <meta property="og:image" content="https://mumei-s.github.io/mumei-adventure-creators/halloween-exhibition/preview/diorama-city/assets/district.webp">
   <meta name="note:card" content="summary_large_image">
-  <link rel="modulepreload" href="./paths.js?v=flowers1">
+  <link rel="modulepreload" href="./paths.js?v=studio1">
   <link rel="modulepreload" href="./venues.js?v=20261118-city2">
   <link rel="modulepreload" href="../../../tower/facility-floors.js?v=20261118-city2">
-  <script type="module" async src="./scene-entry.js?v=flowers1"></script>
+  <script type="module" async src="./scene-entry.js?v=studio1"></script>
   <link rel="stylesheet" href="../../../tower/resident-talk.css?v=community1">
   <link rel="stylesheet" href="./district.css?v=20261223-water3">
   <link rel="stylesheet" href="./walk-pad.css?v=2">
-  <link rel="stylesheet" href="./walking.css?v=flowers1">
+  <link rel="stylesheet" href="./walking.css?v=studio1">
   <link rel="stylesheet" href="../../../tower/quality-assist.css?v=202611181820">
   <link rel="stylesheet" href="../../../tower/game-shell.css?v=20261223-night">
-  <script src="../../../journey.js?v=20261224-1"></script>
-  <script type="module" src="./district.js?v=flowers1"></script>
+  <link rel="stylesheet" href="./street-studio.css?v=1">
+  <script defer src="../../../atelier-create.js?v=1"></script>
+  <script src="../../../journey.js?v=20261225-1"></script>
+  <script type="module" src="./district.js?v=studio1"></script>
   <script type="module" src="../../../tower/visit-counter.js?v=20261119-community1"></script>
 <script src="../../../journey/nav.js?v=2"></script><link rel="apple-touch-icon" href="../../../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body>
 <main id="district" tabindex="-1">
   <header class="bar">
-    <div class="return-links"><a class="return" href="../../../#city"><span aria-hidden="true">←</span> 地図へ</a><a href="../../../">魔法の入口</a><a class="join-city" href="../../../#join">参加方法</a></div>
-    <div class="title"><span>Atelier Tower</span><h1 id="district-title">近未来街区</h1></div>
-    <div class="time-tools">
-      <time id="clock" aria-label="街区の時刻">17:40</time>
-      <button type="button" id="lighting" aria-label="街の明るさを切り替え">光景 自動</button>
-      <button type="button" data-game-settings aria-label="メニュー・設定">設定</button>
-    </div>
+    <button id="create-avatar" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="10" r="6"/><path d="M3 28Q4 18 14 18Q24 18 25 28M25 4v8m-4-4h8"/></svg>アバターを作る</button>
+    <button type="button" data-game-settings aria-label="メニュー・設定">設定</button>
   </header>
   <section id="city-view" class="city-view" tabindex="0" aria-label="街区。タップで道を選びます。画面のドラッグ、方向パッド、矢印キーでも歩けます。">
     <div id="overview-title" aria-hidden="true" hidden></div>
@@ -52,11 +49,6 @@
           <button type="button" data-shop="motorcycle" aria-label="バイク工房に入る"></button>
           <button type="button" data-shop="bicycle" aria-label="自転車店に入る"></button>
         </div>
-        <div class="city-cast" aria-hidden="true">
-          <img class="cast cast-plaza" data-src="./assets/host-anime-pink.webp" alt="" draggable="false">
-          <img class="cast cast-station" data-src="./assets/host-real-gold.webp" alt="" draggable="false">
-          <img class="cast cast-waterfront" data-src="./assets/host-anime-gold.webp" alt="" draggable="false">
-        </div>
       </div>
       <img id="venue-plate" class="venue-plate" alt="" width="1440" height="960" draggable="false" hidden>
       <div class="park-sky" aria-hidden="true"></div>
@@ -69,7 +61,6 @@
       <div id="locations" class="locations"></div>
     </div>
     <button type="button" id="leave-venue" class="camera leave-venue" hidden>← 街に戻る</button>
-    <button type="button" id="shop-directory" class="camera leave-venue" aria-haspopup="dialog">ショップ <small>車・バイク・自転車</small></button>
     <button type="button" id="camera" class="camera" aria-pressed="false">全景を見る</button>
     <div id="motion-controls" class="motion-controls" hidden>
       <button type="button" id="pump-swing">もうひとこぎ</button>
@@ -77,40 +68,47 @@
     </div>
     <span id="outside-path" aria-hidden="true" hidden>×</span>
     <button type="button" id="flower-open" aria-haspopup="dialog" hidden><i aria-hidden="true">✿</i> <span>花束 0/3</span></button>
-    <button type="button" id="stars-open" aria-haspopup="dialog">✦ 水辺の星図 <span>0/5</span></button>
-    <details id="destination-menu" class="destination-menu">
-      <summary>行き先</summary>
-      <nav id="venue-guide" class="venue-guide" aria-label="街区の行き先">
-        <button type="button" data-head-to="cafe">カフェへ</button>
-        <button type="button" data-head-to="park">公園へ</button>
-        <button type="button" data-head-to="shops">乗り物のショップへ</button>
-        <button type="button" data-head-to="tower">マンションへ</button>
-        <button type="button" data-head-to="marketGate">高架の先へ</button>
-        <button type="button" data-head-to="canalGate">運河街区（屋敷・コンビニ・遊園地）</button>
-      </nav>
-    </details>
+    <button type="button" aria-label="水辺の星図" id="stars-open" aria-haspopup="dialog">✦ 星図 <span>0/5</span></button>
+    <div class="scene-caption">
+      <h1 id="district-title">近未来街区</h1>
+      <p id="place-name">時空の門</p>
+      <progress id="walk-meter" max="100" value="0" aria-label="目的地までの進み具合" hidden></progress>
+    </div>
+    <p id="place-note" role="status">道をタップすると歩いて向かいます。</p>
     <p id="scene-load-status" class="scene-load-status" role="status" hidden></p>
     <button id="retry-scene" class="camera retry-scene" type="button" hidden>背景を再読み込み</button>
+    <div id="street-roster" class="street-roster" hidden><select aria-label="話しかける住人"></select><button type="button">話す</button></div>
   </section>
   <div class="control-bar">
-    <nav id="quick-stops" aria-label="タップして歩く"></nav>
-    <div id="pad-dock"></div>
-    <div class="control-info">
-      <p id="place-name">ハロウィンの門</p>
-      <progress id="walk-meter" max="100" value="0" aria-label="目的地までの進み具合" hidden></progress>
-      <p id="place-note" role="status">道をタップすると歩いて向かいます。</p>
-      <div class="spot-actions">
-        <button type="button" id="visit" class="visit" disabled>近くを調べる</button>
-        <button type="button" id="spot-prompt" class="spot-prompt" hidden>絵・記事をつくる</button>
-      </div>
-      <a id="place-link" class="venue-link" hidden></a>
+    <div class="field-actions">
+      <button type="button" id="visit" class="visit" disabled>近くを調べる</button>
+      <details id="destination-menu" class="destination-menu">
+        <summary>行き先・案内</summary>
+        <nav id="venue-guide" class="venue-guide" aria-label="街区の行き先">
+          <button type="button" id="close-map">閉じる　×</button>
+          <div id="quick-stops" aria-label="タップして歩く"></div>
+          <button type="button" id="shop-directory" class="camera leave-venue" aria-haspopup="dialog">ショップ <small>車・バイク・自転車</small></button>
+          <div id="direct-guides"></div>
+          <a id="place-link" class="venue-link" hidden></a>
+          <div class="return-links"><a class="return" href="../../../#city"><span aria-hidden="true">←</span> 地図へ</a><a href="../../../">魔法の入口</a><a class="join-city" href="../../../#join">参加方法</a></div>
+          <div class="time-tools">
+            <time id="clock" aria-label="街区の時刻">17:40</time>
+            <button type="button" id="lighting" aria-label="街の明るさを切り替え">光景 自動</button>
+            <button type="button" data-atelier="install">ホーム画面に追加</button>
+          </div>
+          <div class="player-info">
+            <div class="tower-visits" data-tower-visits><span>累計訪問 <strong aria-live="polite">—</strong></span><small>マンションと近未来街区の合計。同じブラウザは日本時間で1日1回です。</small></div>
+            <p id="walker-name">アバターを確認中…</p>
+            <a id="walker-room" href="../../../tower/#prompt-play">自分のアバターをつくる</a>
+            <button id="retry-walker" class="spot-prompt" type="button" hidden>アバターを再読み込み</button>
+          </div>
+        </nav>
+      </details>
     </div>
-    <div id="street-roster" class="street-roster" hidden><label>街の住人 <select aria-label="話しかける住人"></select></label><button type="button">話しかける</button></div>
-    <div class="player-info">
-      <details class="tower-visits" data-tower-visits><summary>累計訪問 <strong aria-live="polite">—</strong></summary><small>マンションと近未来街区の合計。同じブラウザは日本時間で1日1回です。</small></details>
-      <p id="walker-name">アバターを確認中…</p>
-      <a id="walker-room" href="../../../tower/#prompt-play">自分のアバターをつくる</a>
-      <button id="retry-walker" class="spot-prompt" type="button" hidden>アバターを再読み込み</button>
+    <div id="pad-dock"></div>
+    <div class="field-actions">
+      <button type="button" id="street-create"><strong>ここで作る</strong><small>記事・絵・サムネ</small></button>
+      <button type="button" id="spot-prompt" class="spot-prompt" hidden>２枚組の絵</button>
     </div>
   </div>
   <dialog id="canal-atlas" aria-labelledby="stars-title">

@@ -6,14 +6,21 @@ const points = {
   bridgeEnd:[747,335], northWalk:[602,326], south:[489,579],
   cafeWalk:[409,396], cafe:[390,377], park:[649,498], stationExit:[169,281],
   southWest:[347,575], southEast:[578,557],
+  plazaRim:[142,496], plazaSouth:[230,536],plazaTop:[258,457],plazaBend:[322,466],
+  towerWest:[440,302],towerEast:[555,302],parkLane:[625,561],bankTurn:[625,482],
 };
 
 const lanes = [
-  ['gate','plaza',36], ['gate','plazaWest',28], ['plazaWest','stationPath',20],
-  ['stationPath','station',20], ['plaza','fork',25], ['fork','avenue',20],
-  ['avenue','forecourt',26], ['forecourt','tower',28], ['avenue','south',28],
+  ['gate','plaza',38], ['gate','plazaWest',33],
+  ['plazaWest','plazaRim',17],['plazaRim','plazaSouth',18],['plazaSouth','plaza',21],
+  ['plazaRim','gate',34],['gate','plazaSouth',32],['plazaWest','plazaTop',24],
+  ['plazaTop','gate',30],['plazaTop','plazaBend',18],['plazaBend','plaza',21], ['plazaWest','stationPath',20],
+  ['stationPath','station',20], ['plaza','fork',25], ['fork','avenue',23],
+  ['avenue','forecourt',43], ['forecourt','tower',38], ['avenue','south',49],
+  ['towerWest','towerEast',19],['towerEast','northWalk',14],['towerWest','forecourt',15],
+  ['southEast','parkLane',15],['parkLane','bankTurn',14],
   ['plaza','southWest',25], ['southWest','south',24], ['south','southEast',23], ['southEast','park',20],
-  ['avenue','approach',13], ['approach','waterfront',10], ['waterfront','bank',12],
+  ['avenue','approach',27], ['approach','waterfront',24], ['waterfront','bank',16],
   ['bank','bridgeFoot',8], ['bridgeFoot','bridge',8], ['bridge','bridgeEnd',8],
   ['tower','northWalk',10], ['northWalk','bridgeFoot',10],
   ['forecourt','cafeWalk',12], ['cafeWalk','cafe',12], ['waterfront','park',14],
@@ -22,7 +29,7 @@ const lanes = [
 
 const places = {
   shops:{label:'乗り物のショップ',action:'車・バイク・自転車のお店へ',point:points.northWalk,sign:[608,280],venue:'avenueShops'},
-  gate:{label:'ハロウィンの門',action:'ハロウィンの作家街へ',point:points.gate,sign:[220,399],link:'../town/?arrival=future-gate',
+  gate:{label:'時空の門',action:'作家街へ渡る',point:points.gate,sign:[220,399],link:'../town/?arrival=future-gate',
     scene:'青緑に光る結界が雨上がりの広場に浮かぶ。主人公が光へ手を伸ばす瞬間を横から描く。'},
   station:{label:'高架駅',action:'駅前を見学する',point:points.station,sign:[136,276],
     image:'./assets/street-station.webp', alt:'夕暮れのガラス張りの高架駅と、灯りのともった階段',
@@ -49,6 +56,8 @@ const canalPoints = {
   median:[494,409], crossing:[499,312], north:[504,102], upperEnd:[504,47],
   marketWalk:[323,525], marketFront:[323,489], fairGate:[864,392],
   manorGate:[655,205], southCourt:[495,577],
+  sideWest:[419,385],sideEast:[581,385],sideGate:[424,511],sideLink:[593,514],
+  canalNorth:[762,169],centralDock:[704,497],corner:[818,481],
 };
 
 const canalLanes = [
@@ -58,9 +67,12 @@ const canalLanes = [
   ['eastMid','eastSouth',23], ['eastSouth','bridgeGate',21],
   ['stationGate','southWest',24], ['westSouth','southWest',20], ['southWest','marketWalk',22],
   ['marketWalk','south',22], ['marketWalk','marketFront',14],
-  ['south','eastSouth',26], ['south','median',23], ['median','crossing',24],
+  ['south','eastSouth',30], ['south','median',39], ['median','crossing',34],
+  ['sideGate','sideWest',10],['sideWest','median',12],['sideLink','sideEast',10],['sideEast','median',12],
+  ['sideGate','marketFront',11],['sideLink','centralDock',11],['centralDock','corner',12],['corner','fairGate',13],
+  ['east','canalNorth',14],['canalNorth','waterside',14],
   ['south','southCourt',28],
-  ['crossing','middle',18], ['middle','north',14], ['north','upperEnd',11],
+  ['crossing','middle',26], ['middle','north',23], ['north','upperEnd',11],
 ];
 
 const canalPlaces = {
@@ -86,6 +98,19 @@ const canalPlaces = {
   bridgeGate:{label:'運河側の入口',action:'橋を渡ってTowerの街へ',point:canalPoints.bridgeGate,sign:[886,477],
     cross:{area:'tower',arrival:'bridge'}},
 };
+
+// Building and attraction footprints, in the same coordinate space as paths.
+// A tap on the picture itself can lead to its door even if the label is hidden.
+const landmarks={
+  tower:{tower:[505,156,110,126],station:[143,226,65,81],cafe:[328,329,65,49],park:[627,485,42,37],shops:[706,210,84,63]},
+  canal:{canopy:[320,134,89,62],market:[295,402,96,69],manor:[621,146,63,53],fair:[730,387,82,82],waterside:[806,142,58,42]},
+};
+export function landmarkAt(area,[x,y]){
+  return Object.keys(landmarks[area]||{}).find(name=>{
+    const [cx,cy,w,h]=landmarks[area][name];
+    return ((x-cx)/w)**2+((y-cy)/h)**2<=1;
+  });
+}
 
 export const streetAreas = {
   tower:{title:'近未来街区',points,lanes,places,arrivals:{tower:[503,320],gate:[251,512],station:[163,306],bridge:[719,342]},

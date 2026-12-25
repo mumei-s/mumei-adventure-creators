@@ -102,6 +102,8 @@ export function avatarSnapshot(source, pose = 'stand', {host=false} = {}) {
 // Auto-detect legacy sheets even if the saved atlas flag was false. The original
 // image is hidden while detecting; no full sheet is shown as a game character.
 export function autoResidentWalker(image,{atlas=false}={}) {
+  const custom=globalThis.AtelierCreate?.walker?.(image);
+  if(custom)return custom;
   if(atlas)return residentWalker(image);
   image.classList.add('sprite-atlas-source');
   image.style.visibility='hidden';

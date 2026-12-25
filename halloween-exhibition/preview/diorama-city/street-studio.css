@@ -1,0 +1,215 @@
+/* An open view of the street. The travel drawer owns the detailed itinerary. */
+#district {
+  --ink:#0d2031;--mist:#c6f6ef;--sun:#ffdc99;--rim:#88cec74a;
+  --inset:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --pad:clamp(108px,29vw,132px);
+}
+#district .bar {
+  min-width:0;display:flex;align-items:center;min-height:48px;
+  justify-content:space-between;gap:clamp(3px,1vw,10px);
+  padding:max(5px,env(safe-area-inset-top)) var(--inset) 5px;
+  background:linear-gradient(103deg,#0a2736,#142236 60%,#1b2638);
+  border-bottom:1px solid #95cebd5e;
+}
+#district .bar>.game-routebar {
+  display:flex;gap:clamp(3px,.7vw,15px);align-items:center;
+  margin-left:auto;justify-content:space-evenly;
+  padding:0;min-width:0;border:0;
+}
+#district .bar>.game-routebar :is(a,button),#district [data-game-settings] {
+  color:#fff5da;min-height:38px;padding:0 clamp(4px,1.2vw,16px);
+  white-space:nowrap;font-size:clamp(12px,1vw,15px);background:transparent;
+}
+#district .bar>.game-routebar button[title]{color:var(--sun)}
+#district .bar>.game-routebar a{color:var(--mist)}
+#district .bar>.game-routebar button:nth-child(3){display:none}
+#district [data-game-settings]{order:3;border:1px solid var(--rim);border-radius:11px;padding-inline:9px}
+#district #create-avatar{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;
+  background:linear-gradient(135deg,#2a6867,#205164 65%,#1d3655);
+  color:#edfffa;font-size:clamp(13px,1vw,16px);white-space:nowrap;font-weight:650;
+  box-shadow:inset 0 0 6px #7ce5ff43,0 2px 10px #04151e55;
+  border-radius:13px;border:1px solid #77e9cd;padding:5px clamp(8px,1.5vw,24px);
+}
+#create-avatar svg{width:22px;height:22px;fill:none;stroke:#e7fff2;stroke-width:2;stroke-linecap:round}
+#district .city-view {
+  border:none;background:linear-gradient(140deg,#0f1d2a,#193146,#101827);
+}
+#district .city-view::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#03182772,transparent 18%,transparent 83%,#021424ab);
+}
+#district .scene-caption{
+  position:absolute;left:max(15px,var(--inset));top:14px;z-index:3;color:white;
+  text-shadow:0 1px 3px #030e18,0 0 8px #030e18;pointer-events:none;
+  max-width:calc(100% - 124px);overflow-wrap:anywhere;
+}
+#district:has(#city-world[data-venue]) .scene-caption {
+  left:50%;transform:translateX(-50%);max-width:calc(100% - 204px);width:max-content;text-align:center;
+}
+#district .scene-caption h1,#district .scene-caption #place-name{
+  font:600 clamp(16px,1.55vw,24px)/1.3 "Yu Mincho","Hiragino Mincho ProN",serif;
+  letter-spacing:.06em;margin:0;
+}
+#district .scene-caption #place-name {
+  margin-top:3px;font:500 clamp(12px,1vw,16px)/1.3 system-ui,sans-serif;color:#ffe8ba;
+}
+#district .scene-caption:has(#walk-meter:not([hidden])){min-width:min(124px,36vw)}
+#district #walk-meter{height:4px;margin-top:5px}
+#district #place-note {
+  display:block;pointer-events:none;position:absolute;z-index:5;left:50%;bottom:60px;
+  width:max-content;max-width:90%;margin:0;translate:-50% 0;
+  padding:6px 14px;background:#10263bef;color:#fff8e5;border-radius:16px;
+  font:500 13px/1.5 system-ui;text-align:center;opacity:0;
+}
+#district #place-note.cue{opacity:1}
+#district .city-view .camera,#district #stars-open,#district #flower-open,#district #street-roster {
+  min-height:40px;z-index:5;border-radius:14px;padding:5px 12px;
+  background:#0c2334e8;border:1px solid #c0f5ed6b;
+  box-shadow:0 3px 7px #00172942;white-space:nowrap;font:500 13px/1.2 system-ui;
+}
+#district .city-view #camera{top:9px;right:var(--inset)}
+#district #leave-venue{top:9px;left:var(--inset)}
+#district #stars-open{bottom:9px;left:var(--inset);color:#ffe4a9;letter-spacing:normal}
+#district #flower-open{left:auto;right:var(--inset);bottom:9px;transform:none}
+#district #flower-open.full{background:linear-gradient(#fff0c9,#edc279);color:#462d24}
+#district #street-roster {
+  position:absolute;left:50%;transform:translateX(-50%);bottom:9px;margin:0;gap:0;
+  width:min(212px,calc(100% - 238px));padding:0;flex-wrap:nowrap;
+}
+#district #street-roster :is(select,button) {
+  background:transparent;min-height:38px;border-radius:12px;border:none;
+  font-size:13px;color:#f5faff;min-width:0;max-width:none;
+}
+#district #street-roster select{padding:0 0 0 7px;flex:1;width:0;text-overflow:ellipsis}
+#district #street-roster :is(option,optgroup){background:var(--ink);color:white}
+#district #street-roster button{color:var(--mist);padding:0 9px;border-radius:0;border-left:1px solid var(--rim)}
+#district .city-view[data-playing] .scene-caption{visibility:hidden}
+#district .street-residents .public-walker.passing{opacity:.14}
+#district .city-portal{
+  border:3px solid #233C50;transform:translate(-50%,-100%);
+  background:radial-gradient(ellipse at 50% 60%,#66baff23,#38869380 49%,#37b7dc55 75%,#c3f9f8a3);
+  box-shadow:0 0 0 1px #cbfff4,inset 0 0 0 1px #a6fcff,0 0 18px #6beaefa8,0 24px 20px -16px #63efed;
+}
+#district .location[data-location=gate]{background:#0c3e51ee;color:#cffff7;border-color:#8ae9e1}
+#district .location[data-location=gate]::before{background:#97fffa;box-shadow:0 0 8px #93fdff85}
+#district .location{font-size:13px;box-shadow:0 2px 7px #041f3077}
+#district .city-view:not([data-camera=overview]) .location.near{visibility:hidden!important}
+#district #overview-title {top:84px}
+#district .control-bar {
+  display:grid;position:relative;z-index:10;
+  grid-template-columns:minmax(0,1fr) var(--pad) minmax(0,1fr);grid-template-rows:auto;
+  align-items:center;justify-items:center;gap:clamp(6px,2vw,26px);
+  background:radial-gradient(ellipse at 50% 95%,#22435399,transparent 65%),linear-gradient(#152b3b,#0c1729);
+  border-top:1px solid #c8bc966b;min-height:0;
+  padding:7px var(--inset) max(7px,env(safe-area-inset-bottom));
+}
+#district .control-bar #pad-dock{grid-area:1/2;align-self:center;justify-self:center}
+#district .control-bar #pad-dock .walk-pad{
+  --pad-width:var(--pad);--arrow:min(48px,calc(var(--pad) * .385));
+  border-color:#a6d9e378;
+  box-shadow:0 0 0 2px #13232f,0 0 0 3px #859bae45,inset 0 1px 18px #102435;
+  background:radial-gradient(circle,#324e60,#193448 57%,#122539);
+}
+#district .walk-pad button{font-weight:600;color:#e9fff8;border-color:#b3ecff52;background:linear-gradient(#426278,#203c52)}
+#district .walk-pad[data-direction^=forward] [data-move=forward],
+#district .walk-pad[data-direction^=back] [data-move=back],
+#district .walk-pad[data-direction$=right] [data-move=right],
+#district .walk-pad[data-direction$=left] [data-move=left],
+#district .walk-pad button:active {background:#72dfce;color:#001e2a;box-shadow:0 0 12px #a8ffe578}
+#district .pad-nub {background:radial-gradient(circle at 35% 30%,#c9fff7,#59b9ae 40%,#183655)}
+.field-actions{width:min(222px,100%);min-width:0;display:grid;gap:6px}
+.field-actions:first-child{justify-self:end}.field-actions:last-child{justify-self:start}
+#district .field-actions>button,#district #destination-menu>summary {
+  width:100%;color:#e0f4f5;border:1px solid #c4e4eb50;border-radius:12px;
+  text-align:center;font:550 clamp(12px,1.1vw,16px)/1.3 system-ui;
+  min-height:42px;margin:0;letter-spacing:0;
+  padding:5px;background:linear-gradient(#233f56,#182f44);white-space:normal;line-break:strict;
+  box-shadow:inset 0 1px 1px #ffffff09,0 2px 4px #01131e33;
+}
+#district .field-actions #visit {
+  background:linear-gradient(#28555e,#153b4b);border-color:#85d7c484;min-height:51px;
+}
+#district .field-actions #visit:disabled{color:#b4c5d4}
+#district .field-actions #street-create {
+  background:linear-gradient(#fff2cd 0%,#ffdfa1 46%,#edbc76 100%);
+  border:1px solid #ffe2ac;box-shadow:inset 0 0 0 2px #ffeec8,0 4px 14px #050e20;
+  color:#38200f;min-height:51px;
+}
+#street-create strong{display:block;font-size:clamp(14px,1.25vw,18px);letter-spacing:.035em}
+#street-create small{display:block;font-size:clamp(10px,1vw,14px);margin-top:1px}
+#district #spot-prompt{display:block}
+#district #destination-menu{
+  position:static;width:100%;max-width:none;min-width:0;margin:0;
+}
+#district #destination-menu summary{list-style:none}
+#district #destination-menu summary::-webkit-details-marker{display:none}
+#district #venue-guide {
+  position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);
+  width:min(96vw,470px);max-height:calc(100dvh - var(--pad) - 86px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  border:1px solid #b6d6c999;border-radius:16px;box-shadow:0 8px 25px #08162877;
+  padding:0 12px 14px;display:grid;gap:10px;overscroll-behavior:contain;
+  background:linear-gradient(135deg,#14394a,#112137 60%,#10283a);
+}
+#district #venue-guide>*{min-width:0}
+#district #venue-guide #close-map{position:sticky;top:0;background:#173347;z-index:2;border-radius:0;border:0;border-bottom:1px solid var(--rim);color:var(--sun)}
+#district #venue-guide #quick-stops,#district #direct-guides{
+  grid-area:auto;display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;overflow:visible;
+}
+#district #venue-guide :is(button,a){min-height:42px;padding:6px;line-height:1.4;font-size:13px;white-space:normal}
+#district #venue-guide .direct-doors,#district #venue-guide strong{grid-column:1/-1}
+#district #venue-guide strong {font-size:14px;font-weight:600}
+#district #shop-directory{position:static;width:100%;border-color:#ffcb859c;margin:0;transform:none}
+#district #venue-guide :is(.return-links,.time-tools,.player-info){display:flex;justify-self:stretch;align-items:center;justify-content:center;grid-area:auto;flex-wrap:wrap;gap:5px;margin:0}
+#district #venue-guide #walker-name {color:var(--sun);margin:0}
+#district #venue-guide #walker-room {margin:0;max-width:100%;font-size:13px}
+#district:has(#city-world[data-venue]) #venue-guide #shop-directory{display:none}
+#district #venue-guide #clock{display:inline;font-size:17px}
+@media(max-width:367px){
+  #district{--pad:102px}
+  #district .bar{gap:3px}
+  #district #create-avatar{font-size:12px;gap:3px;padding:5px 6px}
+  #create-avatar svg{width:18px}
+  #district .bar>.game-routebar :is(button,a),#district [data-game-settings]{font-size:11px;padding-inline:4px}
+  #district .city-view :is(#flower-open,#stars-open,#camera,#leave-venue){font-size:12px;padding-inline:8px}
+  #district #street-roster{width:calc(100% - 190px)}
+  #district #street-roster select{font-size:12px}
+  #district #street-roster button{padding-inline:6px}
+  #district .field-actions>button,#district #destination-menu>summary{padding:4px 2px}
+  #district:has(#city-world[data-venue]) .scene-caption{max-width:calc(100% - 182px)}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #district{--pad:clamp(75px,23dvh,103px)}
+  #district .bar{min-height:0;padding-block:2px}
+  #district .bar :is(button,a),#district .bar>.game-routebar :is(a,button),#district #create-avatar {min-height:33px}
+  #district .control-bar{padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  #district .field-actions{gap:4px}
+  #district .field-actions>button,#district .field-actions #visit,#district .field-actions #street-create,#district #destination-menu>summary{
+    padding:3px;min-height:35px;
+  }
+  #street-create small{display:inline;font-size:11px;margin-left:8px}
+  #street-create strong{display:inline}
+  #district .scene-caption {top:6px}
+  #district .city-view :is(#flower-open,#stars-open,#camera,#leave-venue,#street-roster){min-height:32px;font-size:12px}
+  #district #street-roster :is(select,button){min-height:32px}
+  #district #place-note{bottom:48px}
+}
+#district .city-view[data-camera=walk] .public-walker small{max-width:56px}
+#district #overview-title{font-size:15px}
+#district .scene-caption #place-name:empty{display:none}
+#district #stars-open,#district #flower-open{font-size:12px;padding-inline:9px}
+#district #venue-guide #quick-stops button[data-stop=gate]::before{content:none}
+#district #venue-guide #quick-stops strong{display:block}
+@media(max-width:367px){
+  #district .city-view #stars-open,#district .city-view #flower-open{padding-inline:6px;font-size:11px}
+}
+#district #venue-guide .tower-visits small{display:block;position:static;width:auto;padding:5px;color:var(--mist);font-size:11px}
+/* The illustrated figure has a 17px transparent margin under the shoes in
+   a 270px drawing. Anchor its contact point, not its canvas, to the floor. */
+#district #citizen canvas[data-figure] {display:block;translate:0 6.3%}
+/* Invited events retain a direct return without leaving the street menu open. */
+#district .city-view>.return {
+  position:absolute;right:var(--inset);bottom:9px;z-index:6;min-height:40px;
+  padding:0 13px;background:#243545f2;border-radius:14px;border:1px solid #deb87d;color:#ffe8af;
+}
+#district .city-view:has(#flower-open:not([hidden]))>.return{bottom:57px}

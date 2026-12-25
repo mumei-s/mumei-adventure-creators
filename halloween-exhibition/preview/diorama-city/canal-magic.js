@@ -97,35 +97,80 @@ export function waterLights(canvas) {
       ctx.beginPath();ctx.arc(x,y,size*factor,0,TAU);ctx.fill();
     }
   }
-  // Two lanterns, their embers and a pair of bats orbit the crossing into
-  // the Halloween district. The gateway only opens on explicit interaction.
-  const grin=new Path2D('M-7 0L-4 -4L-2 0Z M2 0L4 -4L7 0Z M-6 2L-2 3L-2 4L0 4L0 3L6 2Q1 9 -6 2Z');
-  const wings=new Path2D('M0 1Q-4 -6 -11 -6Q-9 -4 -10 0Q-6 -2 -5 2Q-2 0 0 4Q2 0 5 2Q6 -2 10 0Q9 -4 11 -6Q4 -6 0 1Z');
-  function lanterns(t){
-    ctx.save();ctx.globalCompositeOperation='source-over';
-    for(let side of [-1,1]){
-      const phase=t*1.8+side*1.75;
-      const x=220+side*(39+Math.sin(phase)*2),y=453+Math.cos(phase)*4;
-      for(let i=0;i<9;i++){
-        const a=(t*.25+i*.618)%1;
-        light(x+Math.cos(phase+i)*6,y-40*a,1,'#ffcf83',1-a);
+  // A transit lens with a moving scan line belongs to the everyday plaza.
+  // The seasonal town owns its decorations, including the fireworks.
+  function transitLens(t){
+    ctx.save();ctx.translate(220,449);
+    ctx.scale(.89,1);
+    ctx.globalCompositeOperation='source-over';
+    ctx.lineWidth=.85;
+    for(const [r,count,angle] of [[41,48,t*.16],[32,6,-t*.31]]){
+      ctx.save();ctx.rotate(angle);ctx.strokeStyle=r===41?'#9afffe':'#e9fbff';
+      ctx.beginPath();
+      for(let i=0;i<count;i++){
+        const a=i*TAU/count;ctx.moveTo(r*Math.cos(a),r*Math.sin(a));
+        ctx.arc(0,0,r,a,a+TAU/count*(i%4?.57:.88));
       }
-      light(x,y,9,'#ffb43b',.8);
-      ctx.save();ctx.translate(x,y);ctx.rotate(.17*Math.sin(phase));
-      ctx.globalAlpha=1;ctx.lineWidth=1;
-      ctx.fillStyle='#592541';ctx.fillRect(-1,-10,2,5);
-      for(const j of [-1,1,0]){
-        ctx.beginPath();ctx.ellipse(j*4,0,5.4,7.4,0,0,TAU);
-        ctx.fillStyle=j?'#ee6c17':'#ff9a2e';ctx.fill();
-        ctx.strokeStyle=j?'#732542':'#d95723';ctx.stroke();
+      ctx.globalAlpha=.85;ctx.stroke();ctx.restore();
+    }
+    ctx.beginPath();ctx.arc(0,0,30,0,TAU);ctx.clip();
+    ctx.fillStyle='#073d50';ctx.globalAlpha=.48;ctx.fillRect(-32,-32,64,64);
+    const line=(t*.19%1)*76-38;
+    for(let i=0;i<17;i++){
+      const y=i*3.75-30;
+      ctx.globalAlpha=.1+.6*Math.exp(-((line-y)**2)/14);
+      ctx.fillStyle=blue;ctx.fillRect(-32,y,64,.65);
+    }
+    ctx.globalAlpha=.88;ctx.strokeStyle='#befefc';ctx.lineWidth=1.15;
+    ctx.beginPath();
+    ctx.moveTo(-9,12);ctx.lineTo(-9,-4);ctx.arc(0,-4,9,Math.PI,TAU);
+    ctx.lineTo(9,12);ctx.closePath();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-7,11);ctx.lineTo(-7,-4);ctx.arc(0,-4,7,Math.PI,TAU);
+    ctx.lineTo(7,11);ctx.stroke();
+    light(3.5,3,1.5,gold,1);
+    ctx.restore();
+  }
+  // Small details follow the actual counter, windows and foliage of each plate.
+  function ambience(scene,t){
+    ctx.save();
+    if(scene==='cafe'){
+      for(const [x,y] of [[42,140],[155,148],[264,151],[381,263],[929,267]])
+        light(x,y,10,gold,.29+.09*Math.sin(x+t));
+      for(let i=0;i<3;i++){
+        const phase=t*2.5+i*1.7;
+        ctx.beginPath();ctx.moveTo(270+7*i,286);
+        ctx.bezierCurveTo(270+7*i+Math.sin(phase)*18,262,251+8*i,254,274+7*i+Math.sin(phase*.8)*14,224);
+        ctx.strokeStyle='#fff6e5';ctx.lineWidth=2;ctx.globalAlpha=.13+.06*Math.cos(phase);ctx.stroke();
       }
-      ctx.fillStyle='#fff586';ctx.fill(grin);ctx.strokeStyle='#63303c';ctx.stroke(grin);
-      ctx.restore();
-      const path=t*.94+(side>0?2.4:0);
-      ctx.save();ctx.translate(220+Math.sin(path)*46,424+10*Math.sin(2*path));
-      ctx.rotate(.22*Math.sin(path*2));ctx.scale(.75,.22+.77*Math.abs(Math.cos(phase*5)));
-      ctx.fillStyle='#281532';ctx.fill(wings);
-      ctx.restore();
+    }else if(['park','playground','avenueShops','canal'].includes(scene)){
+      const pink=scene==='playground'||scene==='canal';
+      ctx.fillStyle=pink?'#ffd5eb':'#ffe89b';
+      for(let i=0;i<26;i++){
+        const y=(i*.287+t*(.05+.02*(i%3)))%1;
+        const x=(i*.618+(y*.11)+.022*Math.sin(i+9*y))%1;
+        ctx.globalAlpha=.8*Math.sin(Math.PI*y);
+        ctx.beginPath();ctx.ellipse(x*1000,32+y*554,3.2,1.35,4*i+9*y,0,TAU);ctx.fill();
+      }
+    }else if(scene==='manor'||scene==='mirrorRoom'){
+      const interior=scene==='mirrorRoom';
+      for(let j=0;j<6;j++){
+        ctx.globalAlpha=.18;ctx.fillStyle=j%2?'#99caff':'#f7c68f';
+        const x=interior?376+90*j:[132,357,446,558,710,756][j];
+        const y=interior?372:481;
+        for(let i=0;i<10;i++){
+          const a=(t*.21+i*.1)%1;
+          const width=Math.sin(a*Math.PI)*12;
+          ctx.fillRect(x+Math.sin(t*3+i+j)*3-width,y+56*a,width*2,.95);
+        }
+      }
+    }else if(scene==='market'){
+      const sweep=t*.13%1;
+      for(const x of [43,116,173]){
+        ctx.globalAlpha=.21*Math.sin(sweep*Math.PI);
+        ctx.fillStyle='#f8e8ab';
+        ctx.beginPath();ctx.moveTo(x-60+125*sweep,85);ctx.lineTo(x-79+125*sweep,445);
+        ctx.lineTo(x-71+125*sweep,445);ctx.lineTo(x-52+125*sweep,85);ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -158,7 +203,8 @@ export function waterLights(canvas) {
     ctx.clearRect(0,0,1000,667);
     ctx.globalCompositeOperation='lighter';
     if(overview||walking)streetMap(surface,overview);
-    if(scene==='tower')lanterns(t);
+    if(scene==='tower')transitLens(t);
+    if(allow&&!overview)ambience(scene,t);
     if(allow){
       if(['park','canal','fair'].includes(scene)){
         // Narrow reflections along the painted canal banks.

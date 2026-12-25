@@ -1,20 +1,20 @@
 import { bindStreetTouch } from './walk-touch.js';
 import { flowerWalk } from './flower-walk.js';
-import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=flowers1';
+import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=studio1';
 import { decodeArtwork } from '../../../tower/public-directory.js?v=20261119-review';
-import {streetResidents} from './residents.js?v=flowers1';
-import { areaFor, firstScene, sceneArt } from './scene-entry.js?v=flowers1';
+import {streetResidents} from './residents.js?v=studio1';
+import { areaFor, firstScene, sceneArt } from './scene-entry.js?v=studio1';
 import { canWalkFloorSegment, facilityRoute } from '../../../tower/facility-floors.js?v=20261118-city2';
 import { makeWalkPad, bindWalking } from './walk-controls.js?v=202611181820';
-import { avatarSnapshot, hostWalker, autoResidentWalker } from './host-avatar.js?v=20261119-scene';
+import { avatarSnapshot, hostWalker, autoResidentWalker } from './host-avatar.js?v=studio1';
 import { applyDistrictLight } from './scene-time.js?v=1';
-import { distance, streetAreas, walkable, walkingRoute, canWalk, snapGround, steer } from './paths.js?v=flowers1';
+import { distance, streetAreas, walkable, walkingRoute, canWalk, snapGround, steer, landmarkAt } from './paths.js?v=studio1';
 import { districtTraffic } from './traffic.js?v=202611181820';
 import { cafeStory, venues, venueSpawn, venueFloor, venueWalkable } from './venues.js?v=20261118-city2';
 import { vehicleStudio } from '../../../tower/vehicle-studio.js?v=20261119-scene';
 import { bindActivities, createCityVisit, playgroundPose } from './district-activities.js?v=20261223-water3';
 import { bindSpotIllustration } from './spot-illustration.js?v=20261204-article-confirm';
-import { districtCamera, exteriorHeight } from './camera.js?v=flowers1';
+import { districtCamera, exteriorHeight } from './camera.js?v=studio1';
 import { TOWER_API, OWNER_STORAGE, readWalkDraft, draftTraveler, visitor, residentTraveler, hasRoomKey, createPlayerSession } from '../../../tower/avatar-travel.js?v=20261223-journey';
 import { initGameShell } from '../../../tower/game-shell.js?v=20261223-night';
 
@@ -35,6 +35,7 @@ if(currentUrl.searchParams.get('festival')==='1'){
   const festival=document.querySelector('.return-links .return');
   festival.href='../../../#flags';festival.textContent='← 黄金広場';
   festival.setAttribute('aria-label','黄金世代の広場に戻る');
+  view.append(festival);
 }
 let areaId=areaFor(currentUrl);
 let area=streetAreas[areaId], places=area.places;
@@ -67,7 +68,7 @@ const visits=new Map();
 const spotStatus=el('place-note'), placeLink=el('place-link');
 const controls=el('locations'), guide=el('venue-guide');
 const defaultStreetAlt=el('city-plate').alt;
-const streetGuide=[...guide.children];
+const direct=el('direct-guides');
 const activityDialog=el('activity-dialog'), spotDialog=el('spot-dialog'), spotButton=el('spot-prompt');
 const motionControls=el('motion-controls'), pump=el('pump-swing');
 const reflections=el('mirror-reflections'), destinations=el('destination-menu');
@@ -85,6 +86,28 @@ function recordCity(id,title,image){
 }
 starChart(album,recordCity);
 const sparkle=waterLights(el('city-magic'));
+// Give each stopping point its own opening sentence in the writing studio.
+const localLines={
+  'cafe.counter':'カップの持ち手をこちらに向けて、そっと置いてくれた。',
+  'cafe.reading':'誰かの置き忘れたしおりを、コーヒーの横に並べてみた。',
+  'park.bench':'ベンチに腰を下ろすと、膝のあたりまで水の光が届いた。',
+  'park.lookout':'展望デッキから見下ろすと、白い船が橋の下に隠れるところだった。',
+  'park.playground':'遠くでブランコの鎖がきしむ。あの音を聞くと、少しだけ走りたくなる。',
+  'playground.swing':'鎖をぎゅっと握って、かかとで砂を蹴る。',
+  'playground.slide':'青い滑り台の階段を、心の中で数えながらのぼった。',
+  'market.drinks':'冷蔵ケースの曇ったガラスに、指先で小さな丸を描いた。',
+  'market.snacks':'おやつの棚で、子どもの頃に好きだった包み紙を見つけた。',
+  'market.register':'レジに並んでいるあいだも、窓の外を行く船が気になった。',
+  'avenueShops.car':'ショールームで運転席に座って、両手でハンドルを握ってみる。',
+  'avenueShops.bicycle':'自転車のベルを試しに鳴らすと、店の奥で誰かが返事をした。',
+  'avenueShops.motorcycle':'ヘルメットをかぶると、工房の音がふっと遠くなった。',
+  'fair.wheel':'ゴンドラがてっぺんに近づくにつれて、ふたりとも静かになった。',
+  'fair.carousel':'白い木馬の背中で、音楽が始まるのを待った。',
+  'manor.plaque':'古い案内札の文字は、いちばん下の一行だけかすれていた。',
+  'manor.doorway':'重い扉の向こうで、小さな色ガラスが光を集めていた。',
+  'mirrorRoom.glass':'三枚の色ガラスのうち、一枚だけひんやりと冷たい。',
+  'mirrorRoom.reflection':'水盤の底に見えた雲を、指先でつついてみた。',
+};
 const activityTitles={
   'cafe.counter':'水辺のカフェでコーヒーを一杯','cafe.reading':'窓辺に残されたしおり',
   'park.bench':'水盤のそばでひと休み','park.dusk':'展望デッキからの夕景','park.night':'展望デッキからの夜景',
@@ -104,13 +127,25 @@ const activities=bindActivities(activityDialog,{
     paintAvatar(stride,false,pose==='saddle'?-1:0,pose==='saddle'?0:1);
     return avatarSnapshot(actorFrame(),pose,{host:activeSpotActor?.host===true});
   },
-  status:text=>{spotStatus.textContent=text;},
+  status:text=>cue(text),
 });
 const showSpotPrompt=bindSpotIllustration(spotDialog);
 const blocked=()=>transition || scenePending ||
   (Boolean(root.dataset.walkerState)&&root.dataset.walkerState!=='ready') ||
   Boolean(motion) || Boolean(document.querySelector('dialog[open]'));
-document.addEventListener('atelier:menu-open',()=>stopWalking());
+document.addEventListener('atelier:menu-open',()=>{destinations.open=false;stopWalking();});
+window.addEventListener('atelier:maker',event=>{
+  if(!event.detail?.open)return;
+  stopWalking();destinations.open=false;
+});
+// Give feedback for actions and errors, but never cover the scene with
+// permanent instructions while a pointer or key is in use.
+let cueTimer;
+function cue(text,delay=3200){
+  spotStatus.textContent=text;
+  spotStatus.classList.add('cue');clearTimeout(cueTimer);
+  cueTimer=setTimeout(()=>spotStatus.classList.remove('cue'),delay);
+}
 
 function warmDestination(place) {
   if(!place || navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || ''))return;
@@ -166,12 +201,7 @@ function showStreet() {
   streetPeople.scene(area,false);
   flowers.scene(areaId,area,false);
   void loadBackdrop('city-plate',area.image,area.alt || defaultStreetAlt);
-  if(areaId==='tower'){
-    for(const image of world.querySelectorAll('.city-cast img[data-src]')){
-      image.src=image.dataset.src;
-      image.removeAttribute('data-src');
-    }
-  }
+
 }
 function setAreaInfo() {
   el('district-title').textContent=area.title;
@@ -241,6 +271,7 @@ function failedWalker() {
   root.dataset.walkerState='error';
   updateVisit();
   el('walker-name').textContent='アバターを読み込めませんでした';
+  cue('アバターを読み込めませんでした。「行き先・案内」で再読み込みできます。',5600);
   el('retry-walker').hidden=false;
 }
 el('retry-walker').addEventListener('click',()=>void chooseWalker().catch(failedWalker));
@@ -250,7 +281,7 @@ const quick=el('quick-stops');
 function quickStops(){
   const targets=directions;
   quick.replaceChildren();
-  const intro=document.createElement('strong');intro.textContent='歩いて行く';
+  const intro=document.createElement('strong');intro.textContent='歩いて行く　・　'+(venue?.title||area.title);
   quick.append(intro);
   if(!venue) {
     const canal=areaId!=='canal';
@@ -263,7 +294,7 @@ function quickStops(){
     const button=document.createElement('button');
     button.type='button';
     button.textContent=id==='tower'?'マンション':p.label.replace('中央大通り・乗り物のショップ','中央大通り');
-    button.dataset.stop=id;
+    button.dataset.stop=id;button.dataset.headTo=id;
     button.addEventListener('click',()=>{
       destinations.open=false;
       if(id===nearby&&!route.length){openPlace();return;}
@@ -273,7 +304,7 @@ function quickStops(){
   }
 }
 const mapLabels={
-  tower:'マンション',shops:'お店',gate:'ハロウィン',park:'公園',waterfront:'デッキ',
+  tower:'マンション',shops:'お店',gate:'時空の門',park:'公園',waterfront:'デッキ',
   canalGate:'運河へ',marketGate:'高架の先',stationGate:'高架へ',bridgeGate:'橋へ',
   canopy:'市場',avenue:'お店',market:'コンビニ',manor:'屋敷',waterside:'水辺',fair:'遊園地',southCourt:'回遊広場',
 };
@@ -300,14 +331,7 @@ function renderLocations() {
     controls.append(pin);
   }
   guide.setAttribute('aria-label',`${venue?.title ?? area.title}の行き先`);
-  if (venue || areaId==='canal') guide.replaceChildren(...directions.map(([id,place])=>{
-    const shortcut=document.createElement('button');
-    shortcut.type='button';
-    shortcut.dataset.headTo=id;
-    shortcut.textContent=place.label+'へ';
-    return shortcut;
-  }));
-  else guide.replaceChildren(...streetGuide);
+  direct.replaceChildren();
   const shortcuts=document.createElement('div');
   shortcuts.className='direct-doors';
   for(const [label,place,canal] of [
@@ -318,13 +342,13 @@ function renderLocations() {
     link.textContent=label;link.href=doorURL(place,canal);shortcuts.append(link);
   }
   const heading=document.createElement('strong');heading.textContent='魔法の扉でひとっとび';
-  guide.prepend(heading,shortcuts);
+  direct.append(heading,shortcuts);
   for(const [label,href] of [['参加するには','../../../#join'],['天文台で遊ぶ','../../../observatory/'],['企画の広場へ','../../../#events'],['ハロウィンの作家街へ','../town/?arrival=future-gate'],['マンションへ','../../../tower/?from=diorama'],['ハロウィンの宮殿へ','../?theme=halloween'],['思い出アルバム','../../../#album']]){
     if(href.includes('tower/')&&guide.querySelector('[data-head-to="tower"]'))continue;
     const link=document.createElement('a');
     link.textContent=label;
     link.href=href;
-    guide.append(link);
+    direct.append(link);
   }
 }
 
@@ -337,7 +361,7 @@ function placeSigns(width,height) {
   const header=el('overview-title');
   header.hidden=!overview||y<131;
   el('overview-key').hidden=!overview||y<101;
-  if(!header.hidden)header.textContent=venue?.title||area.title;
+  if(!header.hidden)header.textContent='行き先をタップして移動';
   const foot=position[1]*scale+y,playerX=position[0]*scale+x;
   const head=foot-actorHeight(position[1])*scale;
   const occupied=[[playerX-21,head-17,playerX+21,foot+9]];
@@ -419,9 +443,10 @@ function updateLocation() {
   },{id:'',distance:Infinity});
   nearby=closest.distance<=(venue ? 55 : 46) ? closest.id : '';
   if (nearby===priorTarget||route.length) return;
+  spotStatus.classList.remove('cue');
   priorTarget=nearby;
   const place=(venue?.spots ?? places)[nearby];
-  el('place-name').textContent=place?.label ?? venue?.title ?? area.title;
+  el('place-name').textContent=place?.label ?? '';
   spotStatus.textContent=nearby==='tower' ? '見学室とフロア案内はマンションの中にあります。' :
     venue?.note ?? '道をタップで自動歩行。画面をなぞると自由に歩けます。';
   visit.textContent=place?.action ?? '星図から選ぶ';
@@ -472,7 +497,7 @@ function reportWalk(){
   const fraction=Math.min(100,Math.floor(100*(1-leftToWalk()/total)));
   if(meter.value!==fraction)meter.value=fraction;
   if(el('place-name').textContent!==routeName)el('place-name').textContent=routeName;
-  const label='光の道を自動で移動中。パッドで自由に歩けます。';
+  const label='自動で移動中。方向パッドで自由に歩けます。';
   if(spotStatus.textContent!==label)spotStatus.textContent=label;
   if(visit.textContent!=='立ち止まる')visit.textContent='立ち止まる';
   spotButton.disabled=true;visit.disabled=false;
@@ -511,7 +536,7 @@ const movement=bindWalking(root,pad,{
     // A tap advances in small valid steps. It must never take an automatic
     // detour around a building, even if the floor on the far side is close.
     let next=position;
-    for(let i=0;i<5;i++)next=steerTo(next,direction,2.8);
+    for(let i=0;i<6;i++)next=steerTo(next,direction,3);
     if(next!==position&&clearStep(position,next))goTo(next);
   },
 });
@@ -526,26 +551,29 @@ const steering=bindStreetTouch(view,{
     const bounds=view.getBoundingClientRect();
     const point=[(x-bounds.left-camera.x)/camera.scale,(y-bounds.top-camera.y)/camera.scale];
     const reach=Math.min(42,25/camera.scale);
-    const flower=flowers.snap(point,Math.max(14,25/camera.scale));
+    const flower=flowers.snap(point,Math.max(14,22/camera.scale));
     if(flower){goTo(flower,'花の咲く場所');return;}
-    // Tapping the portal artwork itself works as well as its sign.
+    // A tap on the lens approaches it. Only its action button changes towns.
     if(!venue&&areaId==='tower'&&Math.hypot((point[0]-220)/38,(point[1]-449)/39)<1){
-      if(nearby==='gate'&&!route.length)openPlace();
-      else goTo(places.gate.point);
+      goTo(places.gate.point);
       return;
     }
-    if(distance(position,point)<reach){stopWalking();return;}
+    if(distance(position,point)<Math.min(22,14/camera.scale)){stopWalking();return;}
     let target;
     for(const [,place] of directions){
       if(distance(point,place.point)<=reach&&(!target||distance(point,place.point)<distance(point,target.point)))target=place;
     }
     if(target){warmDestination(target);goTo(target.point);return;}
     const inside=venue?venueWalkable(point,venue):walkable(point,area);
-    const aim=inside?point:snapGround(point,area,venue?.floorPolygon,Math.min(76,67/camera.scale));
+    if(!inside&&!venue){
+      const building=places[landmarkAt(areaId,point)];
+      if(building){warmDestination(building);goTo(building.point);return;}
+    }
+    const aim=inside?point:snapGround(point,area,venue?.floorPolygon,Math.min(94,94/camera.scale));
     if(aim)goTo(aim);
     else{
       stopWalking();
-      spotStatus.textContent='ここは道の外です。「全景」で道や行き先を選べます。';
+      cue('「全景」で光る道や建物をタップしてみよう。',2200);
       const cursor=el('outside-path');
       cursor.style.left=x-bounds.left+'px';cursor.style.top=y-bounds.top+'px';
       cursor.hidden=false;
@@ -647,7 +675,7 @@ function tick(time) {
     const length=Math.hypot(...direction);
     // Integrate short substeps on slow devices. A hand-controlled turn follows
     // the edge, while an automatic route always uses its validated segment.
-    const speed=(vector?95*sticking:venue?148:136)*gameShell.preferences.speed;
+    const speed=(vector?128*sticking:venue?185:182)*gameShell.preferences.speed;
     const step=Math.min(elapsed*speed,vector ? Infinity : length);
     const start=position;
     if(vector){
@@ -737,6 +765,7 @@ function enterVenue(id) {
 
 const shops=el('shop-dialog');
 el('shop-directory').addEventListener('click',()=>{
+  destinations.open=false;
   shops.querySelector('img').src='./assets/shopfronts.webp';
   stopWalking();shops.showModal();
 });
@@ -783,7 +812,7 @@ function openPlace() {
     if (place.ride) activities.openRide(place.ride,place.label);
     if (place.motion) startMotion(place.motion);
     if (place.lamp) activities.openGlass(place.label,showReflections);
-    if (place.reflection) spotStatus.textContent=activities.reflectionStatus();
+    if (place.reflection)cue(activities.reflectionStatus());
     if (place.description) showDescription(place);
     if (nearby==='counter') activities.openLatte(()=>goTo(venue.spots.reading.point));
     if (nearby==='counter') spotStatus.textContent='コーヒーを受け取りました。窓辺の読書席に、誰かのしおりが置いてあります。';
@@ -803,7 +832,7 @@ function openPlace() {
     if (nearby==='lookout') {
       setLighting(lighting==='night'?'dusk':'night');
       journey.remember('park',lighting);
-      spotStatus.textContent=lighting==='night' ? '夜景。窓明かりと駅の光が運河に映っています。' : '夕景。塔の向こうに夕方の空が残っています。';
+      cue(lighting==='night' ? '夜景。窓明かりと駅の光が運河に映っています。' : '夕景。塔の向こうに夕方の空が残っています。');
     }
     return;
   }
@@ -875,6 +904,34 @@ function openSpot(article=false) {
 
 visit.addEventListener('click',openPlace);
 spotButton.addEventListener('click',()=>openSpot());
+
+// The prompt studio keeps its two-illustration workflow. The quick creator
+// also works between stops and uses the location where the player stopped.
+el('street-create').addEventListener('click',()=>{
+  destinations.open=false;
+  stopWalking();
+  if(!window.AtelierCreate){
+    if(!spotButton.hidden&&!spotButton.disabled)openSpot(true);
+    else cue('制作画面を読み込めません。通信を確認して再読み込みしてください。');
+    return;
+  }
+  const point=(venue?.spots ?? places)[nearby];
+  const setting=venues[point?.venue] || venue;
+  const label=setting && point && !point.venue ? setting.title+'・'+point.label : setting?.title || point?.label || area.title;
+  const scene=point?.articleScene || point?.description ||
+    [setting?.articleScene,point?.scene].filter(Boolean).join(' ') ||
+    setting?.alt || area.alt || defaultStreetAlt;
+  const image=point?.image || setting?.image || area.image;
+  const line=localLines[venueId+'.'+nearby];
+  window.AtelierCreate.open({place:label,scene:line?scene+' 着想「'+line+'」':scene,image});
+});
+el('create-avatar').addEventListener('click',()=>{
+  destinations.open=false;stopWalking();
+  if(window.AtelierCreate?.avatar)window.AtelierCreate.avatar();
+  else location.assign('../../../#avatar');
+});
+window.addEventListener('atelier:costume',()=>{stopWalking();void chooseWalker().catch(failedWalker);});
+
 el('place-create').addEventListener('click',()=>{dialog.close();openSpot();});
 pump.addEventListener('click',()=>{
   if (motion?.kind!=='swing') return;
@@ -888,14 +945,9 @@ el('end-motion').addEventListener('click',()=>{
   motion.dismount={at:motion.elapsed,from:motion.pose??position};
   pump.disabled=true;
 });
-guide.addEventListener('click',event=>{
-  const destination=event.target.closest('[data-head-to]');
-  if (!destination) return;
-  destinations.open=false;
-  const place=(venue?.spots ?? places)[destination.dataset.headTo];
-  warmDestination(place);
-  goTo(place.point);
-  if (window.scrollY) window.scrollTo(0,0);
+el('close-map').addEventListener('click',()=>{destinations.open=false;view.focus({preventScroll:true});});
+document.addEventListener('pointerdown',event=>{
+  if(destinations.open&&!destinations.contains(event.target)&&!view.contains(event.target))destinations.open=false;
 });
 el('leave-venue').addEventListener('click',()=>{
   if (history.state?.dioramaVenue && !history.state.inline) history.back();
@@ -923,7 +975,9 @@ root.addEventListener('keydown',event=>{
     openPlace();
   }
 });
-destinations.addEventListener('toggle',()=>{if(destinations.open)stopWalking();});
+destinations.addEventListener('toggle',()=>{
+  if(destinations.open){stopWalking();guide.scrollTop=0;}
+});
 el('camera').addEventListener('click',()=>setCamera(!overview));
 el('lighting').addEventListener('click',()=>setLighting({auto:'dusk',dusk:'night',night:'auto'}[lighting]));
 document.addEventListener('visibilitychange',()=>{

@@ -11,7 +11,7 @@ export function createTownEyeCamera(){
  function snapshot(){return {yaw,pitch};}
  function look(dx,dy){yaw-=dx*.005;pitch=clamp(pitch-dy*.004,-.6,.6);return snapshot();}
  function input({keys=new Set(),held=new Set(),direction=null,dt=0,eye=false}={}){
-  const down=name=>held.has(name)||direction===name;
+  const down=name=>held.has(name)||direction===name||direction?.split('-').includes(name);
   const forward=(keys.has('w')||keys.has('arrowup')||down('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||down('back')?1:0);
   const right=(keys.has('d')||!eye&&(keys.has('arrowright')||down('right'))?1:0)-(keys.has('a')||!eye&&(keys.has('arrowleft')||down('left'))?1:0);
   if(eye)yaw+=((keys.has('arrowleft')||down('left')?1:0)-(keys.has('arrowright')||down('right')?1:0))*clamp(dt,0,.05)*2.3;

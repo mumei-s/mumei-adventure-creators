@@ -1,14 +1,15 @@
 /* Position the hinged leaves in the same cover box as the illustrated arch. */
 .sky{container-type:size}
 .gateCanvas{position:absolute;width:max(100cqw,200cqh);aspect-ratio:2;top:50%;left:66%;translate:-66% -50%;pointer-events:none;z-index:-3;transition:transform 1.2s;transform-origin:69% 50%}
-.shutters{position:absolute;left:54.35%;top:5.5%;width:28%;height:69%;border-radius:50% 50% 0 0 /43% 43% 0 0;overflow:hidden;box-shadow:inset 0 0 6px #ffd999,0 0 15px #ffae6480;border:2px solid #fff3ad;perspective:850px}
+.shutters{position:absolute;left:57.1%;top:10.4%;width:22.8%;height:65.3%;border-radius:50% 50% 0 0 /43% 43% 0 0;overflow:hidden;background:#162445 url(atlas.webp) center 55%/cover;
+  box-shadow:0 0 0 3px #623a1d,0 0 0 5px #ecb966,0 0 0 8px #3c271d,0 0 0 9px #ffd490,0 0 40px 9px #ffb65096;border:2px solid #fff3ad;perspective:850px}
 .shutters i{position:absolute;top:0;bottom:0;left:0;width:50.25%;transform-origin:left center;background:#071933 url(lock.webp) left center/200% 100%;transition:transform 1.12s cubic-bezier(.72,0,.26,1);backface-visibility:hidden}
 .shutters i+i{left:auto;right:0;background-position:right center;transform-origin:right center}
-.shutters b{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#fffed8 0%,#afffee69 4%,transparent 18%),linear-gradient(90deg,transparent 49%,#fff99975 50%,transparent 51%);animation:lightPulse 3s infinite alternate;mix-blend-mode:screen}
+.shutters b{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,transparent 0%,#afffee55 5%,transparent 18%),linear-gradient(90deg,transparent 49%,#fff99975 50%,transparent 51%);animation:lightPulse 3s infinite alternate;mix-blend-mode:screen}
 .sky.unlocked .shutters i{transform:rotateY(-101deg)}
 .sky.unlocked .shutters i+i{transform:rotateY(101deg)}
 .sky.unlocked .shutters b{animation:unlock .84s ease-out forwards}
-.sky.unlocked .shutters{border-color:transparent;box-shadow:none}
+.sky.unlocked .shutters{box-shadow:0 0 0 3px #71401e,0 0 0 5px #ecb966,0 0 0 8px #362119,0 0 0 9px #ffd490,0 0 60px 25px #ffcb8280}
 .sky.entering .skyArt{transform:scale(1.4);transition-delay:.9s;filter:brightness(1.2)}
 .sky.entering .gateCanvas{transform:scale(1.4);transition-delay:.9s}
 .magicDoor{z-index:1;inset:9% 15% 24% 54%}
@@ -82,8 +83,10 @@
  .bookOfDay{gap:0 10px}.bookOfDay .face{width:47px;height:47px}
 }
 @media(max-width:680px) and (orientation:portrait){
- .gateCanvas{width:max(100cqw,56.28cqh);aspect-ratio:941/1672;left:50%;translate:-50% -50%;transform-origin:50% 63%}
- .shutters{left:20.5%;top:37.65%;height:41.5%;width:58.5%;border-radius:50% 50% 0 0/36% 36% 0 0}
+ .sky .skyArt{object-position:75% 50%}
+ .sky:before{content:"";pointer-events:none;position:absolute;inset:0;z-index:-2;background:linear-gradient(#031129e8 0%,#051229ea 24%,#05122980 39%,transparent 50%)}
+ .gateCanvas{width:100%;height:100%;aspect-ratio:auto;left:50%;translate:-50% -50%;transform-origin:50% 57%;z-index:-1}
+ .shutters{left:22.5%;top:38.4%;height:38%;width:55%;border-radius:50% 50% 0 0/36% 36% 0 0}
  .magicDoor{inset:40% 13% 19%}
 }
 @media(max-width:700px){

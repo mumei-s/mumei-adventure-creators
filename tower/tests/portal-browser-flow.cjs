@@ -22,13 +22,14 @@ async function portal(page) {
   await page.goto(site);
   assert.equal(await page.locator('#title').textContent(),'魔法の入口');
   assert.equal(await page.locator('#traveler').textContent(),'自分の設定');
-  assert.equal(await page.evaluate(()=>window.AtelierJourney.profile().avatar),'');
+  assert.equal(await page.evaluate(()=>window.AtelierJourney.profile().avatar),new URL('tower/published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55/avatar-1.img',site).href);
   await page.evaluate(()=>localStorage.setItem('atelier-starlight-v1:guest',JSON.stringify({
     name:'旅人',avatar:window.AtelierJourney.home+'halloween-exhibition/preview/maze/assets/creator-npcs/owner-black-cat-walk.webp'
   })));
   await page.reload();
-  assert.equal(await page.evaluate(()=>window.AtelierJourney.profile().avatar),'');
-  assert.equal(await page.locator('#portrait canvas').count(),0);
+  assert.equal(await page.evaluate(()=>window.AtelierJourney.profile().avatar),new URL('tower/published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55/avatar-1.img',site).href);
+  await page.locator('#portrait canvas').waitFor();
+  assert.equal(await page.locator('#portrait canvas').count(),1);
   await page.locator('#start').click();
   assert.match(await page.locator('.notePaper').innerText(),/扉をひらいたあなたへ/);
   await page.locator('#dismiss').click();

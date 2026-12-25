@@ -9,18 +9,19 @@
 <meta property="og:title" content="魔法の入口🚪｜無名S note Atelier">
 <meta property="og:description" content="魔法の扉の先に、黄金の旗がなびく広場と、クリエイターの家が並ぶ街。読む人も書く人も、どの世代も大歓迎。">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://mumei-s.github.io/mumei-adventure-creators/journey/door.webp">
+<meta property="og:image" content="https://mumei-s.github.io/mumei-adventure-creators/journey/palace-normal.webp">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="journey/festival.css">
-<link rel="preload" as="image" href="journey/lock.webp">
+<link rel="stylesheet" href="journey/festival.css?v=2">
+<link rel="preload" as="image" media="(max-aspect-ratio:11/10)" href="halloween-exhibition/preview/assets/palace/gate-phone.webp">
+<link rel="preload" as="image" media="(min-aspect-ratio:11/10)" href="halloween-exhibition/preview/assets/palace/gate-desktop.webp">
 <link rel="icon" href="halloween-exhibition/preview/assets/atelier-door-normal-192.png">
 <link rel="stylesheet" href="journey/world.css?v=2">
 <link rel="stylesheet" href="journey/portal.css?v=2">
-<link rel="stylesheet" href="journey/life.css?v=2">
-<script src="journey.js?v=20261225-1"></script>
-<script type="module" src="journey/world.js?v=6"></script>
-<script defer src="atelier-create.js?v=1"></script>
-<link rel="stylesheet" href="journey/create-at-door.css">
+<link rel="stylesheet" href="journey/life.css?v=3">
+<script src="journey.js?v=20261225-2"></script>
+<script type="module" src="journey/world.js?v=7"></script>
+<script defer src="atelier-create.js?v=2"></script>
+<link rel="stylesheet" href="journey/create-at-door.css?v=2">
 <script src="journey/nav.js?v=2"></script><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -40,22 +41,29 @@
  <nav aria-label="街のメニュー">
   <button data-panel="join" class="guideButton">参加方法</button>
   <button data-panel="album" class="albumButton" aria-label="思い出アルバム"><svg><use href="#book"/></svg><span>思い出アルバム</span></button>
-  <button data-panel="profile" id="person" aria-label="名前と姿を選ぶ"><span id="portrait"><svg aria-hidden="true"><use href="#profileIcon"/></svg></span><span id="traveler">自分の設定</span></button>
+  <button data-panel="profile" id="person" aria-label="街で使う名前とアバター"><span id="portrait"><svg aria-hidden="true"><use href="#profileIcon"/></svg></span><span id="traveler">自分の設定</span></button>
   <button data-panel="menu" aria-label="メニュー"><svg><use href="#menu"/></svg></button>
  </nav>
 </header>
 <main>
  <section class="sky" aria-labelledby="title">
-  <picture><img class="skyArt" src="journey/library-hall.webp" fetchpriority="high" alt="鍵穴に青い光が宿る図書館の大扉。タップすると水の街が現れます。"></picture>
-  <div class="gateCanvas" aria-hidden="true"><div class="shutters"><i></i><i></i><b></b></div></div>
+  <div class="gateCanvas">
+   <picture>
+    <source media="(max-aspect-ratio:11/10)" srcset="halloween-exhibition/preview/assets/palace/palace-normal-phone.webp">
+    <img class="skyArt" src="halloween-exhibition/preview/assets/palace/palace-normal-desktop.webp" fetchpriority="high" alt="花の咲く宮殿と、星と月の大門">
+   </picture>
+   <div class="shutters">
+    <b aria-hidden="true"></b><i aria-hidden="true"></i><i aria-hidden="true"></i>
+    <button class="magicDoor" aria-label="大門をひらいて街の地図へ" data-map></button>
+   </div>
+  </div>
   <div id="glimmers" aria-hidden="true"></div>
-  <button class="magicDoor" aria-label="扉の先の地図へ" data-map></button>
   <div class="intro">
    <div class="ribbon"><span></span>星灯りの街<span></span></div>
    <h1 id="title">魔法の入口</h1>
-   <p>自分のアバターで、書き手の暮らす街へ。</p>
+   <p>書き手の暮らす街へ、ようこそ。</p>
    <div class="doorPair"><button class="gold openMap" data-map><svg><use href="#key"/></svg>扉をひらく<svg><use href="#next"/></svg></button>
-    <button class="makeHero" id="makeAvatar"><svg><use href="#profileIcon"/></svg>アバターをつくる</button>
+    <a class="makeHero" id="makeAvatar" href="tower/#prompt-play"><svg><use href="#profileIcon"/></svg>アバターをつくる</a>
    </div>
    <button class="introJoin" data-panel="join">初めての方へ・入居と参加方法　›</button>
   </div>
@@ -65,7 +73,7 @@
   </button>
  </section>
  <section class="makeWelcome inset" aria-label="創作をはじめる">
-  <button id="wardrobe" class="making"><span class="doorSample"><canvas width="258" height="360" aria-hidden="true"></canvas><canvas width="258" height="360" aria-hidden="true"></canvas></span><span><small>登録なしで、すぐ歩ける</small><strong>自分のアバターをつくる</strong><em>髪型・服・小物を選ぶ　›</em></span></button>
+  <a href="tower/#prompt-play" id="avatarGuide" class="making"><span class="hostExample" aria-hidden="true"></span><span><small>ゲストは無名Sの姿で歩けます</small><strong>自分のアバターと部屋をつくる</strong><em>入居用のプロンプトを開く　›</em></span></a>
   <button id="makeWork" class="making"><span><small>今いる場所が作品になる</small><strong>記事・イラスト・サムネ</strong><em>魔法の入口でつくる　›</em></span></button>
  </section>
  <nav class="access inset" aria-label="いつでも使える案内">

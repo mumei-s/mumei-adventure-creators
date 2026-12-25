@@ -1,3 +1,4 @@
+import { avatarImageUrl } from '../../../tower/avatar-travel.js?v=20261225-guest';
 import { residentWalkers } from '../../../tower/resident-walkers.js?v=20261119-scene';
 import { talkToResident } from '../../../tower/resident-talk.js?v=20261119-owner';
 import { publicView } from '../../../tower/public-directory.js?v=20261119-review';
@@ -6,7 +7,7 @@ import { exteriorHeight } from './camera.js?v=studio1';
 export function streetResidents(layer,menu){
   const select=menu.querySelector('select'),talk=menu.querySelector('button');
   let area,venue=false,rooms=[],page=0,rotation=0,lastRequest=0,pending=false,paintTime=0,signature='';
-  let directory=[],exclude='';
+  let directory=[],exclude='',borrowed='';
   const groupSize=5;
   let viewer=[-100,-100];
   function pathFor(i){
@@ -23,11 +24,14 @@ export function streetResidents(layer,menu){
     layer.hidden=venue;menu.hidden=venue||!rooms.length;
     if(venue||!area){actors.set([]);return;}
     const n=Math.max(1,Math.ceil(rooms.length/groupSize));page=page%n;
-    actors.set(rooms.slice(page*groupSize,(page+1)*groupSize));
+    // Keep the host in the public directory and conversation menu while a
+    // visitor is wearing the same artwork. Draw only one copy on the street.
+    const shown=rooms.slice(page*groupSize,(page+1)*groupSize);
+    actors.set(borrowed?shown.filter(r=>avatarImageUrl(r.id,r.avatarVersion)!==borrowed):shown);
   }
   function updateRoster(){
     const list=directory.filter(r=>r.id!==exclude);
-    const sig=JSON.stringify(list);if(signature===sig)return;
+    const sig=JSON.stringify([borrowed,list]);if(signature===sig)return;
     signature=sig;rooms=list;const old=select.value;
     select.replaceChildren(...rooms.map(r=>new Option(r.avatarName||r.name||r.noteId,r.id)));
     if(rooms.some(r=>r.id===old))select.value=old;
@@ -53,7 +57,7 @@ export function streetResidents(layer,menu){
   setInterval(refresh,20000);
   return {
     readers(){return rooms;},
-    setPlayer(id){exclude=id;updateRoster();},
+    setPlayer(actor){exclude=actor.id||'';borrowed=actor.visitor?actor.source:'';updateRoster();},
     scene(next,indoors){area=next;venue=indoors;page=0;rotation=0;paint();if(!indoors)void refresh();},
     tick(player,seconds,mayMove){if(!venue&&rooms.length){
       viewer=player;

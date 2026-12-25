@@ -1,18 +1,18 @@
 import { publicView, mediaUrl, setArtworkSource, pendingMediaUrl } from './public-directory.js?v=20261119-review';
 import { talkToResident } from './resident-talk.js?v=20261119-owner';
-import {autoResidentWalker} from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261119-scene';
+import {autoResidentWalker} from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261225-guest';
 import { trimTransparentEdges } from './vehicle-display.js?v=20261121-garage-lines';
 import { scanAtlas } from '../halloween-exhibition/preview/diorama-city/atlas-layout.js?v=20261118-sprites-2';
-import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261225-studios';
+import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261225-guest';
 import { cutaway, dailyStory, makeElevator } from './building.js?v=20261223-night';
 import { bindNightTour, floorNames, setFloorImage, visitedSlots } from './night-tour.js?v=20261223-1';
-import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261225-studios';
+import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261225-guest';
 import { bindRoomDesk } from './atelier-scenes.js';
 import { bindBooks } from './lightworks.js?v=20261224-lights';
 import { bindSpotIllustration } from '../halloween-exhibition/preview/diorama-city/spot-illustration.js?v=20261204-article-confirm';
 import { chatgptAppLink, makeArtifactPrompt, makeRoomPrompt, makeMoveInArticlePrompt, articleCardEntries, bindArticleDraft, parseNoteId, creatorReference, residentPost, towerUrl, hostNoteUrl, insightUrl, bindCardButtons } from './prompt-play.js?v=20261204-article-confirm';
 import { bindQualityAssist, inspectImage, imageContentChecks, sampleArtwork, artworkMatch, artworkMime, articleChecks } from './quality-assist.js?v=20261119-scene';
-import { TOWER_API, OWNER_STORAGE, avatarImageUrl, readWalkDraft, saveWalkDraft, clearWalkDraft, visitor, draftTraveler, residentTraveler, hasRoomKey, createPlayerSession } from './avatar-travel.js?v=20261223-doorway';
+import { TOWER_API, OWNER_STORAGE, avatarImageUrl, readWalkDraft, saveWalkDraft, clearWalkDraft, visitor, residentTraveler, hasRoomKey, createPlayerSession } from './avatar-travel.js?v=20261225-guest';
 import { initGameShell } from './game-shell.js?v=20261223-night';
 
 const gameShell = initGameShell({ page: 'tower' });
@@ -90,12 +90,7 @@ const player = createPlayerSession(
   ({noteId, name, source, atlas}) => journey?.setResident({noteId, name, avatar:source, atlas}),
 );
 function currentTraveler() {
-  if (hasRoomKey(state.owner)) return residentTraveler(player.room);
-  const guest = journey?.profile();
-  const draft = draftTraveler(readWalkDraft());
-  if (draft && !guest?.design) return draft;
-  if (!guest?.guest || !guest.avatar) return null;
-  return {name:guest.name, source:guest.avatar, atlas:guest.atlas, visitor:true};
+  return hasRoomKey(state.owner) ? residentTraveler(player.room) : null;
 }
 window.addEventListener('storage',event=>{
   if (event.key===OWNER_STORAGE || event.key===null) location.reload();
@@ -688,26 +683,6 @@ function connectRooms(room) {
   links.append(onward);
 }
 
-function showSavedCostume(){
-  const profile=journey?.profile();
-  const link=$('#tower-costume');
-  link.hidden=!profile?.guest||!profile.design||hasRoomKey(state.owner);
-  if(link.hidden)return;
-  const target=$('#tower-avatar');
-  const preview=node('canvas');
-  preview.width=104;preview.height=142;
-  preview.setAttribute('aria-hidden','true');
-  target.querySelector('svg,canvas')?.replaceWith(preview);
-  import('../journey/figure.js?v=1').then(({draw,recipe})=>draw(preview,recipe(profile.design))).catch(()=>preview.remove());
-}
-showSavedCostume();
-window.addEventListener('atelier:costume',showSavedCostume);
-$('#tower-avatar').addEventListener('click',event=>{
-  if(window.AtelierCreate?.avatar){
-    event.preventDefault();
-    window.AtelierCreate.avatar();
-  }
-});
 function renderRoom(room, mode) {
   state.room = room;
   state.mode = mode;
@@ -732,11 +707,10 @@ function renderRoom(room, mode) {
   const scene = roomStage(room, avatarUrl(room), { avatarName: room.design.avatarName, traveler,
     loadTraveler:visiting && !mine && hasRoomKey(state.owner) ? async()=>residentTraveler(await player.load()) || visitor : null,
     signal: roomControls.signal, inputRoot: dialog });
-  if(visiting)window.addEventListener('atelier:costume',()=>{
-    if(!hasRoomKey(state.owner))scene.setTraveler(currentTraveler()||visitor);
-  },{signal:roomControls.signal});
   const talk=()=>talkToResident(room,{parent:dialog,place:'この部屋'});
-  if(visitingResident){
+  // The room's talk action is always available below the stage. Avoid a
+  // second identical figure when a guest is visiting the host's own room.
+  if(visitingResident && !(traveler?.visitor && !hasRoomKey(state.owner) && avatarUrl(room)===visitor.source)){
     const host=button('room-host','',event=>{event.stopPropagation();talk();});
     const name=room.design.avatarName||(room.noteId==='ss_yr'?'無名S note':room.profile.name)||room.noteId;
     host.setAttribute('aria-label',name+'に話しかける');
@@ -1528,47 +1502,19 @@ function openPlay(importing = false, incoming = '') {
   first.focus({preventScroll:true});
 }
 
-// Only a locally saved visitor design may be transferred. Incoming links
-// never specify the picture, remove the quality checks or trigger publication.
-async function prepareCostume(){
-  const guest=journey?.profile();
-  const hint=$('#import-status');
-  if(!guest?.guest||!guest.design||!guest.atlas||!guest.avatar?.startsWith('data:image/')){
-    status(hint,'このブラウザに工房のアバターがありません。画像を選んで準備できます。');
-    return;
-  }
-  const original=play.referenceRevision;
-  const task={kind:'avatar'};
-  const pending=()=>promptDialog.open&&play.referenceRevision===original;
-  play.loading.add(task);
-  status(hint,'工房のアバターを確認しています…');
-  try{
-    const bytes=Uint8Array.from(atob(guest.avatar.split(',')[1]),c=>c.charCodeAt(0));
-    const blob=new Blob([bytes]);
-    const photo=await readPicture(blob,'atlas');
-    if(!pending())return;
-    $('#generated-avatar').value='';
-    $('#generated-avatar-mode').value='atlas';
-    await setPlayPhoto('avatar',photo);
-    if(play.avatar!==photo||!promptDialog.open)return;
-    $('#prompt-import details').open=!play.interior;
-    syncPrompt();
-    status(hint,play.interior?'アバターと部屋がそろいました。号室と画像を確認してください。':'工房のアバターを読み込みました。次は部屋を選んでください。');
-  }catch(error){
-    if(pending())status(hint,message(error),true);
-  }finally{play.loading.delete(task);}
-}
-
 function routePlay() {
   const link = new URL(location.href);
   if (!['#prompt-play', '#prompt-import'].includes(link.hash) || link.searchParams.has('room')) return;
-  if(link.hash==='#prompt-import'&&link.searchParams.get('costume')==='1'){
-    openPlay(true,parseNoteId(link.searchParams.get('creator') || '') || '');
-    void prepareCostume();
-    return;
+  // Old outfit links now open the same two-image prompt as the front desk.
+  if (link.searchParams.has('costume')) {
+    link.searchParams.delete('costume');
+    link.hash = 'prompt-play';
+    history.replaceState(history.state, '', link);
   }
   const savedDraft = readWalkDraft();
-  const draft = link.searchParams.get('resume') === 'walk' || (link.hash === '#prompt-import' && savedDraft?.noteId === parseNoteId(link.searchParams.get('creator') || '')) ? savedDraft : null;
+  const resume = link.searchParams.get('resume') === 'walk';
+  const sameCreator = savedDraft?.noteId === parseNoteId(link.searchParams.get('creator') || '');
+  const draft = link.hash === '#prompt-import' && (resume || sameCreator) ? savedDraft : null;
   if (draft) {
     state.preferredSlot = draft.slot ?? null;
     openPlay(true, draft.noteId);
@@ -1843,7 +1789,6 @@ $('#copy-room-only').addEventListener('click', async () => {
   if (!id) return;
   play.target = { kind: 'interior' };
   const url = new URL(towerUrl); url.searchParams.set('creator', id); url.hash = 'prompt-import';
-  if(new URL(location.href).searchParams.get('costume')==='1')url.searchParams.set('costume','1');
   const profile = play.id === id ? play.profile : null;
   const value = makeRoomPrompt({id, description:profile?.description, articles:profile?.articles,
     ideas:$('#prompt-ideas').value.trim(), returnUrl:url.href, roomOnly:true, reference:roomReference()});
@@ -1908,7 +1853,6 @@ promptDialog.addEventListener('close', () => {
   url.searchParams.delete('creator');
   url.searchParams.delete('slot');
   url.searchParams.delete('resume');
-  url.searchParams.delete('costume');
   history.replaceState(history.state, '', url);
 });
 window.addEventListener('hashchange', routePlay);

@@ -33,7 +33,8 @@ export function travelerFrames(image,{host=false,guest=false,atlas=false}={}){
 // Remote note profiles require an anonymous CORS response for WebGL. When
 // the image cannot be used the original player remains available.
 export async function loadTravelerAtlas(profile=globalThis.AtelierJourney?.profile?.()){
- if(!profile?.avatar)return null;
+ // Guests keep the original Halloween edition of the host.
+ if(profile?.guest||!profile?.avatar)return null;
  try{
   const src=new URL(profile.avatar);
   const remote=src.origin!==location.origin;

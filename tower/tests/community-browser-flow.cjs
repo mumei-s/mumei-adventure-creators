@@ -78,7 +78,7 @@ const site=process.env.ATELIER_TEST_URL||'http://127.0.0.1:4173/';
     await page.locator('#district[data-walker-state=ready]').waitFor();
     assert.equal(await page.textContent('#walker-name'),'ビジター');
     assert.equal(new URL(page.url()).searchParams.has('resident'),false);
-    assert.ok((await page.locator('#citizen img').getAttribute('src')).endsWith('/tower/assets/resident.webp'));
+    assert.ok((await page.locator('#citizen img').getAttribute('src')).endsWith('/tower/published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55/avatar-1.img'));
     await page.click('#spot-prompt');
     await page.fill('#spot-id',person.noteId);
     assert.ok(await page.locator('#spot-save-reference').isHidden());

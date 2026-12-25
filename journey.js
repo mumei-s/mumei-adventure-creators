@@ -14,12 +14,8 @@
     studio: 'journey/door.webp',
     post: preview + 'diorama-city/assets/ferris-view.webp',
   };
-  const outfits = [
-    ['指定なし', ''],
-    ['灯守', 'rpg/lantern-keeper-atlas.webp'],
-    ['司書', 'residents/resident-archivist-walk.webp'],
-    ['庭師', 'residents/resident-gardener-walk.webp'],
-  ].map(([label,path]) => ({label,avatar:path ? home + preview + 'maze/assets/' + path : ''}));
+  // Share only the host's public artwork. A guest never inherits a room or ID.
+  const guestAvatar = home + 'tower/published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55/avatar-1.img';
   const memory = new Map();
   let storage, persistent = false;
   for (const type of ['localStorage', 'sessionStorage']) {
@@ -151,39 +147,31 @@
   }
   function person(data,resident) {
     const noteId = /^[a-z0-9_]{1,32}$/.test(data?.noteId || '') ? data.noteId : '';
-    const fallback = outfits.find(item=>item.avatar && item.avatar===data?.avatar)?.label || 'ゲスト';
     const previous = clean(data?.name,28);
-    const name = (!resident && ['旅人','見習い黒猫'].includes(previous) ? '' : previous) || noteId || fallback;
-    let avatar = outfits.find(outfit => outfit.avatar === data?.avatar)?.avatar || '';
+    const retired = ['旅人','見習い黒猫','灯守','司書','庭師'];
+    const name = (!resident && retired.includes(previous) ? '' : previous) || noteId || 'ゲスト';
+    let avatar = resident ? '' : guestAvatar;
     if (resident) {
       const source = localImage(data?.avatar);
       if (source) avatar = home + source;
       else if (/^https:\/\/assets\.st-note\.com\/production\/uploads\/images\//.test(data?.avatar)) avatar = data.avatar;
     }
-    return {noteId,name,avatar,atlas:resident ? data?.atlas === true : Boolean(avatar),guest:!resident};
+    return {noteId,name,avatar,atlas:resident && data?.atlas === true,guest:!resident};
   }
   function profile() {
     const resident = read('resident');
     if(resident?.noteId)return person(resident,true);
-    const saved=read('guest'), guest=person(saved,false);
-    if(saved?.design && typeof saved.avatar==='string' && saved.avatar.length<1100000 &&
-        /^data:image\/(?:webp|png);base64,[a-zA-Z0-9+/]+=*$/.test(saved.avatar)){
-      return {...guest,design:saved.design,avatar:saved.avatar,atlas:true};
-    }
-    return guest;
+    return person(read('guest'),false);
   }
   function setResident(data) {
     save('resident', data ? person(data,true) : null);
   }
   function setGuest(data) {
-    const guest=person(data,false);
-    if(data?.design && data.avatar?.startsWith('data:image/')){
-      guest.design=data.design;guest.avatar=data.avatar;guest.atlas=true;
-    }
-    save('guest',guest);
+    const {noteId,name}=person(data,false);
+    save('guest',{noteId,name});
   }
   window.AtelierJourney = Object.freeze({
-    home,today,visit,events,awards,artFor,outfits,profile,setResident,setGuest,adventure,dateMessage,
+    home,today,visit,events,awards,artFor,profile,setResident,setGuest,adventure,dateMessage,
     get persistent() { return persistent && !memory.size; }
   });
 })();

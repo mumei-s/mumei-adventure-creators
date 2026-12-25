@@ -1,21 +1,32 @@
-/* Position the hinged leaves in the same cover box as the illustrated arch. */
+/* Use the normal palace artwork and the matching cut-out halves from the original entrance. */
 .sky{container-type:size}
-.gateCanvas{position:absolute;width:max(100cqw,200cqh);aspect-ratio:2;top:50%;left:66%;translate:-66% -50%;pointer-events:none;z-index:-3;transition:transform 1.2s;transform-origin:69% 50%}
-.shutters{position:absolute;left:57.1%;top:10.4%;width:22.8%;height:65.3%;border-radius:50% 50% 0 0 /43% 43% 0 0;overflow:hidden;background:#162445 url(atlas.webp) center 55%/cover;
-  box-shadow:0 0 0 3px #623a1d,0 0 0 5px #ecb966,0 0 0 8px #3c271d,0 0 0 9px #ffd490,0 0 40px 9px #ffb65096;border:2px solid #fff3ad;perspective:850px}
-.shutters i{position:absolute;top:0;bottom:0;left:0;width:50.25%;transform-origin:left center;background:#071933 url(lock.webp) left center/200% 100%;transition:transform 1.12s cubic-bezier(.72,0,.26,1);backface-visibility:hidden}
-.shutters i+i{left:auto;right:0;background-position:right center;transform-origin:right center}
-.shutters b{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,transparent 0%,#afffee55 5%,transparent 18%),linear-gradient(90deg,transparent 49%,#fff99975 50%,transparent 51%);animation:lightPulse 3s infinite alternate;mix-blend-mode:screen}
-.sky.unlocked .shutters i{transform:rotateY(-101deg)}
-.sky.unlocked .shutters i+i{transform:rotateY(101deg)}
-.sky.unlocked .shutters b{animation:unlock .84s ease-out forwards}
-.sky.unlocked .shutters{box-shadow:0 0 0 3px #71401e,0 0 0 5px #ecb966,0 0 0 8px #362119,0 0 0 9px #ffd490,0 0 60px 25px #ffcb8280}
-.sky.entering .skyArt{transform:scale(1.4);transition-delay:.9s;filter:brightness(1.2)}
-.sky.entering .gateCanvas{transform:scale(1.4);transition-delay:.9s}
-.magicDoor{z-index:1;inset:9% 15% 24% 54%}
+.gateCanvas{
+ position:absolute;top:50%;left:50%;translate:-50% -50%;width:max(100cqw,177.7cqh);height:max(100cqh,100cqw / 1.777);
+ --gate-x:38.157895%;--gate-y:30.393199%;--gate-w:23.744019%;--gate-h:43.889479%;
+ --gate-texture:url(../halloween-exhibition/preview/assets/palace/gate-desktop.webp);
+ transform-origin:50% 57%;pointer-events:none;
+}
+.sky .gateCanvas .skyArt{object-fit:fill;transform:none;filter:none;z-index:auto}
+.shutters{position:absolute;left:var(--gate-x);top:var(--gate-y);width:var(--gate-w);height:var(--gate-h);perspective:1100px}
+.shutters b,.shutters .magicDoor{position:absolute;inset:0;width:100%;height:100%;border-radius:50% 50% 0 0 /45% 45% 0 0}
+.shutters b{visibility:hidden;background:#151122 url(../halloween-exhibition/preview/assets/palace/palace-interior.webp) center 58%/cover}
+.shutters i{position:absolute;inset:0 auto 0 0;width:50%;transform-origin:left center;background:var(--gate-texture) left center/200% 100% no-repeat;backface-visibility:hidden}
+.shutters i+i{left:auto;right:0;transform-origin:right center;background-position:right center}
+.shutters .magicDoor{pointer-events:auto;z-index:1}
+.sky.unlocked .shutters i{transform:rotateY(-108deg);transition:transform .6s cubic-bezier(.45,.06,.43,1)}
+.sky.unlocked .shutters i+i{transform:rotateY(108deg)}
+.sky.unlocked .shutters b{visibility:visible}
+.sky.entering .gateCanvas{transform:scale(1.18);transition:transform .55s ease-in .6s}
 .intro,.festival{z-index:2}
+.sky:after{z-index:1;background:linear-gradient(0deg,var(--night),transparent 12%),linear-gradient(90deg,#051129e0 0%,#07142b91 25%,transparent 39%)}
+#glimmers{z-index:1}
+@media(max-aspect-ratio:11/10){
+ .gateCanvas{width:max(100cqw,75cqh);height:max(100cqh,100cqw / .75);
+  --gate-x:33.609576%;--gate-y:38.812155%;--gate-w:32.872928%;--gate-h:33.218232%;
+  --gate-texture:url(../halloween-exhibition/preview/assets/palace/gate-phone.webp)}
+ .sky:after{background:linear-gradient(#071329eb 0%,#0e254c88 24%,transparent 39% 82%,var(--night) 100%)}
+}
 @keyframes lightPulse{from{opacity:.26}to{opacity:1}}
-@keyframes unlock{45%{opacity:1;scale:2}to{opacity:0;scale:5}}
 .daybreak,.expeditions,.editions{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .daybreak{margin-block:16px 8px}
 .daybreak>*,.expeditions>*{border-radius:14px;border:1px solid #ae854d;overflow:hidden;position:relative;text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:start;min-width:0;min-height:110px;padding:16px clamp(15px,2.6vw,32px);text-shadow:0 2px 5px #01070f}
@@ -82,13 +93,6 @@
  .editions{gap:11px}.editions>div{padding:14px}.editions .edition{display:grid;gap:3px}.editions img{width:100%}
  .bookOfDay{gap:0 10px}.bookOfDay .face{width:47px;height:47px}
 }
-@media(max-width:680px) and (orientation:portrait){
- .sky .skyArt{object-position:75% 50%}
- .sky:before{content:"";pointer-events:none;position:absolute;inset:0;z-index:-2;background:linear-gradient(#031129e8 0%,#051229ea 24%,#05122980 39%,transparent 50%)}
- .gateCanvas{width:100%;height:100%;aspect-ratio:auto;left:50%;translate:-50% -50%;transform-origin:50% 57%;z-index:-1}
- .shutters{left:22.5%;top:38.4%;height:38%;width:55%;border-radius:50% 50% 0 0/36% 36% 0 0}
- .magicDoor{inset:40% 13% 19%}
-}
 @media(max-width:700px){
  .daybreak,.expeditions,.editions{grid-template-columns:minmax(0,1fr);gap:9px}
  .daybreak{margin-top:9px}.daybreak>*,.expeditions>*{min-height:75px;padding:11px 16px}
@@ -102,7 +106,7 @@
  .gardenTools .hint,.gardenTip{font-size:13px}
  .conservatory{background-position:50% 34%}.conservatory .kicker{font-size:11px}
 }
-@media(prefers-reduced-motion:reduce){.gateCanvas,.shutters i,.sky.entering .skyArt{transition:none}.shutters b,.nightRoute i,.plantStage i,.plantStage.lantern:after{animation:none}.sky.unlocked .shutters b{opacity:0}}
+@media(prefers-reduced-motion:reduce){.sky.entering .gateCanvas,.sky.unlocked .shutters i{transition:none;transform:none}.sky.unlocked .shutters i{visibility:hidden}.sky.entering .intro,.sky.entering .festival{opacity:1}.nightRoute i,.plantStage i,.plantStage.lantern:after{animation:none}}
 
 .sky .intro .openMap{white-space:nowrap}
 @media(max-width:1024px){.sky .intro .openMap{gap:.65em;padding-inline:13px}}

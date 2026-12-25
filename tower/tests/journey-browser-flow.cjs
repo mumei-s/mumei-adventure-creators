@@ -23,9 +23,9 @@ async function journey(browser, viewport) {
   await checkWidth('html');
   assert.deepEqual(await events(), []);
   await page.locator('#person').click();
-  await page.getByLabel('街で使う名前').fill('星あつめ');
-  await page.locator('.choices button').nth(1).click();
-  await button('この姿で遊ぶ').click();
+  await page.getByLabel('街で使う名前',{exact:true}).fill('星あつめ');
+  assert.equal(await page.locator('.choices button').count(),0);
+  await button('名前を保存して遊ぶ').click();
   assert.equal(await page.locator('#traveler').textContent(), '星あつめ');
   await checkWidth('#panel');
   await page.locator('.stops a[href*="tower/?room="]').click();
@@ -35,7 +35,7 @@ async function journey(browser, viewport) {
   assert.match(visits[0].id, /^room-\d+$/);
   assert.equal(await page.evaluate(() => {
     const trip = window.AtelierJourney, player = trip.profile();
-    return player.guest && player.name === '星あつめ' && player.avatar === trip.outfits[1].avatar;
+    return player.guest && player.name === '星あつめ' && player.avatar.endsWith('/tower/published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55/avatar-1.img');
   }), true);
 
   await page.locator('#room-content a[href="../#album"]').click();

@@ -203,7 +203,7 @@ function showCreators(){title('FRIENDS OF THE ATELIER','宮殿に集まった仲
 function showStory(){
   progress[year]={...progress[year],storySeen:true};save();const chapter=chapterFor({...state,cleared,reachedVault});title(chapter.kicker,STORY.title);const page=element('section',undefined,'story-journal');
   const traveler=globalThis.AtelierJourney?.profile?.();
-  const premise=traveler?.avatar&&traveler.noteId!=='ss_yr'
+  const premise=traveler?.avatar&&!traveler.guest&&traveler.noteId!=='ss_yr'
     ? '宮殿の「夜明けの鐘」から、六つの音が消えた。'+traveler.name+'さん、宮殿の主「無名S note」からランタンを受け取って、書庫に朝を取り戻そう。'
     : STORY.premise;
   page.append(element('p',STORY.subtitle),element('p',premise),element('h3',chapter.title));

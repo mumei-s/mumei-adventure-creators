@@ -1,6 +1,7 @@
 import {colours,createFair,spotlight,stalls} from './firework-fair.js';
-import {drift,routeMarkers,seedLight,volley} from './fair-art.js';
+import {drift,routeMarkers,seedLight,volley,studioBorder} from './fair-art.js';
 import {createFootsteps} from './lantern-path.js';
+import {streetPoint} from './atelier-walk.js';
 import {getTownMap} from './story-data.js';
 
 const today=()=>globalThis.AtelierJourney?.today?.()||new Date(Date.now()+32400000).toISOString().slice(0,10);
@@ -40,7 +41,9 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
    pick(state,true);
    return;
   }
-  route.walk(state,point);
+  const destination=point.id?point:streetPoint(getTownMap(state.mapId),point);
+  if(!destination){notify('道か家をタップしてみよう。');return;}
+  route.walk(state,destination);
  }
  function afterClose(fn){
   panel.addEventListener('close',fn,{once:true});closePanel();
@@ -112,10 +115,15 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
  function step(state,input,dt,speed,manual){
   if(manual)cancel();
   const vector=route.step(state,input,dt,speed);
-  if(route.path().length&&eyeView()){
-   const angle=Math.atan2(-vector.x,-vector.z)-eyeCamera.snapshot().yaw;
+  const path=route.path();
+  if(path.length&&eyeView()&&motion()){
+   // The last segment often runs sideways. Face the entrance on arrival.
+   const end=path[path.length-1],{yaw,pitch}=eyeCamera.snapshot();
+   const atDoor=state.mapId==='creator-quarter'&&Math.hypot(state.position.x-end.x,state.position.z-end.z)<3&&
+    getTownMap(state.mapId).buildings.some(h=>Math.hypot(h.door.x-end.x,h.door.z+.38-end.z)<.2);
+   const angle=(atDoor?0:Math.atan2(-vector.x,-vector.z))-yaw;
    const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
-   if(motion())eyeCamera.look(-clamp(delta,-dt*3,dt*3)/.005,0);
+   eyeCamera.look(-clamp(delta,-dt*3,dt*3)/.005,atDoor?clamp(pitch,-dt,dt)/.004:0);
   }
   return vector;
  }
@@ -187,6 +195,8 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
    ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
    drift(ctx,w,h,t,current==='creator-quarter'?3:5);
   }
+  const map=getTownMap(current);
+  if(map.creatorHome)studioBorder(ctx,w,h,project,map,t);
   routeMarkers(ctx,project,state.position,route.path(),t);
   for(const [i,item]of stands.entries()){
    const d=Math.hypot(item.x-state.position.x,item.z-state.position.z);
@@ -205,6 +215,16 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
   const scale=Math.min((canvas.width-20)/map.width,(canvas.height-20)/map.height);
   const left=(canvas.width-map.width*scale)/2,top=(canvas.height-map.height*scale)/2;
   const available=stalls(mapId,record.day).filter(item=>!record.order.includes(item.id));
+  if(mapId==='creator-quarter'){
+   c.save();c.textAlign='center';c.textBaseline='middle';c.font='bold 24px system-ui';
+   for(const [i,house] of map.buildings.entries()){
+    const x=left+(house.x+house.w*.5)*scale,y=top+(house.z+house.h*.5)*scale;
+    c.fillStyle=house.homePalette?.roof||'#413246';c.beginPath();c.arc(x,y,25,0,Math.PI*2);c.fill();
+    c.lineWidth=2;c.strokeStyle='#fada9e';c.stroke();
+    c.fillStyle='#fff2c7';c.fillText(String(i+1).padStart(2,'0'),x,y);
+   }
+   c.restore();
+  }
   for(const item of available){
    const p={x:left+item.x*scale,y:top+item.z*scale};
    seedLight(c,p,27,item,0,false);
@@ -213,7 +233,7 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
   const px=left+player.x*scale,py=top+player.z*scale;
   c.save();c.beginPath();c.moveTo(px,py-18);c.lineTo(px-13,py+13);c.lineTo(px+13,py+13);c.closePath();
   c.fillStyle='#fffbf1';c.fill();c.strokeStyle='#15213c';c.lineWidth=4;c.stroke();c.restore();
-  const instruction=el('p','白い三角が現在地。'+(available.length?'かぼちゃか道':'道')+'をタップすると、そこまで歩きます。方向パッドか「歩行停止」で止まれます。','subtle');
+  const instruction=el('p','白い三角が現在地。'+(available.length?'かぼちゃか道':'道')+'をタップすると、そこまで歩きます。'+(mapId==='creator-quarter'?'家を押すと玄関まで歩きます。':'')+'方向パッドか「歩行停止」で止まれます。','subtle');
   content.append(instruction);
   canvas.onclick=e=>{
    const rect=canvas.getBoundingClientRect();
@@ -222,7 +242,10 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
    // Resolve near taps to the closest remaining pumpkin, including ties.
    const distance=p=>Math.hypot(p.x-point.x,p.z-point.z);
    const closest=available.slice().sort((a,b)=>distance(a)-distance(b))[0];
-   const stop=closest&&distance(closest)<18*canvas.width/rect.width/scale?closest:null;
+   const threshold=18*canvas.width/rect.width/scale;
+   const nearestHouse=mapId==='creator-quarter'&&map.buildings.map(h=>({x:h.x+h.w/2,z:h.z+h.h/2})).sort((a,b)=>distance(a)-distance(b))[0];
+   const preferHome=nearestHouse&&distance(nearestHouse)<=threshold&&(!closest||distance(nearestHouse)<distance(closest));
+   const stop=preferHome?nearestHouse:closest&&distance(closest)<threshold?closest:null;
    afterClose(()=>walk(stop||point));
   };
  }

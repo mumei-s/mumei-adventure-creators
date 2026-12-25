@@ -14,7 +14,7 @@ export function exclusionReason(relative) {
   if (/^halloween\/(?:audit|verification)\//.test(relative)) return 'development evidence; runtime visual proofs under assets/verification are retained';
   if (/\.(?:md|py|mjs|cjs|log|map)$/i.test(relative) || /(?:^|\/)package(?:-lock)?\.json$/.test(relative)) return 'development documentation/configuration';
   if (parts.length > 1 && !publicRoots.has(parts[0])) return 'outside public site roots';
-  if (parts.length === 1 && !['index.html', 'manifest.webmanifest', 'sw.js', 'directory.html', 'journey.js', 'app.js', 'styles.css', 'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml'].includes(relative)) return 'outside public entry files';
+  if (parts.length === 1 && !['index.html', 'manifest.webmanifest', 'sw.js', 'directory.html', 'journey.js', 'atelier-create.js', 'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml'].includes(relative)) return 'outside public entry files';
   return null;
 }
 async function walk(root, prefix = '') {

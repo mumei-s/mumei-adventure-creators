@@ -174,3 +174,53 @@ export function seedLight(c,point,radius,item,t,picked){
  }else shape(c,[[-6,-1],[-1,3],[7,-7],[11,-3],[0,9],[-9,2]],'#fff5b3');
  c.restore();
 }
+
+// The room fits the screen at every pullback. Paint only the empty extensions
+// beyond the walls so no furnishing, resident or letter gets covered.
+export function studioBorder(ctx,w,h,project,map,t){
+ const top=project({x:map.width*.5,z:0,y:3.7}),bottom=project({x:map.width*.5,z:map.height+1,y:0});
+ if(!top||!bottom)return;
+ const house=map.creatorHome,accent=house.homePalette.trim;
+ ctx.save();
+ if(top.y>35){
+  const gap=Math.min(h*.34,top.y-8),sky=ctx.createLinearGradient(0,0,0,gap);
+  sky.addColorStop(0,house.homePalette.roof+'ca');sky.addColorStop(1,house.homePalette.roof+'00');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,gap);
+  for(let i=0;i<33;i++){
+   const x=(i*.618034%1)*w,y=(i*.29924%1)*gap;
+   const a=.7+.25*Math.sin(t*1.8+i);
+   ctx.globalAlpha=a;ellipse(ctx,x,y,.75,.75,'#fff4c8');
+  }
+  ctx.globalAlpha=1;
+  const distance=Math.min(w*.145,76);
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+   const x=side===-1?distance*(i+1)*.58:w-distance*(i+1)*.58;
+   const y=Math.min(96,gap)*(i===1?.76:.45)+1.1*Math.sin(t*2+i);
+   ctx.strokeStyle=accent+'99';ctx.lineWidth=.8;
+   ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,y);ctx.stroke();
+   const radius=i===1?6:3;
+   light(ctx,x,y,radius*3,'#ffb147a0');
+   shape(ctx,[[x,y-radius],[x+radius*.56,y],[x,y+radius],[x-radius*.56,y]],'#ffe09b');
+  }
+  if(gap>90){
+   const x=w*.5,y=gap*.37;
+   ctx.fillStyle='#ffe5ac';ctx.beginPath();
+   ctx.arc(x,y,14,.28,4.9);ctx.arc(x+4.2,y-4,10.65,4.6,.86,true);ctx.fill();
+   ctx.textAlign='center';ctx.font='600 14px "Yu Mincho",serif';
+   ctx.fillText(house.homeLabel,x,y+39,w*.69);
+  }
+ }
+ if(bottom.y<h-20){
+  const gap=Math.min(h*.35,h-bottom.y);
+  const carpet=ctx.createLinearGradient(0,h-gap,0,h);
+  carpet.addColorStop(0,house.homePalette.roof+'00');carpet.addColorStop(1,house.homePalette.roof+'d5');
+  ctx.fillStyle=carpet;ctx.fillRect(0,h-gap,w,gap);
+  for(let i=0;i<19;i++){
+   const phase=(i*.731+t*.18)%1;
+   const x=(.45+i*.3451)%1*w,y=h-gap*(1-phase*.69);
+   ctx.globalAlpha=.62*Math.sin(phase*Math.PI);
+   ellipse(ctx,x,y,1.4,1.4,accent);
+  }
+ }
+ ctx.restore();
+}

@@ -77,6 +77,8 @@ const media=new URL('published/media/'+roomId+'/',tower).href;
         await page.click('#camera');
         await page.locator('#street-shops [data-shop='+kind+']').click();
       }else{
+        assert.equal(await page.isVisible('#shop-directory'),false);
+        await page.click('#destination-menu summary');
         await page.click('#shop-directory');
         await page.locator('#shop-dialog [data-shop='+kind+']').click();
       }

@@ -1,0 +1,4 @@
+#atelier-maker{position:fixed!important;inset:0!important;isolation:isolate;width:min(920px,96vw)!important;max-width:96vw!important;height:fit-content!important;max-height:94dvh!important;padding:0!important;margin:auto!important;overflow:hidden!important;background:#0d1d32!important;color:#ffefcf!important;border:1px solid #ae8d59!important;border-radius:19px!important;box-shadow:0 26px 60px #010719aa!important;transform:none!important;box-sizing:border-box!important}
+#atelier-maker::backdrop{background:#020a1bd6;backdrop-filter:blur(6px)}
+#atelier-maker>div{display:block!important;margin:0!important;padding:0!important;width:100%!important}
+html:has(#atelier-maker[open]){overflow:hidden}

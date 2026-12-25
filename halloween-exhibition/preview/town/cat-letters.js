@@ -154,7 +154,7 @@ export function createTownLetters({notify,beginPanel,content,el,button,visitCrea
   const outside=map.id==='lantern-town'||map.id==='creator-quarter';
   const fromHouses=map.id==='lantern-town'&&position.z>22;
   const plazaPoint=outside&&(fromHouses?{x:24.5,z:37,y:1.5}:{x:map.spawn.x,z:map.spawn.z+(map.id==='lantern-town'?6:-6),y:1.05});
-  const near=outside&&Math.hypot(position.x-plazaPoint.x,position.z-plazaPoint.z)<13;
+  const near=outside&&Math.hypot(position.x-plazaPoint.x,position.z-plazaPoint.z)<3.3;
   const pin=near&&project(plazaPoint);
   const visible=pin&&pin.x>74&&pin.x<square.parentElement.clientWidth-74&&pin.y>90&&pin.y<square.parentElement.clientHeight-126;
   square.hidden=!visible;
@@ -168,7 +168,8 @@ export function createTownLetters({notify,beginPanel,content,el,button,visitCrea
   const count=String(found.size);
   if(last!==count){
    gallery.hidden=false;
-   gallery.textContent='作家街の手紙　'+count+' / '+CREATOR_HOMES.length;
+   gallery.textContent='手紙 '+count+'/'+CREATOR_HOMES.length;
+   gallery.setAttribute('aria-label','作家街の手紙　'+count+' / '+CREATOR_HOMES.length);
    gallery.style.setProperty('--opened',100*found.size/CREATOR_HOMES.length+'%');
    last=count;
   }
@@ -185,7 +186,7 @@ export function createTownLetters({notify,beginPanel,content,el,button,visitCrea
    localStorage.setItem('mumei:town:letters-intro:v1','shown');
   }catch{}
   // Keep the town visible on arrival. The collection is always one tap away.
-  notify('道をタップして歩こう。「花火」から三色の火種を探せます。');
+  notify('道をタップで移動。気に入った景色で「ここで作る」');
  }
  return {show,position,welcome,portrait};
 }

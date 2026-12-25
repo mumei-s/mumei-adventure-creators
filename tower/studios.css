@@ -1,0 +1,198 @@
+/* Start with an avatar. Keep long invitation labels inside the welcome desk. */
+#main .welcome-desk,#main .check-in-guide,#main .desk-actions>* {min-width:0}
+#main .desk-actions .button {white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+#main .desk-actions .button:last-child {grid-column:1/-1}
+#night-square .night-caption:before {inset-inline:0}
+#night-square .night-facade:before {inset-inline:0}
+#night-square #tower-avatar {
+  display:flex;grid-column:1/-1;align-items:center;gap:7px;width:100%;margin:0;min-height:51px;
+  background:linear-gradient(150deg,#fff5cd,#f7ce87 63%,#fcdaa6);
+  box-shadow:inset 0 0 0 2px #eed4a4,inset 0 0 0 3px #a27848,0 4px 21px #ffc87739;
+  color:#342545;letter-spacing:.03em;font:700 clamp(14px,1.4vw,17px)/1.45 var(--serif);padding:8px;
+}
+#tower-avatar svg {flex:none}
+#night-square .night-caption .button {min-width:0;white-space:normal;text-align:center}
+@container tower-page (min-width:1041px) {
+  #night-square .night-caption .outline {width:100%}
+}
+@container tower-page (max-width:710px) {
+  #night-square .night-caption {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #night-square .night-caption p:last-of-type {font-size:clamp(11px,3.5cqw,14px);text-wrap:balance}
+}
+@media(max-width:860px) {
+  #main .move-in {grid-template-columns:minmax(0,1fr)}
+  #main .desk-actions {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:9px}
+  #main .desk-actions .button {width:100%;max-width:100%;height:auto;font-size:max(15px,1rem);padding:11px 10px;text-align:center}
+}
+
+/* One scrolling guide, with destination buttons arranged in full rows. */
+#shared-dialog[open] {
+  --gutter:max(6px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --edge:max(5px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  --ink-height:clamp(84px,13dvh,98px);
+  width:min(1260px,calc(100vw - 2 * var(--gutter)));height:min(880px,calc(100dvh - 2 * var(--edge)));
+  max-width:none;max-height:none;grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);
+}
+#shared-dialog .dialog-bar {grid-area:1/1;padding:2px 8px;gap:3px}
+#shared-dialog #shared-title {font:600 clamp(12px,1.6vw,18px)/1.35 var(--serif);color:var(--ink-light,#ffe8b8);white-space:normal;overflow-wrap:anywhere}
+#shared-dialog .shared-scroll {grid-area:2/1;min-width:0;container-type:size}
+#shared-dialog #shared-content {min-width:0;padding:4px}
+#shared-dialog .shared-viewport {
+  width:100%;aspect-ratio:auto;height:min(68cqh,470px);max-height:none;min-height:0;
+  border:1px solid color-mix(in srgb,var(--ink-light) 55%,#182640);border-radius:10px;
+  background:#070e19;
+}
+#shared-dialog[data-info=closed] .shared-viewport {height:calc(100cqh - 8px)}
+#shared-dialog .shared-guide {min-width:0;background:linear-gradient(156deg,#172e48,#07152a 55%);border-top:1px solid #a5895840;overflow-wrap:anywhere}
+#shared-dialog[data-info=closed] .shared-guide {display:none}
+#shared-dialog #shared-details {padding:10px;align-content:start;gap:9px}
+#shared-dialog #shared-details>* {min-width:0;max-width:100%;white-space:normal}
+#shared-dialog #shared-details>p {margin:2px 0}
+#shared-dialog #shared-details .lamp-ticket {order:1;margin:4px 0 0}
+#shared-dialog #shared-nav {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:6px;
+  border-top:1px solid #d6ba814d;background:#0b1627;padding:10px;
+}
+#shared-dialog #shared-nav:before {content:"館内移動";grid-column:1/-1;font:600 17px/1.55 var(--serif);color:#f6dcae}
+#shared-nav .shared-nav-button {min-width:0;white-space:normal;line-height:1.4;min-height:44px;padding:6px 9px;overflow-wrap:anywhere}
+#shared-dialog #shared-details :is(input,select,textarea) {max-width:100%;min-width:0}
+#shared-dialog[data-info=open] .parking-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+#shared-dialog .lobby-entry {border-radius:18px;min-height:38px;border-color:#ffdb9b;color:#ffe3b0;background:#0d1a32e8}
+#shared-dialog .lounge-directory {flex:1 1 100%;display:grid;gap:8px;padding:10px 0}
+#shared-dialog .lounge-directory[hidden],#shared-dialog .guest-pages[hidden] {display:none}
+#shared-dialog .guest-tools {display:flex;justify-content:space-between;gap:10px;align-items:center}
+#shared-dialog .guest-tools strong {font:600 17px/1.45 var(--serif)}
+#shared-dialog .guest-count {font-size:13px;color:var(--ink-light)}
+#shared-dialog .guest-search {width:100%;padding:9px 12px;border-radius:9px;font-size:16px;color:#fff;background:#071326;border:1px solid #667588}
+#shared-dialog #shared-details .guest-links {grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+#shared-dialog #shared-details .guest-links button {padding-inline:8px}
+#shared-dialog .guest-pages {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#shared-dialog .lounge-guest small {font-size:14px;line-height:1.1;color:#ffedc5;text-align:center;position:absolute;bottom:-13px;left:50%;width:max-content;max-width:none;transform:translateX(-50%)}
+#shared-dialog .lounge-guest :is(canvas,img) {filter:drop-shadow(0px 5px 4px #35170660)}
+
+/* A new writing prompt and original illustration setting on each floor. */
+#shared-dialog .ink-idea {
+  display:grid;gap:6px;flex:1 1 100%;padding:13px 15px;
+  border:1px solid color-mix(in srgb,var(--ink-light) 50%,#0b1830);border-radius:12px 4px 12px 4px;
+  font:500 16px/1.6 var(--serif);color:#fff3d7;text-align:left;
+  background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--ink-light) 21%,transparent),transparent 77%),#0a1934;
+  box-shadow:inset 0 0 0 3px #0f203e;
+}
+#shared-dialog .ink-idea :is(small,span) {font:500 12px/1.45 var(--sans);color:var(--ink-light)}
+#shared-dialog .ink-idea span {justify-self:end}
+#shared-dialog .ink-idea:hover {border-color:var(--ink-light)}
+@media(min-width:760px),(orientation:landscape) and (max-height:540px) {
+  #shared-dialog[data-info=open] .shared-scroll {display:grid;grid-template-columns:minmax(0,1fr) minmax(264px,32%);grid-template-rows:minmax(0,1fr);overflow:hidden}
+  #shared-dialog[data-info=open] .shared-viewport {height:calc(100cqh - 8px)}
+  #shared-dialog .shared-guide {min-height:0;overflow:auto;border:0;border-left:1px solid #a5895860}
+}
+@media(max-width:367px) {
+  #shared-dialog .dialog-bar {padding-inline:2px;gap:1px}
+  #shared-dialog .dialog-bar .quiet {font-size:10px;padding-inline:3px}
+  #shared-dialog #shared-title {font-size:11px}
+}
+
+/* Both personal rooms and shared floors keep the pad on the viewport centreline. */
+#shared-dialog #shared-controls {grid-area:3/1;padding:5px 8px 6px}
+#shared-dialog #shared-controls .world-control-dock,#room-dialog #room-controls .world-control-dock {
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:1fr 1fr;
+  gap:4px clamp(6px,2vw,24px);align-items:stretch;max-width:660px;margin-inline:auto;
+}
+#shared-dialog #shared-controls .walk-pad,#room-dialog #room-controls .walk-pad {grid-area:1/2/3/3;align-self:center}
+#shared-dialog #shared-controls .walk-pad {--pad-width:var(--ink-height)}
+#shared-dialog #shared-controls .world-control-hint {display:grid;grid-area:2/3;max-width:145px;width:100%;justify-self:start}
+#shared-dialog #shared-controls .world-control-hint>span:not(.traveler-status),#shared-dialog #shared-controls .lamp-start small {display:none}
+#shared-dialog #shared-controls .world-control-hint .lamp-start,#shared-dialog #shared-controls .shared-camera,.ink-route {
+  font:500 12px/1.25 var(--sans);padding:4px 5px;min-height:0;display:flex;align-items:center;justify-content:center;
+  gap:5px;border-radius:8px;background:#132842;color:#ffedc5;border:1px solid #807156;width:100%;max-width:145px;
+}
+#shared-dialog #shared-controls .world-control-hint .lamp-start svg {height:16px;width:16px}
+#shared-dialog #shared-controls .shared-camera {grid-area:1/3;justify-self:start}
+#shared-dialog #shared-controls .ink-shortcuts {grid-area:1/1/3/2;display:grid;grid-template-rows:1.3fr 1fr;gap:4px;width:100%;max-width:145px;justify-self:end}
+#room-dialog #room-controls .ink-open {grid-area:1/1/3/2;align-self:center;justify-self:end}
+#room-dialog #room-controls .world-control-dock:has(.ink-open) .world-control-hint {display:none}
+#room-dialog #room-controls .registered-camera {grid-area:1/3/3/4;justify-self:start;align-self:center}
+#room-dialog #room-controls .world-control-dock:has(.room-details-jump) .room-details-jump {grid-area:2/3}
+.ink-open {
+  font:700 14px/1.3 var(--sans);letter-spacing:.03em;padding:5px 2px;color:#372017;
+  background:linear-gradient(140deg,#fffaca,#f1c985 66%,#ffe6b2);border:1px solid #ffe4a1;
+  border-radius:9px;box-shadow:inset 0 0 0 2px #fff1be69,0 0 16px #ffda7919;
+  width:100%;max-width:145px;min-height:42px;white-space:nowrap;
+}
+.ink-open small {font-size:10px;display:block;letter-spacing:0}
+.ink-open:hover {filter:brightness(1.12)}
+@media(orientation:landscape) and (max-height:540px) {
+  #shared-dialog[open] {--ink-height:clamp(61px,20dvh,84px)}
+  #shared-dialog #shared-controls {padding-block:3px 5px}
+  #shared-dialog #shared-controls .ink-shortcuts {grid-template-rows:1fr 1fr}
+  #shared-dialog #shared-controls .ink-open {min-height:0}
+  #shared-dialog .ink-open small {display:none}
+  #shared-dialog .dialog-bar .quiet {min-height:33px}
+  #room-dialog #room-controls .registered-camera {grid-area:1/3}
+}
+@media(max-width:360px) {
+  .ink-open small {font-size:9px}
+  #shared-dialog #shared-controls .world-control-hint .lamp-start {gap:2px;font-size:11px}
+}
+
+/* Keep the whole floor in view on wide screens. Light falls through the
+   windows of each room in scene coordinates, following the camera pan. */
+.shared-viewport::before {
+  content:'';position:absolute;inset:-20px;background:var(--backdrop) center/cover;
+  filter:blur(18px) brightness(.48);pointer-events:none;
+}
+.scene-light {position:absolute;z-index:4;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:screen}
+.scene-light i {position:absolute;inset:0;background:radial-gradient(ellipse at 35% 26%,#ffeab912,transparent 50%);opacity:.74}
+.scene-light i:nth-child(2){animation-delay:-3s}
+.scene-light i:last-child{animation-delay:-5s}
+[data-space=lobby] .scene-light i:first-child {
+  inset:-13% 31% 46% -2%;
+  background:linear-gradient(75deg,transparent 12%,#fff6cb33 25%,transparent 42%,#ffc67738 45%,transparent 60%);
+  transform:skewX(27deg);filter:blur(12px);transform-origin:top left;
+}
+[data-space=lobby] .scene-light i:nth-child(2) {
+  inset:76% 21% 12%;border-radius:50%;border:8px solid #ffc57339;filter:blur(7px)
+}
+[data-space=lobby] .scene-light i:last-child {
+  inset:9% 27% 82% 57%;background:radial-gradient(closest-side,#fff0bbce,#ffd48442 36%,transparent);transform:rotate(-10deg)
+}
+:is([data-space=sky],[data-space=owner]) .scene-light i {
+  inset:0 31% 48% 8%;background:linear-gradient(103deg,transparent 17%,#c6ebff46,transparent 35% 42%,#b6d0ff2e,transparent 67%);
+  transform:skew(-20deg);filter:blur(6px)
+}
+:is([data-space=sky],[data-space=owner]) .scene-light i:nth-child(2) {
+  inset:56% 12% 9%;background:radial-gradient(ellipse at 30% 48%,#86e5ff3d,transparent 48%);
+}
+:is([data-space=sky],[data-space=owner]) .scene-light i:last-child {
+  inset:4% 18% 66% 40%;background:radial-gradient(ellipse at 60% 30%,#ffdb9236,transparent 60%);
+}
+[data-space=driveway] .scene-light i {
+  width:9%;height:2.2%;top:75%;left:12%;border-radius:50%;border:2px solid #ffd59c99;background:none;
+}
+[data-space=driveway] .scene-light i:nth-child(2){left:32%;top:56%}
+[data-space=driveway] .scene-light i:last-child{left:73%;top:93%}
+[data-space=concierge] .scene-light i {inset:46% 8% 34% 54%;background:linear-gradient(155deg,#81fcf257,transparent 80%);filter:blur(22px)}
+[data-space=bicycle] .scene-light i {inset:0 -40% 0 -25%;background:repeating-linear-gradient(114deg,transparent 0% 7%,#f2ffcb30 11%,transparent 13% 18%);filter:blur(10px)}
+:is([data-space=parking],[data-space=parkingTower],[data-space=motorcycle]) .scene-light i {
+  inset:53% 0 2%;background:linear-gradient(103deg,transparent 24%,#fff6b83d,transparent 32%);
+  transform:skewX(-26deg);filter:blur(18px)
+}
+:is([data-space=boiler],[data-space=seismic]) .scene-light i {
+  background:linear-gradient(105deg,transparent 27%,var(--ink-light),transparent 52%);
+  opacity:.16;filter:blur(24px);
+}
+@media(prefers-reduced-motion:no-preference) {
+  body[data-game-motion=full]:not(:has(#atelier-maker[open])) .scene-light i {animation-name:lamp-dim;animation-duration:5s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+  body[data-game-motion=full]:not(:has(#atelier-maker[open])) [data-space=driveway] .scene-light i {animation-name:drop-circle;animation-direction:normal;animation-duration:4.5s}
+  body[data-game-motion=full]:not(:has(#atelier-maker[open])) :is([data-space=parking],[data-space=motorcycle],[data-space=parkingTower],[data-space=boiler],[data-space=seismic]) .scene-light i {animation-name:light-pan;animation-direction:normal;animation-duration:12s}
+}
+@keyframes lamp-dim {from{opacity:.31}to{opacity:1}}
+@keyframes drop-circle {0%{opacity:0;transform:scale(.05)}17%{opacity:.9}56%,100%{opacity:0;transform:scale(1.5)}}
+@keyframes light-pan {0%{translate:-50%;opacity:0}50%{opacity:.19}100%{translate:90%;opacity:0}}
+#tower-avatar canvas {width:30px;height:41px;flex:none}
+#tower-avatar:has(canvas) {padding-block:4px}
+#tower-costume:not([hidden]) {
+  display:flex;align-items:center;justify-content:center;min-height:42px;grid-column:1/-1;
+  color:#ffedbd;background:#081930e8;font:600 14px/1.35 var(--sans);
+  border:1px solid #b99a64;border-radius:9px;text-align:center;
+}

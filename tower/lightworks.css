@@ -209,27 +209,6 @@ body[data-game-motion=reduced] :is(.lamp-panel,.lamp-panel *) {animation:none!im
   #shared-controls .lamp-start {font-size:12px}
   #shared-controls .lamp-start small {font-size:10px}
 }
-/* On wide displays the previous camera was cropped to a strip of floor. Put the guide alongside. */
-@media(min-width:960px) and (min-height:600px){
-  #shared-dialog[data-camera=walk][data-info=open] .shared-scroll:has(.lamp-marker) {
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,32%);grid-template-rows:auto minmax(0,1fr);
-    max-height:min(615px,calc(100dvh - 268px));overflow:hidden;
-  }
-  #shared-dialog[data-camera=walk][data-info=open] #shared-content:has(.lamp-marker) {
-    grid-row:1/-1;align-self:center;padding:6px;
-  }
-  #shared-dialog[data-camera=walk][data-info=open] .shared-viewport:has(.lamp-marker) {
-    aspect-ratio:1.53;width:auto;max-width:100%;height:auto;max-height:calc(100dvh - 285px);margin:auto;
-  }
-  #shared-dialog[data-camera=walk][data-info=open] .shared-scroll:has(.lamp-marker) #shared-details {
-    grid-column:2;grid-row:2;overflow-y:auto;overflow-x:hidden;align-content:start;padding:12px 14px;
-    background:linear-gradient(145deg,#20334a,#0a182d 70%);border-left:1px solid #a589586e;
-  }
-  #shared-dialog[data-camera=walk][data-info=open] .shared-scroll:has(.lamp-marker) #shared-details>* {max-width:100%;min-width:0}
-  #shared-dialog[data-camera=walk][data-info=open] .shared-scroll:has(.lamp-marker) .parking-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
-  #shared-dialog[data-camera=walk][data-info=open] .shared-scroll:has(.lamp-marker) #shared-status {grid-column:2;grid-row:1}
-}
-
 #shared-details .lamp-ticket {
   display:grid;align-items:center;grid-template-columns:28px 1fr;column-gap:10px;row-gap:3px;flex:1 1 100%;
   border:1px solid #d7b67489;background:linear-gradient(140deg,#173756,#09172c);color:#f6efe0;border-radius:11px;margin:9px 0 0;

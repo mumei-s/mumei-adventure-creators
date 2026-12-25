@@ -1,0 +1,84 @@
+:host{display:block;--cream:#ffe0a3;--line:#a0b8cf42;--blue:#162e49;color-scheme:dark;color:#f9f1e5;text-shadow:none;text-align:left;letter-spacing:normal;font:14px/1.55 "Hiragino Kaku Gothic ProN",Meiryo,"Noto Sans CJK JP",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+section{display:flex;flex-direction:column;max-height:min(91dvh,840px);background:radial-gradient(ellipse at 76% 1%,#1f435d,transparent 58%),#08162c}
+header,footer{flex:none;position:relative;padding:10px 16px;background:#09192eea}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:1px solid #b48a4a85}
+header .back{justify-self:start}header .exit{justify-self:end}
+header button{color:#ffe4bd;background:none;border-color:transparent;padding:4px 6px;min-height:36px}
+h2{font:600 20px/1.3 'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP',serif;letter-spacing:.05em;color:#ffe5ab;margin:0}
+footer{border-top:1px solid #b48a4a85;padding-bottom:max(env(safe-area-inset-bottom),10px)}
+output{display:block;text-align:center;color:var(--cream);font-size:12px;line-height:1.45;margin-bottom:5px}
+output:empty{display:none}
+button,a,select,.file,summary{border-radius:10px;padding:9px 11px;border:1px solid var(--line);color:#fff8ea;font:inherit;cursor:pointer;text-decoration:none;background:#142c46;display:flex;align-items:center;justify-content:center;min-height:42px;text-align:center;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,.file:focus-within{outline:2px solid #ffda8b;outline-offset:2px}
+button:active{filter:brightness(1.22)}
+button:disabled{opacity:.55}
+.actions,.toggle,.subrow,.intro,.next{display:flex;gap:7px;align-items:center}
+.actions>*,.subrow>*,.toggle>*,.next>*{flex:1}
+.actions button,.next a{font-weight:bold;padding:9px 5px;min-height:46px}
+.gold,button[aria-pressed=true]{background:linear-gradient(#fff3c9,#f3c37a);color:#302011;border-color:#ffd68f;box-shadow:inset 0 0 0 2px #77513330}
+main{min-height:0;display:grid;grid-template-columns:40% 1fr;gap:18px;padding:18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+main.board{grid-template-columns:46% 1fr}
+.custom,.texttools,.arttools,.labels,.options,.preview,.mirror,.sliders{display:flex;flex-direction:column;gap:13px;align-self:start;width:100%}
+.preview,.mirror{position:sticky;top:0}
+.catwalk{height:min(50dvh,428px);background-size:cover;background-position:68% 58%;position:relative;border-radius:14px;border:1px solid #d3b68470;overflow:hidden;isolation:isolate}
+.catwalk:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 42% 6% at 50% 88%,#223056 5%,#09172aab 65%,#ffdd92 72%,transparent 75%),linear-gradient(transparent 62%,#020816a1);z-index:-1}
+.catwalk canvas{display:block;height:93%;margin:auto;max-width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 3px 5px #0215288c)}
+.intro{justify-content:space-between}.intro strong{font-size:16px;color:var(--cream)}
+.pick{display:grid;grid-template-columns:54px 1fr;gap:6px;align-items:center}
+.pick strong{font-size:13px;color:#fcdfb0;font-weight:500}
+.colors,.styles{display:flex;gap:5px;flex-wrap:wrap}
+.styles button{font-size:13px;min-height:36px;padding:5px 9px}
+.colors button{background:var(--swatch);border-radius:50%;width:34px;height:34px;min-height:0;border:2px solid #c0d2ec5c}
+.colors button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #141a2c,0 0 0 2px #ffdb97}
+label{display:block;font-size:13px;color:var(--cream);font-weight:600}
+input:not([type=checkbox]),textarea{display:block;width:100%;background:#09162b;color:#fff6e5;border:1px solid #9caecf85;border-radius:10px;padding:9px 11px;font:16px/1.45 sans-serif;resize:vertical;margin-top:4px}
+input[type=range]{padding:3px 0!important;border:none!important;background:transparent!important;accent-color:#efbd68;min-height:30px}
+input[type=checkbox]{width:18px;height:18px;accent-color:#fdcf7a;flex-shrink:0}
+.check,.cite{display:flex;align-items:center;gap:5px;min-height:40px;flex-wrap:wrap}
+.sliders{display:grid;grid-template-columns:1.3fr 1fr 1fr}
+.own,.note{color:var(--cream);font-weight:bold;background:transparent;border-color:#f3c88088}
+.own{order:1}.fine{margin:0;color:#cad7ea;font-size:12px;order:2}
+.painting{display:grid;place-items:center;border:1px solid #d8ab5d6b;overflow:hidden;border-radius:12px;background:#051125}
+.painting>*{grid-area:1/1}.painting canvas{width:100%;height:auto}
+.place{color:#efd599;overflow-wrap:anywhere;font-size:12px}
+.preview .place:only-child{font-size:16px}
+.toggle{gap:4px}.toggle button{padding:7px 5px;font-weight:600;font-size:13px}
+.tabs button{font-size:15px}.subrow button,.subrow a{font-size:13px;padding:7px 5px}
+summary{color:#fdd694;justify-content:space-between;background:#0e213a}
+summary:after{content:'＋'}details[open] summary:after{content:'−'}
+details>*+*{margin-top:10px}
+.file{position:relative}.file input[type=file]{opacity:0;position:absolute;width:100%;height:100%;inset:0;cursor:pointer}
+@media(max-width:700px) and (orientation:portrait){
+ header{padding:6px 8px}h2{font-size:17px}header button{font-size:13px}
+ main,main.board{grid-template-columns:100%;gap:12px;padding:10px}
+ .catwalk{height:clamp(149px,25dvh,241px);background-position:center 55%}
+ .mirror,.preview{position:static;gap:7px}
+ .mirror{position:sticky;top:-10px;background:#0b1c33;padding-block:6px;z-index:1}
+ .options,.custom,.arttools,.labels,.texttools{gap:10px}
+ .styles button{font-size:12px;padding:6px 7px}
+ .colors button{width:clamp(28px,8.3vw,36px);height:clamp(28px,8.3vw,36px)}
+ .pick{grid-template-columns:42px 1fr}
+ .toggle button{font-size:12px}
+ .intro strong{font-size:14px}.intro button{min-height:36px}
+ .tabs button{font-size:14px}
+ footer{padding:7px 9px max(8px,env(safe-area-inset-bottom))}
+ .actions button{font-size:13px}
+ .quick button{font-size:12px;min-height:36px}
+ .place{text-align:center}
+}
+@media(max-height:510px){
+ header,footer{padding:4px 8px}
+ h2{font-size:16px}
+ main,main.board{padding:8px 12px;gap:12px}
+ .actions button,.toggle button,header button{font-size:12px;min-height:35px;padding:4px}
+ .catwalk{height:clamp(90px,41dvh,220px)}
+ .mirror,.preview{gap:6px}
+ .preview .quick{display:none}.preview .painting canvas{max-height:46dvh;object-fit:contain}
+ .pick{grid-template-columns:39px 1fr}.options{gap:8px}
+}
+@media(max-width:520px) and (max-height:510px){
+ main,main.board{display:block}.mirror,.preview{position:static;margin-bottom:10px}
+}
+input[type=range]{margin-inline:0}

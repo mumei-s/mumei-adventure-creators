@@ -99,6 +99,32 @@ function groundGeometry(map,tileTypes,y=0){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
 
+// A single strip mesh follows the actual walkable edges. No scenery colliders.
+function paveEdges(map,root,resources){
+  const vertices=[],colors=[],indices=[];
+  function strip(x,z,dx,dz,a,b,tone){
+    const offset=vertices.length/3,rgb=new THREE.Color(tone);
+    for(const [depth,along] of [[a,-.493],[a,.493],[b,.493],[b,-.493]]){
+      vertices.push(x+.5+dx*(.5-depth)+dz*along,.014,z+.5+dz*(.5-depth)-dx*along);
+      colors.push(rgb.r,rgb.g,rgb.b);
+    }
+    indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+  }
+  for(let z=1;z<map.height-1;z++)for(let x=1;x<map.width-1;x++){
+    if(!'.p'.includes(map.tiles[z][x]))continue;
+    for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){
+      if(!'gf'.includes(map.tiles[z+dz][x+dx]))continue;
+      strip(x,z,dx,dz,.01,.14,(x+z)%3?'#59455a':'#715562');
+      strip(x,z,dx,dz,.14,.165,(x+z)%3?'#c19555':'#ffde9c');
+    }
+  }
+  const geo=new THREE.BufferGeometry(),material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);
+  resources.add(geo);resources.add(material);
+  const edge=new THREE.Mesh(geo,material);edge.name='ground-brass-verges';root.add(edge);
+}
+
 /** Geometry uses exactly the story map footprints, thresholds and furniture. No gameplay state is stored here. */
 export function createTownSceneGeometry(map=getTownMap(),{materials=null,resources=new Set(),makeCanvas=null}={}){
   const root=new THREE.Group();root.name='town-world-'+map.id;materials??=palette(resources);const b=builder(root,resources,materials),buildings=[],trees=[],water=[],lamps=[],stars=[],palaceEffects=[];
@@ -108,6 +134,7 @@ export function createTownSceneGeometry(map=getTownMap(),{materials=null,resourc
     const geometry=groundGeometry(map,types,y);if(!geometry.attributes.position.count){geometry.dispose();continue;}
     resources.add(geometry);const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.name='ground-'+types;root.add(mesh);if(types==='~')water.push(mesh);
   }
+  if(map.id==='creator-quarter')paveEdges(map,root,resources);
   function window(x,y,z,width=.58,height=.7,bucket){
     b.box(x,y,z,width+.15,height+.16,.13,materials.wood,0,bucket);b.box(x,y,z+.075,width,height,.035,materials.glass,0,bucket);
     b.box(x,y,z+.1,.055,height,.045,materials.wood,0,bucket);b.box(x,y,z+.1,width,.055,.045,materials.wood,0,bucket);b.box(x,y-height/2-.07,z+.08,width+.23,.11,.27,materials.woodLight,0,bucket);
@@ -320,7 +347,19 @@ function surfaceTexture(makeCanvas,kind,resources){
   const cv=makeCanvas(256,256),c=cv.getContext('2d');c.fillStyle=kind==='roof'?'#b1a5a1':kind==='stone'?'#c6c1af':kind==='wood'?'#c4b395':'#d9cbb4';c.fillRect(0,0,256,256);
   for(let n=0;n<1200;n++){const x=seed(n,17)*256,y=seed(21,n)*256;c.fillStyle=n%2?'#302f3d0b':'#fff9e612';c.fillRect(x,y,1+n%3,1+n%2);}
   c.strokeStyle=kind==='roof'?'#35394a55':kind==='wood'?'#50382a40':'#5f655342';c.lineWidth=kind==='roof'?2:1;
-  if(kind==='wood')for(let row=0;row<18;row++){c.beginPath();c.moveTo(0,row*15);c.bezierCurveTo(80,row*15+4,170,row*15-3,256,row*15);c.stroke();}
+  if(kind==='garden'){
+    c.fillStyle='#acafa4';c.fillRect(0,0,256,256);
+    for(let i=0;i<2600;i++){
+      const x=seed(i,28)*256,z=seed(31,i)*256;
+      c.strokeStyle=['#d6c97885','#44414870','#9c6c3575','#58666e70'][i%4];c.lineWidth=i%11===0?2.3:1;
+      c.beginPath();c.moveTo(x,z);c.lineTo(x+(i%2?1.2:-1),z-1.7-seed(i,5)*3.7);c.stroke();
+    }
+    for(let i=0;i<22;i++){
+      const x=seed(i,48)*253,z=seed(57,i)*253;
+      c.strokeStyle=i%3?'#f7b665c9':'#e38f6db3';c.lineWidth=2.5;
+      c.beginPath();c.moveTo(x,z);c.bezierCurveTo(x+3,z-5,x+6,z+1,x+6,z+1);c.stroke();
+    }
+  }else if(kind==='wood')for(let row=0;row<18;row++){c.beginPath();c.moveTo(0,row*15);c.bezierCurveTo(80,row*15+4,170,row*15-3,256,row*15);c.stroke();}
   else if(kind==='wall'){for(const x of[12,244]){c.beginPath();c.moveTo(x,0);c.lineTo(x,256);c.stroke();}}
   else for(let row=0;row<8;row++){const y=row*32;c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke();for(let col=-1;col<5;col++){const x=col*64+(row%2)*32;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+32);c.stroke();c.strokeStyle='#fff8de35';c.beginPath();c.moveTo(x+2,y+3);c.lineTo(x+61,y+3);c.stroke();c.strokeStyle=kind==='roof'?'#35394a55':'#5f655342';}}
   const texture=new THREE.CanvasTexture(cv);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;resources.add(texture);return texture;
@@ -395,6 +434,12 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
     // The window profile changes only when the map changes, not every frame.
     const windowGlow=townLighting(map.id).windowGlow;
     for(const resource of resources)if(resource.isMaterial&&resource.name==='glass')resource.emissiveIntensity=windowGlow;
+    if(map.outdoor){
+      const garden=surfaceTexture(makeCanvas,'garden',resources);
+      for(const resource of resources)if(resource.isMaterial&&['grass','leaf','leafAutumn','leafLight','leafRose'].includes(resource.name)){
+        resource.map=garden;resource.needsUpdate=true;
+      }
+    }
     const detail={stone:surfaceTexture(makeCanvas,'stone',resources),roof:surfaceTexture(makeCanvas,'roof',resources),wood:surfaceTexture(makeCanvas,'wood',resources),wall:surfaceTexture(makeCanvas,'wall',resources)};
     for(const resource of resources)if(resource.isMaterial){const name=resource.name,kind=name.startsWith('roof')?'roof':name.startsWith('wood')?'wood':name.startsWith('wall')?'wall':name==='stone'||name==='stoneDark'||name==='castleStone'||name==='castleTrim'?'stone':null;if(kind){resource.map=detail[kind];resource.needsUpdate=true;}}
     applyFloorTextures();
@@ -477,6 +522,15 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
     lastView={...view,map,state,parameters,eye};scene.updateMatrixWorld(true);renderer.render(scene,camera);lastFrameSignature=signature;return true;
   }
   function setRay(x,y){if(!lastView)return false;const point=typeof x==='object'?x:{x,y};if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;pointer.set(point.x/lastView.width*2-1,1-point.y/lastView.height*2);raycaster.setFromCamera(pointer,camera);return true;}
+  // Use the actual facade hit, not the projected ground behind the building.
+  function pickHouse(x,y){
+    if(lastView?.map.id!=='creator-quarter'||!setRay(x,y))return null;
+    const hit=raycaster.intersectObjects(scenery.root.children.filter(item=>item.visible&&item.userData.bucket?.startsWith('home-')&&item.material.opacity>.5),false)[0];
+    if(!hit||hit.distance>42||hit.point.y<.01)return null;
+    if(raycaster.ray.intersectPlane(plane,hitPoint)&&hitPoint.distanceTo(raycaster.ray.origin)<hit.distance)return null;
+    const home=lastView.map.buildings.find(b=>b.id===hit.object.userData.bucket);
+    return home?.door?{x:home.door.x,z:home.door.z+.38}:null;
+  }
   function screenToWorld(x,y){if(!setRay(x,y)||!raycaster.ray.intersectPlane(plane,hitPoint))return null;return {x:hitPoint.x,z:hitPoint.z};}
   function worldToScreen(x,z){if(!lastView)return null;const point=typeof x==='object'?x:{x,z};projected.set(point.x,point.y??(lastView.eye?1.8:0),point.z).project(camera);if(lastView.eye&&(!Number.isFinite(projected.z)||projected.z< -1||projected.z>1))return null;return {x:(projected.x+1)*lastView.width/2,y:(1-projected.y)*lastView.height/2};}
   function opaque(hit){const texture=hit.object.material.map,frame=spriteFrames.get(texture)||liveFrames.get(texture);if(!frame||!hit.uv)return true;try{frame.data??=frame.canvas.getContext('2d').getImageData(0,0,frame.canvas.width,frame.canvas.height);const crop=frame.frame||[0,0,frame.data.width,frame.data.height],x=clamp(Math.floor(crop[0]+hit.uv.x*crop[2]),0,frame.data.width-1),y=clamp(Math.floor(crop[1]+(1-hit.uv.y)*crop[3]),0,frame.data.height-1);return frame.data.data[(y*frame.data.width+x)*4+3]>55;}catch{return true;}}
@@ -485,7 +539,7 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
     const occlusion=scenery?raycaster.intersectObjects(scenery.root.children.filter(item=>item.userData.occluder&&item.visible&&!item.userData.faded),false)[0]?.distance??Infinity:Infinity;
     for(const hit of hits){if(hit.distance>occlusion+.05)return null;if(!opaque(hit))continue;const id=hit.object.userData.actorId,entry=actors.get(id);return entry.interactive?id:null;}return null;
   }
-  return {ready,sceneryReady,render,screenToWorld,worldToScreen,pickVisitor,invalidate(){version++;},status:()=>({mode:'3d',ready:prepared&&!disposed&&!lost,loaded:[...assets.loaded],failed:[...assets.failed],mapId,version,actors:actors.size,spriteFrames:spriteFrames.size,liveSprites:liveFrames.size,spriteBytes:[...spriteFrames.values(),...liveFrames.values()].reduce((sum,frame)=>sum+frame.bytes,0),drawCalls:renderer.info?.render?.calls||0}),
+  return {ready,sceneryReady,render,screenToWorld,worldToScreen,pickHouse,pickVisitor,invalidate(){version++;},status:()=>({mode:'3d',ready:prepared&&!disposed&&!lost,loaded:[...assets.loaded],failed:[...assets.failed],mapId,version,actors:actors.size,spriteFrames:spriteFrames.size,liveSprites:liveFrames.size,spriteBytes:[...spriteFrames.values(),...liveFrames.values()].reduce((sum,frame)=>sum+frame.bytes,0),drawCalls:renderer.info?.render?.calls||0}),
     destroy(){if(disposed)return;disposed=true;abort.abort();canvas.removeEventListener('webglcontextlost',contextLost);scenery?.dispose();sun.shadow.map?.dispose();for(const entry of actors.values()){releaseLiveTexture(entry);entry.material.dispose();}actors.clear();spriteFrames.clear();liveFrames.clear();for(const resource of textureResources)resource.dispose?.();textureResources.clear();actorRoot.clear();renderer.dispose();scene.clear();lastView=null;cameraTarget=null;},
   };
 }

@@ -24,9 +24,11 @@
   <link rel="stylesheet" href="./game-shell.css?v=20261223-night">
   <link rel="stylesheet" href="./tower-lights.css?v=20261223-1">
   <link rel="stylesheet" href="./night-tour.css?v=20261223-1">
-  <link rel="stylesheet" href="./lightworks.css?v=20261224-lights">
-  <script src="../journey.js?v=20261224-1"></script>
-  <script type="module" src="./app.js?v=20261224-lights"></script>
+  <link rel="stylesheet" href="./lightworks.css?v=20261225-studios">
+  <link rel="stylesheet" href="./studios.css?v=1">
+  <script defer src="../atelier-create.js?v=1"></script>
+  <script src="../journey.js?v=20261225-1"></script>
+  <script type="module" src="./app.js?v=20261225-studios"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
 <script src="../journey/nav.js?v=2"></script><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body id="top">
@@ -58,8 +60,10 @@
         <div class="night-caption">
           <p>ATELIER TOWER</p>
           <h1 id="hero-title">星灯りの<br>マンション</h1>
-          <p>金色の窓から、書き手の部屋へ。<br>ロビーで遊んで、温室に飾る時計台を手に入れよう。</p>
-          <a class="button primary" id="explore-tower" href="#floors">住人・部屋を探す　↓</a>
+          <p>自分の姿で、書き手の部屋を訪ねよう。<br>好きな場所で記事やイラスト、サムネも作れます。</p>
+          <a class="button primary" id="tower-avatar" href="../#avatar"><svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="12" r="5"/><path d="M4 28v-3a10 7 0 0 1 20 0v3zM24 3l1.5 4.5L30 9l-4.5 1.5L24 15l-1.5-4.5L18 9l4.5-1.5Z"/></svg>自分のアバターをつくる　›</a>
+          <a id="tower-costume" href="./?costume=1#prompt-import" hidden>このアバターで入居を準備　→</a>
+          <a class="button outline" id="explore-tower" href="#floors">住人・部屋を探す　↓</a>
           <a class="button outline" href="#move-in">自分の部屋をつくる</a>
         </div>
       </div>
@@ -120,7 +124,7 @@
         <div class="desk-actions">
           <button type="button" class="button primary" id="open-prompt">入居する</button>
           <a class="button outline" href="#prompt-import">画像２枚がある方</a>
-          <a class="button outline" href="../#garden">窓辺の温室つきの招待状をシェア →</a>
+          <a class="button outline" href="../#garden">温室の招待状をシェア →</a>
         </div>
       </div>
       <div class="check-in-guide">
@@ -190,7 +194,7 @@
     </section>
 
     <section class="shared-directory" id="spaces" aria-labelledby="shared-heading">
-      <div><p class="hero-kicker">PUBLIC SPACES</p><h2 id="shared-heading">共用部を歩く</h2><p>光る印か「遊ぶ」を押すと、その場所の仕掛けが動きます。１か所点灯で時計台、10か所で光の雨。</p></div>
+      <div><p class="hero-kicker">PUBLIC SPACES</p><h2 id="shared-heading">館内で作品をつくる</h2><p>景色を選んで「ここで作る」へ。記事を書いたり、イラストやサムネの背景にしたりできます。</p></div>
       <div class="lamp-directory"><b id="lamp-count"></b><a href="../#garden">窓辺の温室へ →</a></div>
       <div class="shared-shortcuts"></div>
     </section>
@@ -262,7 +266,7 @@
         <form id="prompt-import" hidden novalidate>
           <label for="entry-slot">入居する部屋</label>
           <select id="entry-slot" required><option value="">空室を選んでください</option></select>
-          <p>保存したアバターと部屋を１枚ずつ添付してください。そのあとに発行されるパスコードを、ご自身のnoteのプロフィールに入力して本人確認します。</p>
+          <p id="import-instructions">保存したアバターと部屋を１枚ずつ添付してください。そのあとに発行されるパスコードを、ご自身のnoteのプロフィールに入力して本人確認します。</p>
           <div class="prompt-uploads">
             <label>アバター画像<input id="generated-avatar" type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/gif"><span class="prompt-file-button" aria-hidden="true">アバター画像を選ぶ</span><img id="generated-avatar-preview" alt="アバターのプレビュー" hidden></label>
             <label>部屋画像<input id="generated-interior" type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp"><span class="prompt-file-button" aria-hidden="true">部屋画像を選ぶ</span><img id="generated-interior-preview" alt="部屋のプレビュー" hidden></label>
@@ -429,8 +433,14 @@
 
   <dialog id="shared-dialog" class="shared-dialog" aria-labelledby="shared-title">
     <header class="dialog-bar"><button type="button" id="shared-back" class="quiet">← 戻る</button><h2 id="shared-title"></h2><button type="button" id="shared-info" class="quiet" aria-expanded="true" aria-controls="shared-nav shared-details">案内をしまう</button><button type="button" class="quiet" data-game-settings>設定</button><button type="button" id="shared-exit" class="quiet">街へ →</button></header>
-    <nav id="shared-nav" aria-label="共用施設の行き先"></nav>
-    <div class="shared-scroll"><div id="shared-content"></div><p id="shared-status" role="status"></p><div id="shared-details"></div></div>
+    <div class="shared-scroll">
+      <div id="shared-content"></div>
+      <div class="shared-guide">
+        <p id="shared-status" role="status"></p>
+        <div id="shared-details"></div>
+        <nav id="shared-nav" aria-label="共用施設の行き先"></nav>
+      </div>
+    </div>
     <div id="shared-controls"></div>
   </dialog>
   <div id="entrance-doors" class="entrance-doors" role="status" aria-label="エントランスの自動ドアが開きます" hidden><span>ATELIER TOWER<br><small>WELCOME</small></span><i></i><i></i></div>

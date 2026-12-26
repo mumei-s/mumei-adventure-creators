@@ -20,7 +20,8 @@ const base=process.env.TOWER_TEST_URL||new URL('tower/',process.env.ATELIER_TEST
     await page.goto(base+'?space=lobby');
     await page.waitForSelector('.guest-count');
     const count=()=>page.locator('#shared-content .lounge-guest').count();
-    assert.equal(await count(),3);
+    assert.equal(await count(),4);
+    assert.match(await page.locator(".lounge-guest small").first().textContent(),/^101号室長い名前/);
     const first=await page.locator('.guest-links button').first().getAttribute('title');
     await page.locator('.guest-pages button').last().click();
     assert.notEqual(await page.locator('.guest-links button').first().getAttribute('title'),first);
@@ -40,7 +41,7 @@ const base=process.env.TOWER_TEST_URL||new URL('tower/',process.env.ATELIER_TEST
           bottom:pad.bottom<=innerHeight};
       });
       assert.deepEqual(result,{bad:[],centered:true,bottom:true},width+'px '+JSON.stringify(result));
-      assert.ok((await count())<=(width<440?3:6));
+      assert.ok((await count())<=(width<680?4:6));
       if(width<=860){
         const fits=await page.evaluate(()=>{
           const actions=[...document.querySelectorAll('.desk-actions .button')];

@@ -141,7 +141,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const floor=facilityFloors[id];
     // Leave the walking lane free and keep the front row away from corner actions.
     const positions=id==='sky'?[3,6,2,1,5,4].map(i=>floor.guests[i]):
-      [[.355,.66],[.465,.565],[.63,.575],[.725,.715],[.25,.76],[.82,.79]];
+      [[.40,.765],[.48,.56],[.60,.56],[.68,.765],[.25,.76],[.82,.79]];
     function paint(){
       stage.querySelectorAll('.lounge-guest').forEach(guest=>guest.remove());
       links.replaceChildren();

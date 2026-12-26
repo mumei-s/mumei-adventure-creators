@@ -562,8 +562,9 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         floors.replaceChildren(new Option('全階の登録車両','all'));
         for(let n=1;n<=count;n++)floors.append(new Option(n+'階の号室',String(n)));
       }
-      floors.value=allRooms?'all':String(Math.min(count,prior));
-      const start=allRooms?1:(Number(floors.value)-1)*per+1;
+      const showAllBays=allRooms&&(!owner?.id||selectionRevision>0);
+      floors.value=showAllBays?'all':String(Math.min(count,!selectionRevision&&ownSlot?Math.ceil(ownSlot/per):prior));
+      const start=showAllBays?1:(Number(floors.value)-1)*per+1;
       entries=facilities.filter(person=>person.transport?.[parkingSpace]).map(person=>{
         const item=person.transport[parkingSpace];
         const resident=catalog?.rooms?.find(room=>room.id===person.id);
@@ -578,7 +579,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       if(facing&&facing.dataset.edited!=='true')facing.value=own?.facing||(vehicleKind==='car'?'left':'right');
       if(faceSave)faceSave.hidden=!own;
       list.replaceChildren();
-      for(const slot of (allRooms?entries.map(e=>e.slot):Array.from({length:per},(_,i)=>start+i))){
+      for(const slot of (showAllBays?entries.map(e=>e.slot):Array.from({length:per},(_,i)=>start+i))){
         const room=catalog?.rooms?.find(item=>item.slot===slot),number=parkingNumber(slot,per),entry=entries.find(e=>e.slot===slot);
         const bay=make('div','parking-bay');bay.dataset.slot=String(slot);bay.append(make('strong','',number+'号室'));
         if(entry){

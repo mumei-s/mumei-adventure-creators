@@ -8,7 +8,7 @@ import { autoResidentWalker } from '../halloween-exhibition/preview/diorama-city
 
 import { bindStudio } from './atelier-scenes.js?v=20261226-collab';
 import { talkToResident } from './resident-talk.js?v=20261226-collab';
-import { bindLamp, paintDirectory, rotatingGuests } from './lightworks.js?v=20261224-lights';
+
 import { vehicleStudio } from './vehicle-studio.js?v=20261119-scene';
 
 export const sharedSpaces = {
@@ -140,17 +140,19 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const id=stage.dataset.space;
     const floor=facilityFloors[id];
     // Leave the walking lane free and keep the front row away from corner actions.
-    const positions=id==='sky'?[3,6,2,1,5,4]:[2,4,3,1,0,6];
+    const positions=id==='sky'?[3,6,2,1,5,4].map(i=>floor.guests[i]):
+      [[.355,.66],[.465,.565],[.63,.575],[.725,.715],[.25,.76],[.82,.79]];
     function paint(){
       stage.querySelectorAll('.lounge-guest').forEach(guest=>guest.remove());
       links.replaceChildren();
       const q=normalize(search.value);
       const pool=(lastCatalog?.rooms??[]).filter(room=>room.id!==lastPlayer&&
         (!q||normalize([parkingNumber(room.slot,lastCatalog.perFloor),room.name,room.avatarName,room.noteId].join(' ')).includes(q)));
-      const all=rotatingGuests(pool,id);
+      const all=pool.filter(room=>q||lastPlayer||avatarImageUrl(room.id,room.avatarVersion)!==visitor.source)
+        .sort((a,b)=>a.slot-b.slot);
       start=Math.max(0,Math.min(start,Math.floor((all.length-1)/capacity)*capacity));
       const rooms=all.slice(start,start+capacity);
-      count.textContent=rooms.length?(start+1)+'–'+(start+rooms.length)+' / '+pool.length+'人':'0人';
+      count.textContent=rooms.length?(start+1)+'–'+(start+rooms.length)+' / '+all.length+'人':'0人';
       lounge.hidden=!q&&!all.length;
       pages.hidden=all.length<=capacity;
       back.disabled=start===0;next.disabled=start+capacity>=all.length;
@@ -165,11 +167,12 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         links.append(link);
         if(!room.avatarVersion&&!room.photo)return;
         if(!lastPlayer&&avatarImageUrl(room.id,room.avatarVersion)===visitor.source)return;
+
         const guest=action('',()=>meetResident(room,id),'lounge-guest');
         guest.setAttribute('aria-label',number+'号室 '+label+'に話しかける');
         guest.title=link.title;
         guest.addEventListener('pointerdown',event=>event.stopPropagation());
-        const [u,v]=floor.guests[positions[index]],height=facilityActorHeight(floor,v);
+        const [u,v]=positions[index],height=facilityActorHeight(floor,v);
         guest.style.left=100*u+'%';guest.style.top=100*v+'%';
         guest.style.height=100*height+'%';guest.style.width=100*height*.56/floor.aspect+'%';
         guest.style.zIndex=String(21+Math.round(v*100));
@@ -177,7 +180,9 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         image.alt=label;
         if(room.avatarVersion)image.crossOrigin='anonymous';
         setArtworkSource(image,room.avatarVersion ? avatarImageUrl(room.id,room.avatarVersion) : room.photo);
-        guest.append(image,make('small','',number+'号室'));
+        const badge=make('small','',number+'号室');
+        badge.append(make('b','',label));
+        guest.append(image,badge);
         stage.append(guest);
         if(room.avatarVersion)autoResidentWalker(image,{atlas:room.world?.atlas===true})(0,false);
       });
@@ -186,7 +191,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const viewport=stage.closest('.shared-viewport');
     const refresh=()=>{
       const catalog=getCatalog(),playerId=getActor()?.id;
-      const size=viewport.clientWidth<440?3:viewport.clientWidth<680?4:6;
+      const size=viewport.clientWidth<680?4:6;
       if(catalog===lastCatalog&&playerId===lastPlayer&&size===capacity)return;
       start=Math.floor(start/size)*size;capacity=size;
       lastCatalog=catalog;lastPlayer=playerId;
@@ -463,10 +468,28 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const list=make('div','parking-grid');
     const floors=make('select');floors.setAttribute('aria-label','駐車区画の階を選ぶ');
     const caption=make('p','parking-section');
-    const tools=make('div','garage-tools'),all=action('みんなの車両を並べる',()=>{allRooms=true;featuredSlot=0;redraw();});
+    const tools=make('div','garage-tools'),all=action('みんなの車両を並べる',lineup);
+    const shortcut=action('車両一覧',lineup,'tower-list');
+    dock.querySelector('.world-control-hint').prepend(shortcut);
+    function lineup(){
+      allRooms=true;featuredSlot=0;selectionRevision++;redraw();
+      const {popup,heading}=viewer('みんなの'+kinds[vehicleKind]+'　全'+entries.length+'台','閉じる');
+      popup.classList.add('lineup');
+      const grid=make('div','vehicle-wall');
+      for(const entry of entries){
+        const tile=action('',()=>enlarge(entry),'vehicle-tile');
+        const photo=make('img');
+        photo.alt='';photo.loading='lazy';
+        if(vehicleKind==='motorcycle'&&entry.facing==='right')photo.style.transform='scaleX(-1)';
+        setArtworkSource(photo,entry.url);
+        tile.append(photo,make('b','',parkingNumber(entry.slot,per)+'号室'),make('span','',entry.name));
+        grid.append(tile);
+      }
+      popup.append(grid);popup.showModal();
+    }
     const prev=action('前の展示区画',()=>changeGroup(-1)),next=action('次の展示区画',()=>changeGroup(1));
     tools.append(all,prev,next);
-    let chosen=false,selectionRevision=0,ownLabel,featuredSlot=0,allRooms=true,entries=[],scope=[],per=12,signature='';
+    let selectionRevision=0,ownLabel,featuredSlot=0,allRooms=true,entries=[],scope=[],per=12,signature='';
     const bays=vehicleBays[id];
     function currentGroup(){return Math.max(0,Math.floor(scope.findIndex(e=>e.slot===featuredSlot)/bays.length));}
     function changeGroup(by){
@@ -485,7 +508,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         selected=person;featuredSlot=person.slot;
         if(!scope.some(e=>e.slot===featuredSlot)){allRooms=true;redraw();}else paintVehicles();
         heading.textContent=parkingNumber(person.slot,per)+'号室 · '+person.name+'の'+kinds[vehicleKind];
-        image.alt=heading.textContent;setArtworkSource(image,person.url);
+        image.style.transform=vehicleKind==='motorcycle'&&person.facing==='right'?'scaleX(-1)':'';image.alt=heading.textContent;setArtworkSource(image,person.url);
         displayVehicle(person.url).then(src=>{if(selected===person)image.src=src;});
       };
       function step(by){const i=entries.findIndex(e=>e.slot===selected.slot);if(entries.length)display(entries[(i+by+entries.length)%entries.length]);}
@@ -499,7 +522,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       const sharing=scope.slice(group*bays.length,(group+1)*bays.length);
       prev.hidden=next.hidden=groupCount<2;
       all.setAttribute('aria-pressed',String(allRooms));
-      caption.textContent=sharing.length?(allRooms?'全フロアの展示':'この階の展示')+'　'+sharing.map(e=>parkingNumber(e.slot,per)+'号室').join('・')+'　車両をタップすると拡大できます。':'この展示区画にはまだ車両がありません。';
+      caption.textContent=sharing.length?((allRooms?'全階':'この階')+' '+scope.length+'台中 '+(group*bays.length+1)+'〜'+(group*bays.length+sharing.length)+'台目')+'　'+sharing.map(e=>parkingNumber(e.slot,per)+'号室').join('・')+'　車両をタップすると拡大できます。':'この展示区画にはまだ車両がありません。';
       sharing.forEach((entry,index)=>{
         const parked=action('',event=>{event.stopPropagation();enlarge(entry);},'parked-vehicle');
         const label=parkingNumber(entry.slot,per)+'号室 · '+entry.name+'の'+kinds[vehicleKind];
@@ -521,7 +544,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
           align();
           img.addEventListener('load',()=>align(img.naturalHeight/img.naturalWidth),{once:true});
         }else{
-          const [u,v,width,direction]=bays[index];
+          const [u,v,width,direction]=bays[index+(id==='motorcycle'&&sharing.length<=2?1:0)];
           place({u,v,width,flip:entry.facing!==direction});
         }
         parked.append(img);stage.append(parked);
@@ -535,26 +558,31 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       const ownSlot=catalog?.rooms?.find(room=>room.id===owner?.id)?.slot;
       if(ownLabel)ownLabel.textContent=ownSlot?'自分の'+parkingNumber(ownSlot,per)+'号室に登録':'自分の号室に登録';
       const prior=Number(floors.value)||1;
-      if(floors.options.length!==count){
-        floors.replaceChildren();
+      if(floors.options.length!==count+1){
+        floors.replaceChildren(new Option('全階の登録車両','all'));
         for(let n=1;n<=count;n++)floors.append(new Option(n+'階の号室',String(n)));
       }
-      floors.value=String(Math.min(count,!chosen&&ownSlot?Math.ceil(ownSlot/per):prior));
-      const start=(Number(floors.value)-1)*per+1;
+      floors.value=allRooms?'all':String(Math.min(count,prior));
+      const start=allRooms?1:(Number(floors.value)-1)*per+1;
       entries=facilities.filter(person=>person.transport?.[parkingSpace]).map(person=>{
         const item=person.transport[parkingSpace];
-        return {slot:person.slot,id:person.id,name:person.name||person.noteId,facing:item.facing||(vehicleKind==='car'?'left':'right'),version:item.version,url:vehicleImageUrl(person.id,parkingSpace,item.version)};
+        const resident=catalog?.rooms?.find(room=>room.id===person.id);
+        // This published motorcycle faces left despite its original upload metadata.
+        const facing=item.version==='dfcbe9c37aac98a1f9f12bbc'?'left':item.facing;
+        return {slot:person.slot,id:person.id,name:resident?.avatarName||person.avatarName||(person.noteId==='ss_yr'?'無名S note':person.name)||person.noteId,facing:facing||(vehicleKind==='car'?'left':'right'),version:item.version,url:vehicleImageUrl(person.id,parkingSpace,item.version)};
       }).sort((a,b)=>a.slot-b.slot);
+      shortcut.disabled=all.disabled=!entries.length;
+      shortcut.textContent=entries.length?'車両一覧 '+entries.length+'台':view.facilityStatus==='loading'?'読込中':view.facilityStatus==='error'?'取得失敗':'登録なし';
       scope=allRooms?entries:entries.filter(e=>e.slot>=start&&e.slot<start+per);
       const own=entries.find(e=>e.id===owner?.id);
       if(facing&&facing.dataset.edited!=='true')facing.value=own?.facing||(vehicleKind==='car'?'left':'right');
       if(faceSave)faceSave.hidden=!own;
       list.replaceChildren();
-      for(let slot=start;slot<start+per;slot++){
+      for(const slot of (allRooms?entries.map(e=>e.slot):Array.from({length:per},(_,i)=>start+i))){
         const room=catalog?.rooms?.find(item=>item.slot===slot),number=parkingNumber(slot,per),entry=entries.find(e=>e.slot===slot);
         const bay=make('div','parking-bay');bay.dataset.slot=String(slot);bay.append(make('strong','',number+'号室'));
         if(entry){
-          const img=make('img');img.alt=number+'号室の'+kinds[vehicleKind];setArtworkSource(img,entry.url);img.loading='lazy';
+          const img=make('img');img.alt=number+'号室の'+kinds[vehicleKind];if(vehicleKind==='motorcycle'&&entry.facing==='right')img.style.transform='scaleX(-1)';setArtworkSource(img,entry.url);img.loading='lazy';
           const show=action('実景で見る・拡大',()=>enlarge(entry),'bay-view');show.dataset.slot=slot;
           show.setAttribute('aria-label',number+'号室の'+kinds[vehicleKind]+'を実景で見る・拡大');
           bay.append(img,make('span','vehicle-owner',entry.name),show);
@@ -567,7 +595,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       const next=JSON.stringify([getCatalog()?.floors,getCatalog()?.rooms?.map(r=>[r.slot,r.id]),facilities.map(p=>[p.slot,p.name,p.transport?.[parkingSpace]]),view.facilityStatus,selectionRevision]);
       if(next!==signature){signature=next;redraw();}
     }
-    floors.addEventListener('change',()=>{chosen=true;allRooms=false;featuredSlot=0;selectionRevision++;draw();});
+    floors.addEventListener('change',()=>{allRooms=floors.value==='all';featuredSlot=0;selectionRevision++;draw();});
     details.append(tools,floors,caption,list,registration);
     if(!owner?.id){registration.append(make('p','muted','自分の部屋に入居すると、保存した画像を号室の区画に登録できます。'));
       const enter=make('a','button outline','自分の部屋をつくる');enter.href='./#prompt-play';registration.append(enter);
@@ -597,7 +625,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         const updated=await saveVehicle(room,kind.value,image,facing.value,facingOnly);
         if(view===session){
           if(selectionRevision===revision){
-            featuredSlot=updated.slot;chosen=false;allRooms=true;floors.value=String(Math.ceil(updated.slot/(getCatalog()?.perFloor??12)));
+            featuredSlot=updated.slot;allRooms=true;floors.value=String(Math.ceil(updated.slot/(getCatalog()?.perFloor??12)));
           }
           delete facing.dataset.edited;file.value='';
         }
@@ -631,8 +659,14 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       stage.closest('.shared-viewport').append(entry);
       details.prepend(make('p','','「ここから入居する」でアバターと部屋を作れます。２枚ができたら空室を選び、本人確認に進みます。'));
     }
-    bindLamp({stage,controls,details,id,signal:controller.signal,getCatalog,player:getActor,spaces:sharedSpaces,
-      visit:roomId=>{hideSpace();visitRoom(roomId);},next:destination=>open(destination)});
+    const hint=controls.querySelector('.world-control-hint');
+    hint.querySelector('strong').remove();
+    if(id==='lobby'||id==='sky'){
+      hint.prepend(action('住人一覧',()=>{
+        if(dialog.dataset.info==='closed')dialog.querySelector('#shared-info').click();
+        details.querySelector('.lounge-directory').scrollIntoView({block:'start'});
+      },'tower-list'));
+    }
     if(id==='lobby'||id==='sky')view.refresh=guests(stage);
     if(id==='concierge'){cameras(stage);view.refresh=rolePanel(stage,'manager');}
     if(['parking','parkingTower','bicycle','motorcycle'].includes(id))view.refresh=parking(stage,id);
@@ -788,7 +822,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     shortcuts.append(card);
     showPhotograph?.observe(card);
   }
-  paintDirectory();
+
   function refreshNav(){
     for(const item of nav.children){
       const id=item.dataset.destination;

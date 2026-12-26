@@ -284,3 +284,14 @@
   #shared-dialog .ink-idea small {font-size:11px}
   #shared-dialog .ink-idea strong {font-size:14px}
 }
+
+#shared-dialog .lounge-guest small {bottom:auto;top:100%;background:#09172bee;border-radius:8px;padding:3px 6px;max-width:116px;font-size:15px}
+#shared-dialog .lounge-guest small b {display:block;overflow:hidden;text-overflow:ellipsis;font-size:17px}
+#shared-dialog #shared-controls .tower-list {width:100%;min-height:0;padding:3px;font:600 12px/1.3 var(--sans);background:#152e46;color:#ffe9bb;border:1px solid #a69065;border-radius:8px}
+#shared-dialog #shared-controls .world-control-dock:not(:has(.tower-list,.traveler-status)) .shared-camera {grid-row:1/3;align-self:stretch}
+#shared-dialog .lineup {padding:0 10px 12px}
+#shared-dialog .lineup header {position:sticky;top:0;background:#121e28;z-index:1;padding:10px 0}
+#shared-dialog .vehicle-wall {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,45%),1fr));gap:8px}
+#shared-dialog .vehicle-tile {display:grid;min-width:0;gap:4px;padding:8px;background:linear-gradient(#263c51,#101d30);border:1px solid #84745b;border-radius:10px;color:#ffe8ba;font-size:13px}
+#shared-dialog .vehicle-tile img {width:100%;height:clamp(90px,24vw,158px);object-fit:contain}
+#shared-dialog .vehicle-tile span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}

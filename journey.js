@@ -97,7 +97,7 @@
     return {day,found,code,count:found.filter(Boolean).length,story,reward:last?.date===today()?last:null};
   }
   function announce(item,previous) {
-    if (item.zone==='post' || !document.body) return;
+    if (item.zone==='tower' || item.zone==='post' || !document.body) return;
     const before=adventure(previous);
     if (before.reward) return;
     const index = item.zone==='city' ? 0 : item.zone==='tower' ? 1 : 2;

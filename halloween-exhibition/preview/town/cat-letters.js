@@ -31,6 +31,7 @@ export function letterIn(map){
 
 function paintHouse(canvas,home){
  const c=canvas.getContext('2d');
+ c.scale(canvas.width/560,canvas.height/282);
  const dusk=c.createLinearGradient(0,0,0,282);
  dusk.addColorStop(0,'#1d2a50');dusk.addColorStop(.58,home.homePalette.roof);
  dusk.addColorStop(.86,'#d7a573');dusk.addColorStop(1,'#33384c');
@@ -133,9 +134,9 @@ export function createTownLetters({notify,beginPanel,content,el,button,visitCrea
   panel.append(exits(),button('歩き方・操作方法',showHelp));
   content.append(panel);
  }
- function portrait(home){
+ function portrait(home,small=false){
   const painting=el('canvas',undefined,'letter-portrait');
-  painting.width=560;painting.height=282;painting.setAttribute('aria-label',home.homeLabel+'の外観');
+  painting.width=small?280:560;painting.height=small?141:282;painting.setAttribute('aria-label',home.homeLabel+'の外観');
   paintHouse(painting,home);
   return painting;
  }
@@ -186,7 +187,7 @@ export function createTownLetters({notify,beginPanel,content,el,button,visitCrea
    localStorage.setItem('mumei:town:letters-intro:v1','shown');
   }catch{}
   // Keep the town visible on arrival. The collection is always one tap away.
-  notify('道をタップで移動。気に入った景色で「ここで作る」');
+  notify('「作家を探す」から、気になる作品のキャラとコラボ絵をつくろう');
  }
  return {show,position,welcome,portrait};
 }

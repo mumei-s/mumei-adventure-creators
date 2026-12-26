@@ -21,6 +21,10 @@ function magnify(factor){
 }
 function restore(){
   if (wide.open) wide.close();
+  document.body.classList.remove('noPins');
+  const button=find('#wide .pinToggle');
+  button.setAttribute('aria-pressed','true');
+  button.textContent='地名を隠す';
   page.querySelector('.mapQuick').before(atlas);
   atlas.style.removeProperty('width');
   zoom=1;
@@ -53,6 +57,12 @@ export function bindMap(){
     }
   };
   for(const button of document.querySelectorAll('[data-map]'))button.onclick=city;
+  const all=find('#allPlaces');
+  all.onclick=()=>{
+    const short=atlas.classList.toggle('essentials');
+    all.textContent=short?'全8か所':'3か所に絞る';
+    all.setAttribute('aria-expanded',String(!short));
+  };
   find('#expandMap').onclick=()=>{
     viewport.append(atlas);wide.showModal();magnify(innerWidth<700?2:1.32);
     viewport.scrollTo((viewport.scrollWidth-viewport.clientWidth)/2,(viewport.scrollHeight-viewport.clientHeight)/2);

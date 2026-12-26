@@ -1,0 +1,24 @@
+.entryPage{margin:0;padding:0;color:#f6f3e9;background:#071329;font:15px/1.6 system-ui,sans-serif;color-scheme:dark}
+.entryPage main{margin:0 auto;padding:10px;max-width:940px}
+.entryPage a{color:inherit;text-decoration:none}
+.entryTitle{display:block;text-align:center;font:600 clamp(12px,3vw,16px)/2 serif;color:#ffe39d!important;margin:3px auto 12px}
+.joinDesk,.joinDesk *,.joinShare *{box-sizing:border-box;min-width:0}
+.joinDesk{container-type:inline-size;background:radial-gradient(ellipse at 18% 0,#284963,transparent 71%),linear-gradient(110deg,#12263e,#09182c);border:1px solid #b89a64;border-radius:17px;box-shadow:inset 0 0 0 4px #07172a77,0 10px 38px #02091b60;padding:clamp(16px,3.2vw,35px);color:#fbf7e9;display:flex;align-items:center;gap:clamp(17px,4vw,42px);flex-wrap:wrap}
+.joinLead,.deskForm{flex:1 1 258px}
+.joinLead small{font-size:12px;color:#ffda86;letter-spacing:.12em}
+.joinLead h2{font:600 clamp(19px,5cqw,32px)/1.45 var(--serif,serif);margin:4px 0 7px;text-wrap:balance;letter-spacing:.02em}
+.joinLead p{font:400 clamp(13px,3cqw,15px)/1.65 system-ui,sans-serif;color:#dfebf2;margin:0}
+.deskForm{display:grid;gap:9px;text-align:left}
+.deskForm label{font-size:13px;color:#fff3da;line-height:1.5;display:block}
+.deskForm input,.joinShare textarea{width:100%;font:16px/1.35 system-ui,sans-serif;background:#061326;color:white;padding:12px;border:1px solid #91a6b9;border-radius:9px;margin:5px 0 0}
+.deskForm input::placeholder{color:#a3b4cc}
+.deskForm .deskSubmit{display:block;margin:0;padding:12px 6px;min-height:46px;border-radius:10px;font:600 15px/1.4 system-ui,sans-serif;background:linear-gradient(116deg,#ffedb6,#e8b561);border:1px solid #fff1bd;color:#271709;box-shadow:inset 0 0 0 3px #ad6f2b44;cursor:pointer;white-space:normal}
+.deskForm .joinError{color:#ffbfb8;font-size:13px}
+.deskMore{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;line-height:1.6;font-size:12px;color:#cfdaeb}
+.deskMore a{color:#ffdc95;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.joinShare{font-size:13px;line-height:1.6;color:#cbdff4;margin-block:14px}
+.joinShare summary{cursor:pointer;color:#ffdc95}
+.joinShare div{display:flex;flex-direction:column;gap:6px}
+.joinShare button{border:1px solid #bd9d68;border-radius:8px;background:#122641;color:#ffe8ba;padding:12px;cursor:pointer}
+.joinShare output{display:block;margin-top:5px}
+@container(max-width:300px){.deskMore{font-size:11px}.joinLead h2{font-size:clamp(16px,7cqw,20px)}}

@@ -36,11 +36,11 @@ async function rooftop(browser){
   await page.goBack();
   await page.waitForSelector('#panel',{state:'hidden'});
   assert.equal(await depth(),first);
-  await page.click('.spotlight a');
+  await page.click('.keepsList a');
   await page.waitForSelector('#mirrors .mirror');
   await page.click('[data-atelier="back"]');
   await page.waitForURL(site);
-  await page.click('.spotlight a');
+  await page.click('.keepsList a');
   const mirror=page.locator('#mirrors .mirror').first();
   await mirror.click();
   await page.reload();

@@ -108,7 +108,7 @@ export function flowerWalk({album,recordCity,root,world,menu,stop,go,readers}) {
       bits|=stored()|(1<<i);
       try{localStorage.setItem(storageKey,JSON.stringify({date,bits}));}catch{}
       refresh();
-      note.replaceChildren(make('span',bits===7?'三色の花束が完成！ 「花束完成」から温室へ':colours[i][0]+'の花を拾った！'));
+      note.replaceChildren(make('span',bits===7?'三色の花束が完成！ 「行き先・案内」の「花束完成」から温室へ':colours[i][0]+'の花を拾った！'));
       note.hidden=false;
       clearTimeout(timer);timer=setTimeout(()=>{note.hidden=true;},3000);
       if(bits===7)recordCity('bouquet','運河の花束','./assets/street-market.webp');

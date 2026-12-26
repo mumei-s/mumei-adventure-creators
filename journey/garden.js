@@ -18,7 +18,6 @@ export function life({show,make,content,go,action,link,hint,ready,roster,room}){
   function updateGarden(){
     const saved=read(),badges=awards();
     $('sprout').textContent=saved.growth[saved.seed]===4?'花が咲いた！ 招待状をつくる　›':saved.growth[saved.seed]?'水やりの続きをする　›':'最初の種をまく　›';
-    $('prizeCount').textContent='宝物 '+badges.unlocked.length+' / 4　　飾り方を見る　›';
   }
   function view(){
     const stage=make('div','','plantStage'),art=make('canvas');

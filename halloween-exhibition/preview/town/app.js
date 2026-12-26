@@ -50,7 +50,7 @@ const townLetters=createTownLetters({notify,beginPanel,content,el,button,visitCr
 let readingJourney=null,gateTransition=false;
 let ready=false,renderer=null,characterArt=null,bootRequest=0,bootAbort=null,pageActive=true,returnFocus=null,panelKind='',panelRevision=0,dialogueTarget=null,minimapSignature='',hudSignature='',toastTimer=null,battleCanvas=null,battleRevision=-1,battleArtReady=false,battleArtFailed=false;
 let sceneImages=createTownSceneImages(),releaseViewPreload=()=>{};
-function prepareSelectedView(){releaseViewPreload();releaseViewPreload=preloadSelectedView({requires3D:selectedViewpoint.view==='3d',worldURL:new URL('./world-3d.js?v=20261019-homes2',import.meta.url),signal:bootAbort?.signal});}
+function prepareSelectedView(){releaseViewPreload();releaseViewPreload=preloadSelectedView({requires3D:selectedViewpoint.view==='3d',worldURL:new URL('./world-3d.js?v=20261226-rooms2',import.meta.url),signal:bootAbort?.signal});}
 let viewController=null,lastTownFrame=null,battleBackdropId=null,townWorldModule=null,homeRouteAt=0;
 let eyeControlSignature=null;let cameraOffsetY=0;const eyeCamera=createTownEyeCamera();
 let direction=null,canvasPointer=null,worldTime=0,displayPreferences=null,layoutPreferences=null,resizeFrame=null;const keys=new Set(),held=new Set(),bindings=[];
@@ -61,11 +61,16 @@ const parade=nightParade({el,button,beginPanel,panel,content,session,notify,clos
 let composing=false;
 window.addEventListener('atelier:maker',event=>{
  composing=!!event.detail?.open;
- if(composing){clearInput();loop.stop();}else loop.start();
+ if(composing){clearInput();loop.stop();}else if(!panel.open)loop.start();
 });
+let homeRouteMap;
 const streetBar=document.querySelector('.town-hud');
 streetBar.append($('home-route'),$('letter-gallery'),$('fair-open'),$('minimap-open'));
-$('town-houses').onclick=()=>showCreatorHomes();
+$('town-houses').onclick=()=>{
+ const home=getTownMap(session.snapshot().state.mapId).creatorHome;
+ if(home)showCreatorHome(home.creatorId);
+ else showCreatorHomes();
+};
 function openCreation(avatar=false){
  if(!ready||sceneRecovery.blocked||session.snapshot().battle)return;
  if(!window.AtelierCreate){notify('工房を読み込めません。通信を確認してから画面を開き直してください。');return;}
@@ -106,7 +111,7 @@ function updateEyeControls(){const eye=eyeView();if(eyeControlSignature===eye)re
 function resetTownView(){viewController?.destroy();viewController=null;$('town-webgl').hidden=true;$('town-canvas').hidden=false;const skip=document.querySelector('.skip-link');if(skip)skip.href='#town-canvas';if(returnFocus===$('town-webgl'))returnFocus=$('town-canvas');}
 function prepareTownView(){ if(viewController){void viewController.setMode(settings.view);return;}
  viewController=createTownViewController({load:async({signal,onContextLost})=>{
-  const module=await(townWorldModule||import('./world-3d.js?v=20261019-homes2'));if(!module)throw Error('Town renderer unavailable');
+  const module=await(townWorldModule||import('./world-3d.js?v=20261226-rooms2'));if(!module)throw Error('Town renderer unavailable');
   if(signal.aborted)throw Error('Old town view request');
   return module.createTownWorld3D({canvas:$('town-webgl'),art:characterArt.art,onContextLost,loadImage:sceneImages.load});
  },onChange:updateViewUI});
@@ -169,8 +174,8 @@ function appendReadingMark(creatorId,url,link,container=content){
   if(!readingJourney.markRead(creatorId,url))return;
   globalThis.AtelierJourney?.visit({zone:'halloween',id:'read-'+url.split('/').at(-1),title:work.title,name:person.name,url,art:'halloween-exhibition/preview/assets/palace/host-invitation.webp'});
   cafe.hidden=false;mark.textContent='読んだしるしを残しました';mark.disabled=true;readingJourney.select(creatorId);readingJourney.next();const state=readingJourney.snapshot();notify(state.complete?'みんなの物語の灯りがつながりました。':`読んだしるしを残しました。次は${state.selected.name}の物語へ。`);updateHUD();
- });mark.className='reading-mark';mark.disabled=marked||!person.openedURLs.includes(url);
- link.addEventListener('click',()=>{readingJourney.openArticle(creatorId,url);const current=readingJourney.snapshot().people.find(person=>person.id===creatorId);mark.disabled=!current||current.readURLs.includes(url)||!current.openedURLs.includes(url);updateHUD();});container.append(mark,cafe);
+ });mark.className='reading-mark';mark.hidden=!person.openedURLs.includes(url);mark.disabled=marked||mark.hidden;
+ link.addEventListener('click',()=>{mark.hidden=false;readingJourney.openArticle(creatorId,url);const current=readingJourney.snapshot().people.find(person=>person.id===creatorId);mark.disabled=!current||current.readURLs.includes(url)||!current.openedURLs.includes(url);updateHUD();});container.append(mark,cafe);
 }
 function drawReadingWaypoint(canvas,state){
  const journey=readingJourney?.snapshot();if(!journey?.selected||journey.complete)return;const map=getTownMap(state.mapId),home=getCreatorHome(journey.selected.id),point=state.mapId==='creator-quarter'?home?.door:state.mapId==='lantern-town'?map.portals.find(portal=>portal.to==='creator-quarter'):map.portals[0];if(!point)return;
@@ -187,56 +192,95 @@ function showMenu(){
  beginPanel('メニュー',{kind:'menu',eyebrow:'ハロウィンの作家街　／　企画展示'});const progress=readingProgress(session.snapshot().state);content.append(el('p',progress.title,'game-menu-progress'));
  const menu=el('div',undefined,'town-menu');menu.dataset.gameMenu='true';menu.setAttribute('aria-label','探索メニュー');
  const lanternButton=button(settings.lantern?'ランタン ON':'ランタン OFF',()=>{toggleLantern();lanternButton.textContent=settings.lantern?'ランタン ON':'ランタン OFF';lanternButton.setAttribute('aria-pressed',String(settings.lantern));});lanternButton.setAttribute('aria-pressed',String(settings.lantern));
- if(typeof openCreation==='function')menu.append(button('ここで作る',()=>openCreation()),button('入居用アバターをつくる',()=>openCreation(true)));
- if(typeof document!=='undefined'&&document.body?.dataset?.padPosition!=='center'&&typeof pageDisplayPreferences!=='undefined'){
-  menu.append(button('十字キーを中央下へ',()=>{pageDisplayPreferences.setPreferences({side:'center'});closePanel();}));
- }
- menu.append(button('地図',showMap),lanternButton,button('歩く速さ',showWalkingSpeed),button('パッド・拡大縮小',showControlSettings),button('明るさ・音・表示',showSettings));
- for(const [label,action]of[['クリエイター宅を選ぶ',showCreatorHomes],['街の仲間',showVisitors],['物語の手帳',showJournal],['街の依頼（寄り道）',showTownJournal],['持ち物',showInventory],['記録・バックアップ',showSave]])menu.append(button(label,action));
+ // Keep the four starting points together. Secondary controls stay in their own drawers.
+ const group=title=>{
+  const drawer=el('details',undefined,'town-drawer'),items=el('div',undefined,'town-menu');
+  drawer.append(el('summary',title),items);content.append(drawer);return items;
+ };
+ menu.append(button('作家を探す',showCreatorHomes,'primary'));
+ if(typeof openCreation==='function')menu.append(button('ここで作る',()=>openCreation()));
+ menu.append(button('物語の手帳',showJournal),button('街の依頼（寄り道）',showTownJournal));content.append(menu);
+ const festival=group('作家街の手紙・花火・持ち物');
+ if(typeof townLetters!=='undefined')festival.append(button('作家街の手紙を開く',()=>townLetters.show()));
+ if(typeof parade!=='undefined'&&getTownMap(session.snapshot().state.mapId).outdoor)festival.append(button('三色の花火巡り',parade.guide));
+ festival.append(button('街の仲間',showVisitors),button('地図',showMap),button('持ち物',showInventory));
+ const compare=el('a','キャラ見比べ','button-link');compare.href='../characters/';compare.target='_blank';compare.rel='noopener noreferrer';festival.append(compare);
+ const places=group('街を移動する・通常版に入居する');
+ if(typeof openCreation==='function')places.append(button('入居用アバターをつくる',()=>openCreation(true)));
  for(const [label,href]of[['運河の街へ','../diorama-city/?arrival=gate'],['企画一覧','../../../#events'],['マンションへ','../../../tower/'],['ハロウィンの宮殿','../?theme=halloween'],['魔法の入口','../../../'],['黄金世代の広場','../../../#flags'],['参加方法','../../../#join'],['思い出アルバム','../../../#album']]){
-  const link=el('a',label,'button-link');link.href=href;menu.append(link);
+  const link=el('a',label,'button-link');link.href=href;places.append(link);
  }
- if(typeof townLetters!=='undefined')menu.append(button('作家街の手紙を開く',()=>townLetters.show()));
- if(typeof parade!=='undefined'&&getTownMap(session.snapshot().state.mapId).outdoor)menu.append(button('三色の花火巡り',parade.guide));
- const compare=el('a','キャラ見比べ','button-link');compare.href='../characters/';compare.target='_blank';compare.rel='noopener noreferrer';menu.append(compare,button('操作と物語について',showHelp));
- const scenery=renderer?.status?.();if(scenery?.failed?.length)menu.append(button('街の景色を読み込み直す',()=>{closePanel();void renderer?.retry?.().then(()=>{renderer?.invalidate?.();notify(renderer?.status?.().failed?.length?'読み込めない景色があります。もう一度お試しください。':'街の景色を読み込み直しました。');});}));
- menu.append(button('画面レイアウト・パッド位置',showMenuLayoutSettings),pageReload.element,button('城へ戻る',showCastleReturn),button('探索に戻る',closePanel));content.append(menu);
+ places.append(button('城へ戻る',showCastleReturn));
+ const prefs=group('操作・表示・記録の設定');
+ if(typeof document!=='undefined'&&document.body?.dataset?.padPosition!=='center'&&typeof pageDisplayPreferences!=='undefined'){
+  prefs.append(button('十字キーを中央下へ',()=>{pageDisplayPreferences.setPreferences({side:'center'});closePanel();}));
+ }
+ prefs.append(button('操作と物語について',showHelp),lanternButton,button('歩く速さ',showWalkingSpeed),button('パッド・拡大縮小',showControlSettings),button('明るさ・音・表示',showSettings),button('画面レイアウト・パッド位置',showMenuLayoutSettings),button('記録・バックアップ',showSave),pageReload.element);
+ const scenery=renderer?.status?.();if(scenery?.failed?.length)content.append(button('街の景色を読み込み直す',()=>{closePanel();void renderer?.retry?.().then(()=>{renderer?.invalidate?.();notify(renderer?.status?.().failed?.length?'読み込めない景色があります。もう一度お試しください。':'街の景色を読み込み直しました。');});}));
+ content.append(button('探索に戻る',closePanel));
 }
 function showMenuLayoutSettings(){
  beginPanel('画面レイアウト・パッド位置',{kind:'layout'});const controls=el('section');content.append(controls);const frame=initGameDisplay({controlsParent:controls,page:'town',onChange:scheduleResize}),layout=initDisplayMode({controlsParent:controls,page:'town'});displayPreferences={destroy(){frame?.destroy();layout?.destroy();}};content.append(button('メニューに戻る',showMenu));
 }
 
 function showVisitor(id){
- const visitor=characterArt?.visitor(id);if(!visitor||visitor.interactive===false)return;beginPanel(visitor.name,{kind:'visitor',eyebrow:'ハロウィン企画の展示キャラクター'});if(visitor.label!==visitor.name)content.append(el('h3',visitor.label));content.append(el('p',visitor.greeting,'dialogue-text'),el('p',characterArt.fictionNotice,'subtle'));
- const guest=visitor.participationRole==='profile-guest';if(guest)content.append(el('p','参加作品は投稿待ちです。公式プロフィールからご覧ください。','subtle'));
- const links=guest?[]:visitor.articleLinks||[];const unique=new Set();for(const item of links){if(unique.has(item.url))continue;unique.add(item.url);const link=el('a',item.title||'参加記事を読む ↗','button-link');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';content.append(link);appendReadingMark(visitor.creatorId,item.url,link);}
- if(visitor.profileURL){try{const url=new URL(visitor.profileURL);if(url.protocol==='https:'&&url.hostname==='note.com'&&!url.port&&!url.username&&!url.password){const link=el('a','公式プロフィールを見る ↗','button-link');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';content.append(link);}}catch{}}
- if(getCreatorHome(visitor.creatorId))content.append(button('このキャラクターの展示と作品を見る',()=>showCreatorHome(visitor.creatorId)));
- content.append(button('街の仲間を見る',showVisitors),button('クリエイターエリアへ',visitCreatorQuarter),button('クリエイター宅を選ぶ',showCreatorHomes),button('街を歩く',closePanel));
+ const visitor=characterArt?.visitor(id);if(!visitor||visitor.interactive===false)return;
+ showCreatorHome(visitor.creatorId,visitor);
 }
-function showCreatorHome(creatorId){
+function offerCollab(home,cast,inPerson){
+ const sheet=el('section',undefined,'writer-cast');
+ const select=el('select');select.setAttribute('aria-label','コラボするキャラクター');
+ for(const actor of cast)select.append(el('option',actor.characterName));
+ if(cast.length>1)sheet.append(select);
+ const action=button('コラボ絵をつくる',()=>{
+  if(!window.AtelierCreate?.collab){action.textContent='工房を読み込めません。通信を確認して画面を開き直してください。';return;}
+  const person=cast[select.selectedIndex]||cast[0],state=session.snapshot().state;
+  // From the street use the place of the encounter. A remote page stages its own room.
+  const sceneState=inPerson?state:{mapId:home.interiorId,position:home.interiorSpawn};
+  const {place,scene}=moodFor(sceneState);
+  clearInput();
+  window.AtelierCreate.collab({person,place,scene,image:'journey/writers-lane.webp'});
+ },'primary');
+ const actor=el('span',undefined,'cast-sprite');actor.setAttribute('aria-hidden','true');
+ const update=()=>{
+  const person=cast[select.selectedIndex]||cast[0];
+  actor.style.backgroundImage='url("../../../'+person.avatar+'")';
+  caption.textContent=person.characterName+' と描く';
+ };
+ const caption=el('strong');
+ select.onchange=update;update();
+ sheet.append(actor,caption,action);
+ content.append(sheet);
+}
+function showCreatorHome(creatorId,visitor=null){
  const home=getCreatorHome(creatorId),person=characterArt?.creatorPage(creatorId);if(!home||!person)return;
- readingJourney?.visit(creatorId);beginPanel(`${home.creatorName}のクリエイターページ`,{kind:'creator-home',eyebrow:'ハロウィン企画展　／　'+home.homeLabel});
+ readingJourney?.visit(creatorId);
+ beginPanel(visitor?.label||home.creatorName+'のクリエイターページ',{kind:visitor?'visitor':'creator-home',eyebrow:'ハロウィン企画展　／　'+(visitor?home.creatorName:home.homeLabel)});
  const identity=el('section',undefined,'creator-home-identity');
- if(person.avatar){const image=el('img');image.src=new URL(person.avatar,new URL('../',import.meta.url)).href;image.alt=`${person.name}のプロフィール画像`;image.width=96;image.height=96;image.decoding='async';image.onerror=()=>image.remove();identity.append(image);}
- identity.append(el('h3',person.name));content.append(identity,el('p',home.description||home.homeLabel,'dialogue-text'),button('この家へ行く',()=>visitCreatorHome(creatorId)));
- if(person.profileURL){const link=el('a','公式noteのクリエイターページを開く ↗','button-link primary');link.href=person.profileURL;link.target='_blank';link.rel='noopener noreferrer';content.append(link);}
- content.append(el('h3','参加作品'));
+ if(typeof townLetters!=='undefined')identity.append(townLetters.portrait(home,true));
+ identity.append(el('p',visitor?.greeting||person.roomDescription||home.homeLabel,'dialogue-text'));content.append(identity);
  if(person.pending)content.append(el('p','参加作品は準備中です。公式noteから、その人の発信をご覧いただけます。','subtle'));
- for(const work of person.works){const card=el('a',undefined,'town-card creator-home-work');card.href=work.url;card.target='_blank';card.rel='noopener noreferrer';
-  if(work.image){const image=el('img');image.src=new URL(work.image,new URL('../',import.meta.url)).href;image.alt=work.imageAlt;image.loading='lazy';image.decoding='async';image.onerror=()=>image.remove();card.append(image);}
-  card.append(el('strong',work.title),el('span',work.introduction?'企画紹介をnoteで読む ↗':'作品をnoteで読む ↗'));content.append(card);appendReadingMark(creatorId,work.url,card);
+ // Use the bundled article metadata. Remote cover images only load on note itself.
+ for(const work of person.works){
+  const card=el('a',undefined,'town-card creator-home-work');card.href=work.url;card.target='_blank';card.rel='noopener noreferrer';
+  card.append(el('strong',work.title),el('span',work.introduction?'企画紹介をnoteで読む ↗':'作品をnoteで読む ↗'));content.append(card);
+  const cast=characterArt.collabCast?.(person,work,visitor?.sourceCharacterId||visitor?.id);
+  if(cast?.length)offerCollab(home,cast,!!visitor);
+  appendReadingMark(creatorId,work.url,card);
  }
+ const here=typeof session!=='undefined'&&session.snapshot().state.mapId===home.interiorId;
+ if(!here)content.append(button('この家へ行く',()=>visitCreatorHome(creatorId)));
+ if(person.profileURL){const link=el('a','公式noteのクリエイターページを開く ↗','button-link primary');link.href=person.profileURL;link.target='_blank';link.rel='noopener noreferrer';content.append(link);}
  if(!person.pending){
   const gallery=el('a','ハロウィンの宮殿で展示を見る','button-link');
   gallery.href='../?theme=halloween&creator='+encodeURIComponent(creatorId);content.append(gallery);
  }
- content.append(el('p','この家はハロウィン企画のために描いた架空の展示室です。','subtle'),button('ほかの参加者の家を見る',showCreatorHomes),button('街歩きに戻る',closePanel));
+ content.append(el('p',visitor?characterArt.fictionNotice:'この家はハロウィン企画のために描いた架空の展示室です。','subtle'),button('ほかの参加者の家を見る',showCreatorHomes),button('街歩きに戻る',closePanel));
 }
 function showCreatorHomes(){
- beginPanel('クリエイター宅へ',{kind:'homes',eyebrow:'ハロウィン企画展　／　展示通り'});content.append(el('p',`${CREATOR_HOMES.length}軒すべてがハロウィン企画展のアトリエ。「この家へ行く」で玄関に移動します。部屋の光る封筒や作品机を調べてみよう。`,'dialogue-text'),button('クリエイターエリアへ行く',visitCreatorQuarter, 'primary'));
+ beginPanel('クリエイター宅へ',{kind:'homes',eyebrow:'ハロウィン企画展　／　展示通り'});content.append(el('p',`${CREATOR_HOMES.length}軒のアトリエ。クリエイターページから参加記事を読んで、キャラクターとコラボ絵をつくろう。`,'dialogue-text'),button('クリエイターエリアへ行く',visitCreatorQuarter, 'primary'));
  const search=el('input');search.type='search';search.placeholder='クリエイター名・家の名前で検索';search.setAttribute('aria-label','クリエイター宅を検索');const count=el('p',`${CREATOR_HOMES.length}件の家`,'subtle');count.setAttribute('role','status');content.append(search,count);
- const list=el('div',undefined,'inventory-list');for(const home of CREATOR_HOMES){const card=el('section',undefined,'town-card');card.style.setProperty('--home-color',home.homePalette?.roof||'#bca56b');if(typeof townLetters!=='undefined')card.append(townLetters.portrait(home));card.append(el('h3',home.creatorName),el('p',home.homeLabel),button('この家へ行く',()=>visitCreatorHome(home.creatorId),'primary'));const available=!!characterArt?.creatorPage(home.creatorId);const page=button('クリエイターページを見る',()=>showCreatorHome(home.creatorId));page.disabled=!available;card.append(page);list.append(card);}search.oninput=()=>{const query=search.value.trim().normalize('NFKC').toLocaleLowerCase('ja');let matches=0;for(const [index,card]of Array.from(list.children).entries()){const home=CREATOR_HOMES[index];card.hidden=!`${home.creatorName} ${home.homeLabel}`.normalize('NFKC').toLocaleLowerCase('ja').includes(query);if(!card.hidden)matches++;}count.textContent=matches?`${matches}件の家`:'見つかりません。別の名前で検索してください。';};content.append(list,el('p','作家街の広場から、展示通りの門をくぐって歩いて来られます。','subtle'),button('現在地の地図を見る',showMap),button('街歩きに戻る',closePanel));
+ const list=el('div',undefined,'inventory-list');for(const home of CREATOR_HOMES){const card=el('section',undefined,'town-card');card.style.setProperty('--home-color',home.homePalette?.roof||'#bca56b');if(typeof townLetters!=='undefined')card.append(townLetters.portrait(home,true));card.append(el('h3',home.creatorName),el('p',home.homeLabel),button('この家へ行く',()=>visitCreatorHome(home.creatorId),'primary'));const available=!!characterArt?.creatorPage(home.creatorId);const page=button('クリエイターページを見る',()=>showCreatorHome(home.creatorId));page.disabled=!available;page.setAttribute('aria-label',home.creatorName+'のクリエイターページを見る');card.append(page);list.append(card);}search.oninput=()=>{const query=search.value.trim().normalize('NFKC').toLocaleLowerCase('ja');let matches=0;for(const [index,card]of Array.from(list.children).entries()){const home=CREATOR_HOMES[index];card.hidden=!`${home.creatorName} ${home.homeLabel}`.normalize('NFKC').toLocaleLowerCase('ja').includes(query);if(!card.hidden)matches++;}count.textContent=matches?`${matches}件の家`:'見つかりません。別の名前で検索してください。';};content.append(list,el('p','作家街の広場から、展示通りの門をくぐって歩いて来られます。','subtle'),button('現在地の地図を見る',showMap),button('街歩きに戻る',closePanel));
 }
 function visitCreatorQuarter(){
  if(!ready)return;const result=session.visitCreatorQuarter();if(!result)return;returnFocus=$('town-webgl').hidden?$('town-canvas'):$('town-webgl');applyInteraction(result);
@@ -321,7 +365,11 @@ function returnToTown(){
 function updateHomeRoute(state){
  const route=$('home-route');if(!route)return;const map=getTownMap(state.mapId);
  const canReturn=state.mapId==='creator-quarter'||!!map.creatorHome;
- if(route.dataset.returnToTown===String(canReturn)&&route.hidden===!ready)return;
+ if(route.dataset.mapId===map.id&&route.hidden===!ready)return;
+ route.dataset.mapId=map.id;
+ const houses=$('town-houses'),host=map.creatorHome;
+ const label=host?(readingJourney?.snapshot().people.some(p=>p.id===host.creatorId)?'作品とコラボ':'作家の紹介'):'作家を探す';
+ if(houses&&houses.textContent!==label)houses.textContent=label;
  route.dataset.returnToTown=String(canReturn);
  if(canReturn){
   route.hidden=!ready;route.removeAttribute('aria-haspopup');route.setAttribute('aria-label','街へ戻る。作家街の広場へ移動');
@@ -343,7 +391,7 @@ function inputVector(dt=0){
  const v=drag||eyeCamera.input({keys,held,direction,dt,eye:eyeView()});
  return parade.step(session.snapshot().state,v,dt,3.65*settings.speed,!!(keys.size||held.size||direction||drag));
 }
-function tick(_now,dt){if(sceneRecovery.blocked)return;eyeCamera.sync(session.snapshot().state);const snapshot=session.tick(dt,{...inputVector(panel.open?0:dt),paused:panel.open,motion:motion(),speed:3.65*settings.speed});eyeCamera.sync(snapshot.state);updateEyeControls();if(panel.open){if(snapshot.battle){if(snapshot.revision!==battleRevision)renderBattle();drawBattle();}return;}if(motion())worldTime+=dt;if(snapshot.time>=homeRouteAt){homeRouteAt=snapshot.time+.16;updateHomeRoute(snapshot.state);}const view3D=viewController?.snapshot().active==='3d',groundYaw=eyeView()?eyeCamera.snapshot().yaw:0,projection={worldPixelsPerUnit:view3D?1:64,groundDepthScale:view3D?Math.sin(55*Math.PI/180):.78,groundYaw};const visitors=characterArt?.visitorActors({state:snapshot.state,time:worldTime,clock:snapshot.time,motion:motion(),dt,view3D,cameraYaw:groundYaw})||[];const actors=characterArt?.companionActors({state:snapshot.state,walking:snapshot.walking&&motion(),dt,time:worldTime,motion:motion(),view3D,cameraYaw:groundYaw,canStand:point=>isTownWalkable(snapshot.state.mapId,point.x,point.z)})||[];characterArt?.art.rigs.update('owner',{position:snapshot.state.position,dt,time:worldTime,facing:snapshot.state.facing,moving:snapshot.walking,motion:motion(),mapId:snapshot.state.mapId,...projection,displayHeightPx:view3D?1.6:76});for(const resident of getTownMap(snapshot.state.mapId).npcs||[])characterArt?.art.rigs.update('resident:'+resident.id,{position:resident,dt,time:worldTime,facing:'down',moving:false,motion:motion(),mapId:snapshot.state.mapId,...projection,displayHeightPx:(view3D?1.6:76)*(resident.appearance==='cat'?.62:1)});const frame={canvas:$('town-canvas'),state:snapshot.state,time:worldTime,dt,motion:motion(),pixelRatio:canvasPixelRatio($('town-canvas')),walking:snapshot.walking,walkPhase:snapshot.walkPhase,facing:snapshot.state.facing,brightness:settings.brightness,lantern:settings.lantern,cameraDistance,cameraZoom,cameraOffsetY,cameraYaw:eyeCamera.snapshot().yaw,cameraPitch:eyeCamera.snapshot().pitch,creatorActors:[...visitors,...actors]};lastTownFrame=frame;try{activeTownRenderer()?.render(frame);}catch(error){if(viewController?.snapshot().active!=='3d')throw error;viewController.reportFailure(error);renderer?.render(frame);}
+function tick(_now,dt){if(sceneRecovery.blocked)return;eyeCamera.sync(session.snapshot().state);const snapshot=session.tick(dt,{...inputVector(panel.open?0:dt),paused:panel.open,motion:motion(),speed:3.65*settings.speed});eyeCamera.sync(snapshot.state);updateEyeControls();if(panel.open){if(snapshot.battle){if(snapshot.revision!==battleRevision)renderBattle();drawBattle();}return;}if(motion())worldTime+=dt;if(snapshot.time>=homeRouteAt||snapshot.state.mapId!==homeRouteMap){homeRouteMap=snapshot.state.mapId;homeRouteAt=snapshot.time+.16;updateHomeRoute(snapshot.state);}const view3D=viewController?.snapshot().active==='3d',groundYaw=eyeView()?eyeCamera.snapshot().yaw:0,projection={worldPixelsPerUnit:view3D?1:64,groundDepthScale:view3D?Math.sin(55*Math.PI/180):.78,groundYaw};const visitors=characterArt?.visitorActors({state:snapshot.state,time:worldTime,clock:snapshot.time,motion:motion(),dt,view3D,cameraYaw:groundYaw})||[];const actors=characterArt?.companionActors({state:snapshot.state,walking:snapshot.walking&&motion(),dt,time:worldTime,motion:motion(),view3D,cameraYaw:groundYaw,canStand:point=>isTownWalkable(snapshot.state.mapId,point.x,point.z)})||[];characterArt?.art.rigs.update('owner',{position:snapshot.state.position,dt,time:worldTime,facing:snapshot.state.facing,moving:snapshot.walking,motion:motion(),mapId:snapshot.state.mapId,...projection,displayHeightPx:view3D?1.6:76});for(const resident of getTownMap(snapshot.state.mapId).npcs||[])characterArt?.art.rigs.update('resident:'+resident.id,{position:resident,dt,time:worldTime,facing:'down',moving:false,motion:motion(),mapId:snapshot.state.mapId,...projection,displayHeightPx:(view3D?1.6:76)*(resident.appearance==='cat'?.62:1)});const frame={canvas:$('town-canvas'),state:snapshot.state,time:worldTime,dt,motion:motion(),pixelRatio:canvasPixelRatio($('town-canvas')),walking:snapshot.walking,walkPhase:snapshot.walkPhase,facing:snapshot.state.facing,brightness:settings.brightness,lantern:settings.lantern,cameraDistance,cameraZoom,cameraOffsetY,cameraYaw:eyeCamera.snapshot().yaw,cameraPitch:eyeCamera.snapshot().pitch,creatorActors:[...visitors,...actors]};lastTownFrame=frame;try{activeTownRenderer()?.render(frame);}catch(error){if(viewController?.snapshot().active!=='3d')throw error;viewController.reportFailure(error);renderer?.render(frame);}
  const project=point=>activeTownRenderer()?.worldToScreen(point);
  const eye=eyeView(),player=snapshot.state.position;
  sceneNames.update({map:getTownMap(snapshot.state.mapId),state:snapshot.state,actors:visitors,homes:CREATOR_HOMES,project:point=>eye&&Math.hypot(point.x-player.x,point.z-player.z)>11?null:project(point)});

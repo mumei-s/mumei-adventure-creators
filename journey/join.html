@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1b30">
+<meta property="og:title" content="あなたのアバターと部屋をつくる ｜ 魔法の入口">
+<meta property="og:description" content="2026年下半期 黄金世代を応援する、誰でも住めるプロンプトの街。ここから入居の準備を始められます。">
+<meta property="og:image" content="https://mumei-s.github.io/mumei-adventure-creators/journey/palace-normal.webp">
+<meta name="twitter:card" content="summary_large_image">
+<title>入居パネル ｜ 魔法の入口</title>
+<link rel="stylesheet" href="entry.css?v=1">
+</head>
+<body class="entryPage">
+<main>
+ <a href="../" class="entryTitle" target="_blank" rel="noopener">魔法の入口　✧　2026年下半期 黄金世代</a>
+ <section id="joinPanel" aria-label="入居の準備"><a href="../tower/#prompt-play" target="_blank" rel="noopener">入居用プロンプトを開く</a></section>
+ <details id="panelShare" hidden></details>
+</main>
+<script type="module">
+ import {entry,sharing} from './entry.js?v=1';
+ const embed=window.self!==window.top;
+ entry(document.querySelector('#joinPanel'),{embed});
+ if(!embed)sharing(document.querySelector('#panelShare')).hidden=false;
+</script>
+</body></html>

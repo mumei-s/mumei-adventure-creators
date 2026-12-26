@@ -33,6 +33,8 @@ async function portal(page) {
   await page.locator('#start').click();
   assert.match(await page.locator('.notePaper').innerText(),/扉をひらいたあなたへ/);
   await page.locator('#dismiss').click();
+  assert.equal(await page.locator('#atlas :is(a,button):visible').count(),3);
+  await page.locator('#allPlaces').click();
   for(const [width,height] of [[320,680],[390,844],[820,1180],[1440,960]]) {
     await page.setViewportSize({width,height});
     const pins = await page.locator('#atlas :is(a,button)').evaluateAll(els => {
@@ -55,17 +57,20 @@ async function portal(page) {
   await page.locator('.introJoin').click();
   await pick('街に自分の部屋を持つ').click();
   await checkLayout();
-  assert.equal(await page.locator('#content a[href*="tower/#prompt-"]').count(),2);
+  await page.locator('#content .deskForm input').waitFor();
+  assert.equal(await page.locator('#content .twoFiles').getAttribute('href'),new URL('tower/#prompt-import',site).href);
+  await page.click('#content .joinShare summary');
+  assert.equal(await page.locator('#content .joinShare button').count(),2);
   await page.locator('.back').click();
   await pick('共同マガジン').click();
   assert.equal(await page.locator('#content a.gold').getAttribute('href'),'https://note.com/ss_yr/n/n25eec9b16e76');
   await page.locator('.back').click();
   await pick('まずは遊んでみる').click();
   await page.waitForURL(new URL('#city',site).href);
+  await page.locator('#expandMap').click();
   await btn('地名を隠す').click();
   assert.equal(await page.locator('.mainPin').isVisible(),false);
   await btn('地名を表示').click();
-  await page.locator('#expandMap').click();
   await page.locator('#larger').click();
   await page.locator('#smaller').click();
   await page.locator('#wide .mainPin').click();

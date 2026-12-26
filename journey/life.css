@@ -9,13 +9,13 @@
 .sky .gateCanvas .skyArt{object-fit:fill;transform:none;filter:none;z-index:auto}
 .shutters{position:absolute;left:var(--gate-x);top:var(--gate-y);width:var(--gate-w);height:var(--gate-h);perspective:1100px}
 .shutters b,.shutters .magicDoor{position:absolute;inset:0;width:100%;height:100%;border-radius:50% 50% 0 0 /45% 45% 0 0}
-.shutters b{visibility:hidden;background:#151122 url(../halloween-exhibition/preview/assets/palace/palace-interior.webp) center 58%/cover}
+.shutters b{visibility:hidden;background:#151122 center 58%/cover}
 .shutters i{position:absolute;inset:0 auto 0 0;width:50%;transform-origin:left center;background:var(--gate-texture) left center/200% 100% no-repeat;backface-visibility:hidden}
 .shutters i+i{left:auto;right:0;transform-origin:right center;background-position:right center}
 .shutters .magicDoor{pointer-events:auto;z-index:1}
 .sky.unlocked .shutters i{transform:rotateY(-108deg);transition:transform .6s cubic-bezier(.45,.06,.43,1)}
 .sky.unlocked .shutters i+i{transform:rotateY(108deg)}
-.sky.unlocked .shutters b{visibility:visible}
+.sky.unlocked .shutters b{visibility:visible;background-image:url(../halloween-exhibition/preview/assets/palace/palace-interior.webp)}
 .sky.entering .gateCanvas{transform:scale(1.18);transition:transform .55s ease-in .6s}
 .intro,.festival{z-index:2}
 .sky:after{z-index:1;background:linear-gradient(0deg,var(--night),transparent 12%),linear-gradient(90deg,#051129e0 0%,#07142b91 25%,transparent 39%)}

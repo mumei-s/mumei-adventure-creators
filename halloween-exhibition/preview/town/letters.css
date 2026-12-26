@@ -179,7 +179,7 @@ html[data-site-theme] body[data-layout-page=town] #town-panel .fair-card a.fair-
 /* A single narrow toolbar leaves the entire street clear. */
 html[data-site-theme] body[data-layout-page=town] #town-main[data-compact-viewpoint] .town-heading>span,
 #town-main .town-hud :is(#journal-open,#home-route[data-return-to-town=true],#home-route-detail,#home-route-arrow),
-#town-main .town-hud:has(#home-route[data-return-to-town=false]) #town-houses,
+
 #town-main .town-hud #town-minimap,
 #town-main .town-hud #home-route-title,
 #town-main .town-controls .pinch-camera-hint,
@@ -266,4 +266,63 @@ html[data-site-theme] body[data-layout-page=town] #town-main #town-pad[data-dire
 @media(max-height:500px) and (min-width:620px) and (max-width:789px){
  html[data-site-theme] body[data-layout-page=town] #town-main .town-heading h1{font-size:12px}
  html[data-site-theme] body[data-layout-page=town] #town-main[data-compact-viewpoint][data-street-strip=true] .town-hud{left:32%;width:44%}
+}
+
+/* The promenade keeps its letter counter. In the square, it lives in the menu. */
+html[data-site-theme] body[data-layout-page=town] #town-main .town-hud:has(#home-route[data-return-to-town=false]) #letter-gallery:not([hidden]){display:none}
+html[data-site-theme] body[data-layout-page=town] #town-main .town-hud #town-houses:not([hidden]):not([data-return-to-town=true]){
+ flex-grow:1.35;background:linear-gradient(100deg,#80425585,#5c385033);font-weight:700;
+ color:#ffdd95;box-shadow:inset 0 -2px #f7c886
+}
+#town-panel .town-drawer{margin:7px 0;border-bottom:1px solid #c499634a}
+#town-panel .town-drawer summary{cursor:pointer;min-height:46px;padding:12px 3px;line-height:1.5;font-size:15px;color:#ffe4b7}
+#town-panel .town-drawer summary::marker{color:#eba864}
+#town-panel .town-drawer[open] summary{color:#f7bc74}
+#town-panel .town-drawer>.town-menu{margin:0 0 16px;grid-template-columns:repeat(auto-fit,minmax(min(134px,100%),1fr));gap:6px}
+#town-panel .town-drawer>.town-menu>:is(button,a){padding:6px;min-height:46px;font-size:14px}
+html[data-site-theme] body[data-layout-page=town] #town-panel[data-page=menu] [data-game-menu=true]>.primary{
+ color:#3c2234;background:linear-gradient(140deg,#ffdf95,#df9661);font-weight:700
+}
+html[data-site-theme] body[data-layout-page=town] #town-panel:is([data-page=creator-home],[data-page=visitor],[data-page=homes]) #town-panel-content::before{display:none}
+#town-panel:is([data-page=visitor],[data-page=creator-home]){width:min(500px,calc(100% - 16px));overflow-wrap:anywhere}
+#town-panel:is([data-page=visitor],[data-page=creator-home]) #town-panel-title{font:600 clamp(18px,4vw,23px)/1.5 "Yu Mincho",serif;margin:0 0 8px;text-wrap:balance}
+#town-panel:not(.battle-mode) .creator-home-identity{grid-template-columns:42% minmax(0,1fr);margin:8px 0 14px;gap:12px}
+#town-panel .creator-home-identity .letter-portrait{display:block;width:100%;height:auto;margin:0;border-radius:9px;border:1px solid #f4cb9559;max-width:152px;flex:none}
+#town-panel .creator-home-identity p{flex:1;min-width:0;font-size:14px;line-height:1.65;margin:0}
+#town-panel .creator-home-work{gap:6px;margin:4px 0 9px;padding:14px;font-size:16px;line-height:1.5}
+#town-panel .creator-home-work:has(+.writer-cast){margin-bottom:0;border-radius:12px 12px 0 0;border-bottom:none}
+#town-panel .writer-cast{
+ display:grid;grid-template-columns:72px minmax(0,1fr);padding:10px 12px 12px;margin:0 0 14px;gap:6px;
+ border:1px solid #c59459a3;border-top:1px dashed #f2be8266;border-radius:0 0 12px 12px;
+ background:radial-gradient(circle at 42px 35%,#f0ab6c6b,transparent 56px),linear-gradient(120deg,#593352,#291f36 90%)
+}
+#town-panel .writer-cast .cast-sprite{grid-column:1;grid-row:1/3;align-self:center;height:72px;background-size:400% 400%;background-repeat:no-repeat}
+#town-panel .writer-cast select{grid-column:2;grid-row:1;min-width:0;width:100%;font-size:16px;min-height:44px;border-radius:8px;color:#fff1d3;background:#332036}
+#town-panel .writer-cast strong{align-self:end;grid-column:2;grid-row:1;line-height:1.45;font-size:14px}
+#town-panel .writer-cast select~strong{display:none}
+html[data-site-theme] body[data-layout-page=town] #town-panel .writer-cast button.primary{
+ grid-column:2;grid-row:2;margin:0;padding:9px 7px;font-size:14px;line-height:1.45;
+ background:linear-gradient(130deg,#ffdfa1,#e9a371);color:#32192c;border:1px solid #ffda8c;border-radius:10px;min-height:48px;white-space:normal
+}
+html[data-site-theme] body[data-layout-page=town] #town-panel:is([data-page=creator-home],[data-page=visitor]) #town-panel-content>:is(a.button-link,button:not(.reading-mark)){
+ box-shadow:none;color:#ffe4bf;font-size:14px;min-height:44px;line-height:1.5;
+ background:none;border:0;border-bottom:1px solid #d9aa722e;border-radius:0;text-align:center;justify-content:center;padding:10px 0;margin:0
+}
+#town-panel .reading-mark[hidden]{display:none}
+#town-panel[data-page=homes] .inventory-list{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px}
+#town-panel[data-page=homes] .inventory-list>.town-card:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:4px 10px;align-items:center;padding:12px
+}
+#town-panel[data-page=homes] .inventory-list>.town-card canvas.letter-portrait{grid-column:1;grid-row:1/3;margin:0}
+#town-panel[data-page=homes] .inventory-list>.town-card :is(h3,p){min-width:0;overflow-wrap:anywhere;margin:0;font-size:15px}
+#town-panel[data-page=homes] .inventory-list>.town-card p{font-size:12px;align-self:start}
+#town-panel[data-page=homes] .inventory-list>.town-card h3{align-self:end}
+html[data-site-theme] body[data-layout-page=town] #town-panel[data-page=homes] .inventory-list>.town-card>button{
+ margin:8px 0 0;min-width:0;min-height:48px;white-space:normal;overflow-wrap:anywhere;padding:7px;font-size:13px;line-height:1.4
+}
+html[data-site-theme] body[data-layout-page=town] #town-panel[data-page=homes] .inventory-list>.town-card>button:last-child{
+ border-color:#f2ca88;color:#3a1b31;background:linear-gradient(135deg,#ffe6b2,#e5aa82)
+}
+html[data-site-theme] body[data-layout-page=town] #town-panel[data-page=homes] .inventory-list>.town-card>button.primary{
+ color:#ffdfa4;background:#122639;border:1px solid #826144
 }

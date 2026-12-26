@@ -22,7 +22,8 @@ test('secondary actions retain accessible routes without a third bottom row',asy
  const css=await read('touch-controls.css'),html=await read('index.html'),app=await read('app.js');
  assert.match(css,/#map-open,#town-main #inventory-open\{display:none\}/);
  assert.match(html,/id="minimap-open"/);
- assert.match(app,/\['持ち物',showInventory\]/);
+ assert.match(app,/const festival=group\('作家街の手紙・花火・持ち物'\)/);
+ assert.match(app,/festival\.append\([^;]*button\('持ち物',showInventory\)/);
  assert.match(app,/button\('地図',showMap\)/);
  assert.match(html,/id="lantern-toggle" aria-pressed="true"/);
 });

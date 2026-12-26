@@ -1,13 +1,13 @@
 import { publicView, mediaUrl, setArtworkSource, pendingMediaUrl } from './public-directory.js?v=20261119-review';
-import { talkToResident } from './resident-talk.js?v=20261119-owner';
+import { talkToResident, residentCollab } from './resident-talk.js?v=20261226-collab';
 import {autoResidentWalker} from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261225-guest';
 import { trimTransparentEdges } from './vehicle-display.js?v=20261121-garage-lines';
 import { scanAtlas } from '../halloween-exhibition/preview/diorama-city/atlas-layout.js?v=20261118-sprites-2';
 import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261225-guest';
 import { cutaway, dailyStory, makeElevator } from './building.js?v=20261223-night';
 import { bindNightTour, floorNames, setFloorImage, visitedSlots } from './night-tour.js?v=20261223-1';
-import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261225-guest';
-import { bindRoomDesk } from './atelier-scenes.js';
+import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261226-collab';
+import { bindRoomDesk } from './atelier-scenes.js?v=20261226-collab';
 import { bindBooks } from './lightworks.js?v=20261224-lights';
 import { bindSpotIllustration } from '../halloween-exhibition/preview/diorama-city/spot-illustration.js?v=20261204-article-confirm';
 import { chatgptAppLink, makeArtifactPrompt, makeRoomPrompt, makeMoveInArticlePrompt, articleCardEntries, bindArticleDraft, parseNoteId, creatorReference, residentPost, towerUrl, hostNoteUrl, insightUrl, bindCardButtons } from './prompt-play.js?v=20261204-article-confirm';
@@ -79,7 +79,7 @@ function setStored(storageName, key, value) {
 }
 
 const state = {
-  catalog: null, catalogError: false, catalogRequest: 0, catalogCheckedAt: 0, floor: 1, query: '', filter: '', preferredSlot: null, owner: getStored('localStorage', OWNER_STORAGE),
+  catalog: null, catalogError: false, catalogRequest: 0, floor: 1, query: '', filter: '', preferredSlot: null, owner: getStored('localStorage', OWNER_STORAGE),
   room: null, mode: '', proofIntent: null, proof: null, request: 0, picture: null, entryPicture: null, story: null, storyVisit: null,
 };
 
@@ -361,7 +361,6 @@ function renderDirectory() {
 
 async function loadDirectory() {
   const check = ++state.catalogRequest;
-  state.catalogCheckedAt = Date.now();
   let updated;
   try {
     updated = await api('list');
@@ -559,9 +558,11 @@ function articleCard(article, featured = false) {
   const item = link(featured ? 'article-card featured-article' : 'article-card', '', article.url, true);
   if (article.image) {
     const image = node('img', 'article-image');
-    image.src = article.image;
+    // Native lazy loading can still fetch every article below a short room.
+    // A shelf image is needed only when the visitor actually sees that book.
     image.alt = '';
     image.loading = 'lazy';
+    image.dataset.src = article.image;
     image.addEventListener('error', () => image.remove());
     item.append(image);
   }
@@ -707,7 +708,11 @@ function renderRoom(room, mode) {
   const scene = roomStage(room, avatarUrl(room), { avatarName: room.design.avatarName, traveler,
     loadTraveler:visiting && !mine && hasRoomKey(state.owner) ? async()=>residentTraveler(await player.load()) || visitor : null,
     signal: roomControls.signal, inputRoot: dialog });
-  const talk=()=>talkToResident(room,{parent:dialog,place:'この部屋'});
+  const theme=themes[room.design.theme] || themes.reading;
+  const setting={place:address.textContent+'・'+(room.design.title || theme.name),
+    scene:theme.alt+'。この部屋の住人が本棚から一冊を抜き、訪問者と一緒にページを開く。',
+    image:new URL(theme.image,import.meta.url).href};
+  const talk=()=>talkToResident(room,{parent:dialog,...setting});
   // The room's talk action is always available below the stage. Avoid a
   // second identical figure when a guest is visiting the host's own room.
   if(visitingResident && !(traveler?.visitor && !hasRoomKey(state.owner) && avatarUrl(room)===visitor.source)){
@@ -716,7 +721,8 @@ function renderRoom(room, mode) {
     host.setAttribute('aria-label',name+'に話しかける');
     const picture=node('img');picture.alt=name;
     if(room.avatarVersion)picture.crossOrigin='anonymous';
-    host.append(picture,node('small','',name+' · 話す'));
+    host.title=name+'に話しかける';
+    host.append(picture,node('small','','話す'));
     const stage=scene.querySelector('.world-stage');
     host.style.left=stage.dataset.floorCoordinates==='image'?'40%':'33%';
     host.style.top=stage.dataset.floorCoordinates==='image'?'79%':'84%';host.style.zIndex='81';
@@ -733,9 +739,16 @@ function renderRoom(room, mode) {
     title.focus({ preventScroll: true });
     body.scrollIntoView({ block: 'start', behavior: 'instant' });
   }));
-  if (mode==='resident'||mode==='showroom')bindRoomDesk({controls,room,address:address.textContent,publicRoom:mode==='resident'});
+  if (mode==='resident'||mode==='showroom')bindRoomDesk({controls,room,address:address.textContent,publicRoom:mode==='resident',setting});
   body.append(title);
   if (room.noteId) body.append(link('room-byline', `@${room.noteId} · noteプロフィール ↗`, `https://note.com/${room.noteId}`, true));
+  const collab=visitingResident && window.AtelierCreate?.collab && residentCollab(room,setting);
+  if(collab){
+    const invitation=node('div','collab-invitation');
+    invitation.append(node('small','','住人の公開記事から、ふたりの一場面を'),
+      button('button primary room-collab','コラボ絵をつくる',()=>window.AtelierCreate.collab(collab)));
+    body.append(invitation);
+  }
   if (journey && mode === 'resident' && player.room === room) body.append(roomAlbum(room, roomControls.signal));
   if (room.design.welcome) body.append(node('p', 'welcome', room.design.welcome));
   if (room.profile.description) body.append(node('p', 'room-description', room.profile.description));
@@ -750,7 +763,7 @@ function renderRoom(room, mode) {
   }
   const actions = node('div', 'room-actions');
   if (room.isOwner && mode === 'resident') actions.append(button('button primary', '記事にする', () => openMoveArticle(room)));
-  if(mode==='resident' && !room.isOwner)actions.append(button('button primary','住人に話しかける',talk));
+  if(visitingResident)actions.append(button(collab?'quiet':'button primary','住人に話しかける',talk));
   if (mode === 'redesign') {
     const save = button('button primary', 'この部屋に改装する', () => void saveWorld(room, save));
     actions.append(save);
@@ -769,7 +782,7 @@ function renderRoom(room, mode) {
   if ((room.draftAvatar && mode !== 'resident') || (mode === 'resident' && room.isOwner === true)) {
     actions.append(button('button outline', '自分のアバターで街を歩く', () => walkFromRoom(room)));
   } else if (visitingResident) {
-    actions.append(link('button outline', '街へ出る', '../halloween-exhibition/preview/diorama-city/?arrival=tower'));
+    actions.append(link('quiet', '街へ出る', '../halloween-exhibition/preview/diorama-city/?arrival=tower'));
     actions.append(link('quiet', '思い出アルバム →', '../#album'));
   }
   if (mode === 'resident') void addExhibitLink(actions, room.noteId, roomControls.signal);
@@ -798,6 +811,20 @@ function renderRoom(room, mode) {
     if (room.noteId) articles.append(link('quiet', 'noteのページで見る ↗', `https://note.com/${room.noteId}`, true));
   }
   body.append(articles);
+  const thumbnails=articles.querySelectorAll('img[data-src]');
+  if(thumbnails.length && typeof IntersectionObserver==='function'){
+    const shelf=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries){
+        if(!isIntersecting||!target.isConnected)continue;
+        shelf.unobserve(target);
+        target.src=target.dataset.src;
+      }
+    });
+    roomControls.signal.addEventListener('abort',()=>shelf.disconnect(),{once:true});
+    for(const image of thumbnails)shelf.observe(image);
+  }else{
+    for(const image of thumbnails)image.src=image.dataset.src;
+  }
   if (mode === 'resident') {
     bindBooks({room,stage:scene.querySelector('.world-stage'),articles,signal:roomControls.signal,
       remember:url=>rememberRoom(room,url)});
@@ -1775,7 +1802,19 @@ function route() {
 }
 
 $('#preview-form').addEventListener('submit', submitPreview);
-$('#open-prompt').addEventListener('click', () => openPlay(Boolean(play.avatar || play.interior)));
+const quickId=$('#quick-id');
+quickId.addEventListener('input',()=>quickId.setCustomValidity(''));
+$('#quick-move').addEventListener('submit',event=>{
+  event.preventDefault();
+  const id=parseNoteId(quickId.value);
+  if(!id && quickId.value.trim()){
+    quickId.setCustomValidity('note IDか、noteのプロフィールURLを入力してください。');
+    quickId.reportValidity();
+    return;
+  }
+  openPlay(false,id || '');
+});
+$('#open-prompt').addEventListener('click', () => openPlay(Boolean(play.avatar || play.interior),parseNoteId(quickId.value) || ''));
 $('#prompt-write-tab').addEventListener('click', () => { play.target = null; syncPrompt(); selectPlayStep(false); });
 $('#entry-slot').addEventListener('change', () => { state.preferredSlot = Number($('#entry-slot').value) || null; syncPrompt(); });
 $('#copy-move-article').addEventListener('click', async () => {
@@ -2030,11 +2069,6 @@ for (const close of document.querySelectorAll('[data-close]')) {
 $('#room-dialog').addEventListener('close', () => roomControls?.abort());
 $('#room-dialog').addEventListener('cancel', (event) => { event.preventDefault(); dismissRoom(); });
 window.addEventListener('popstate', route);
-function refreshPublicDirectory(){
-  if(!document.hidden && Date.now()-state.catalogCheckedAt>=18000)void loadDirectory();
-}
-window.addEventListener('focus',refreshPublicDirectory);
-document.addEventListener('visibilitychange',refreshPublicDirectory);
 if (typeof IntersectionObserver === 'function') {
   const motion = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {

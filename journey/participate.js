@@ -1,3 +1,4 @@
+import {entry,sharing} from './entry.js?v=1';
 // The magazine, the organizers’ note thread and the Tower have separate entry paths.
 export const support='https://note.com/ss_yr/n/ne9bb9e6f773d';
 export const stops=[
@@ -50,14 +51,10 @@ export function community({show,make,content,go,action,link,hint,album,map}) {
   }
   function resident(){
     show('resident','自分の部屋をつくる');
-    content.append(pic('journey/tower.webp'),make('h3','部屋を、作品への入口に。'),
-      make('p','公開した部屋と本棚は、街の「今日の本棚」で順番に紹介します。読者は部屋を訪ねると花の種をもらえます。自分で育てた花と部屋の行き先を添えた招待状も作れます。','guideCopy'),
-      jump('入居する前に温室で遊ぶ','garden'),
-      make('p','noteを始めた月は問いません。入居にはnoteのクリエイターIDと、アバターと部屋の画像が各1枚必要です。','guideCopy'),
-      steps('「入居用の画像を準備する」でnote IDを入力し、プロンプトをコピー。','自分のキャラ画像と一緒にChatGPTへ。アバターと部屋の画像を1枚ずつ保存。','空室を選び、画像を2枚登録。画面の案内に従って、noteの自己紹介欄に一時コードを入れて本人確認。'),
-      link('入居用の画像を準備する　→','tower/#prompt-play','gold'),
-      link('もう2枚ある方は空室を選ぶ　→','tower/#prompt-import'),
-      link('住人の部屋を見学する','tower/'),hint('入居した部屋は公開されます。公開してよい画像をお使いください。'),back());
+    content.append(entry(make('section')),
+      hint('note IDとキャラ画像を用意。コピーしたプロンプトと画像をChatGPTに送り、アバターと部屋の2枚を保存します。空室を選び、2枚を登録して本人確認へ進んでください。'),
+      link('空室と住人の部屋を見る','tower/'),sharing(make('details')),
+      hint('部屋と本棚は入居後に公開されます。公開できる画像をお使いください。'),back());
   }
   function magazine(){
     show('magazine','共同マガジンへの参加');

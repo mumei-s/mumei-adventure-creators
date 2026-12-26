@@ -12,7 +12,7 @@ import {playerPose,loadArtImage} from '../maze/rpg-art.js?v=20261019-unified1';
 import {townVisualSeed as seed,TOWN_RESIDENT_SPRITES} from './visual-data.js?v=20261019-scene1';
 import {withDeadline} from '../transition-effects.js?v=20261016-living1';
 import {buildTownPalace,animateTownPalace,townPalaceFraming} from './palace-architecture.js?v=20261019-homes2';
-import {creatorInteriorMaterials,buildCreatorInteriorShell,buildCreatorFurniture,buildCreatorRoute} from './creator-interior-architecture.js?v=20261019-rooms1';
+import {creatorInteriorMaterials,buildCreatorInteriorShell,buildCreatorFurniture,buildCreatorRoute} from './creator-interior-architecture.js?v=20261226-rooms2';
 import {buildCreatorHome,buildCreatorQuarterGate} from './creator-home-architecture.js?v=20261019-homes2';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
@@ -125,11 +125,81 @@ function paveEdges(map,root,resources){
   const edge=new THREE.Mesh(geo,material);edge.name='ground-brass-verges';root.add(edge);
 }
 
+// These swatches are painted once when entering a room. A change of map
+// releases them with the rest of the scene, including after a context loss.
+const runners={
+ 'candle-shop':['#7a3e37','#ffc260',6],
+ workshop:['#345b65','#dbb66d',8],
+ library:['#643852','#f6d396',4],
+ inn:['#365956','#e8b572',5],
+ clocktower:['#393454','#ffda86',12]
+};
+function roomSurfaces(map,materials,resources,makeCanvas){
+ if(!makeCanvas)return;
+ const home=map.creatorHome,cv=makeCanvas(home?256:96,home?144:256),c=cv?.getContext('2d');
+ if(typeof c?.createLinearGradient!=='function'||typeof c?.strokeRect!=='function')return;
+ const {width:w,height:h}=cv;
+ const [weave,gold,points]=home?[map.interiorPalette.accent,home.homePalette.trim,8]:runners[map.id]||runners.library;
+ const pile=c.createLinearGradient(0,0,w,h);
+ pile.addColorStop(0,'#211737');pile.addColorStop(.5,weave);pile.addColorStop(1,'#241833');
+ c.fillStyle=pile;c.fillRect(0,0,w,h);
+ for(let i=1;i<h;i+=3){c.fillStyle=i%2?'#ffe7bb1c':'#150d2f25';c.fillRect(0,i,w,1);}
+ c.strokeStyle=gold;
+ for(const d of [3,8,14]){
+  c.lineWidth=d===8?3:1;c.strokeRect(d,d,w-d*2,h-d*2);
+ }
+ c.fillStyle='#ffde9c';
+ for(let y=21;y<h-14;y+=11)for(const x of [9,w-9])c.fillRect(x-2,y-2,4,4);
+ // The 3D emblem remains at the centre of each creator rug.
+ for(const [x,y] of (home?[[34,34],[w-34,34],[34,h-34],[w-34,h-34]]:[[48,48],[48,128],[48,208]])){
+  c.beginPath();
+  for(let i=0;i<points*2;i++){
+   const a=i*Math.PI/points,r=(i%2?.46:1)*(home?14:25);
+   c.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
+  }
+  c.closePath();c.stroke();
+ }
+ materials.carpet.map=new THREE.CanvasTexture(cv);
+ materials.carpet.map.colorSpace=THREE.SRGBColorSpace;
+ materials.carpet.color.set('#ffffff');resources.add(materials.carpet.map);
+ if(!home)return;
+ // Floor UVs are in three-tile units. The texture matches the footprint so
+ // window reflections are fixed to the room when zooming or changing view.
+ const floor=makeCanvas(384,288),p=floor.getContext('2d');
+ p.fillStyle='#f4dfd4';p.fillRect(0,0,384,288);
+ for(let row=0;row<24;row++){
+  const y=row*12;
+  for(let i=-1;i<6;i++){
+   const x=i*72+(row%3)*24;
+   p.fillStyle='rgba(58,30,52,'+(.06+seed(i,row)*.24)+')';
+   p.fillRect(x,y,72,12);p.fillStyle='#2819279e';p.fillRect(x,y,72,1.1);p.fillRect(x,y,1,12);
+   p.fillStyle='#ffecd558';p.fillRect(x+1,y+1,70,1);p.fillRect(x+2,y+6,seed(row,i)*62,1);
+  }
+ }
+ const shade=p.createRadialGradient(192,145,64,192,145,228);
+ shade.addColorStop(0,'#ffefce10');shade.addColorStop(1,'#15122eb0');
+ p.fillStyle=shade;p.fillRect(0,0,384,288);
+ for(const x of [84,300]){
+  const direction=x<192?1:-1;
+  const glow=p.createLinearGradient(0,25,0,158);
+  glow.addColorStop(0,'#fff6bcde');glow.addColorStop(1,'#ffd68900');
+  p.fillStyle=glow;
+  for(const shift of [-1,1]){
+   const l=x+shift*2,r=x+shift*23;
+   p.beginPath();p.moveTo(l,22);p.lineTo(r,22);p.lineTo(r+54*direction+shift*27,158);p.lineTo(l+54*direction,158);p.fill();
+  }
+ }
+ const tex=new THREE.CanvasTexture(floor);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.repeat.set(3/map.width,3/map.height);tex.flipY=false;
+ materials.parquet.map=tex;resources.add(tex);
+}
+
 /** Geometry uses exactly the story map footprints, thresholds and furniture. No gameplay state is stored here. */
 export function createTownSceneGeometry(map=getTownMap(),{materials=null,resources=new Set(),makeCanvas=null}={}){
   const root=new THREE.Group();root.name='town-world-'+map.id;materials??=palette(resources);const b=builder(root,resources,materials),buildings=[],trees=[],water=[],lamps=[],stars=[],palaceEffects=[];
   const interior=map.outdoor!==true&&map.id!=='lantern-town',creatorRoom=map.creatorHome?creatorInteriorMaterials(map,materials,resources):null;
   if(creatorRoom)materials={...materials,parquet:creatorRoom.parquet};
+  if(interior)roomSurfaces(map,materials,resources,makeCanvas);
   for(const [types,material,y]of interior?[['i',materials.parquet,0],['#',materials.dark,-.025]]:[['gfb#',materials.grass,-.025],['.',materials.road,0],['p',materials.plaza,.008],['=',materials.stone,.04],['~',materials.water,-.14]]){
     const geometry=groundGeometry(map,types,y);if(!geometry.attributes.position.count){geometry.dispose();continue;}
     resources.add(geometry);const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.name='ground-'+types;root.add(mesh);if(types==='~')water.push(mesh);
@@ -393,7 +463,8 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
   // Geometry is bundled in this module. Optional floor textures must not hold up the
   // playable 3D scene or race the controller's deadline on a mobile connection.
   const residentsReady=load('residents','./assets/residents-atlas.webp',{required:true});
-  const sceneryReady=Promise.all([load('cobbles','./assets/cobblestone-dark.webp'),load('parquet','../maze/assets/rpg/palace/parquet.webp')]);
+  const sceneryReady=Promise.all([load('cobbles','./assets/cobblestone-dark.webp')]);
+  let parquetReady;
   const ready=(async()=>{
     await residentsReady;
     if(disposed||lost)throw Error('Town 3D renderer was released before readiness');
@@ -431,6 +502,8 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
   function prepareMap(map){
     if(map.id===mapId&&scenery){applyFloorTextures();return;}scenery?.dispose();if(scenery)scene.remove(scenery.root);scenery=createTownSceneGeometry(map,{makeCanvas});scene.add(scenery.root);mapId=map.id;cameraTarget=null;appliedSurfaceVersion=-1;
     const {materials,resources}=scenery;
+    // Creator homes make their own floors. Only the five public interiors use this image.
+    if(!map.outdoor&&!map.creatorHome)parquetReady??=load('parquet','../maze/assets/rpg/palace/parquet.webp');
     // The window profile changes only when the map changes, not every frame.
     const windowGlow=townLighting(map.id).windowGlow;
     for(const resource of resources)if(resource.isMaterial&&resource.name==='glass')resource.emissiveIntensity=windowGlow;
@@ -441,14 +514,14 @@ export function createTownWorld3D({canvas,art={images:{},version:0},onContextLos
       }
     }
     const detail={stone:surfaceTexture(makeCanvas,'stone',resources),roof:surfaceTexture(makeCanvas,'roof',resources),wood:surfaceTexture(makeCanvas,'wood',resources),wall:surfaceTexture(makeCanvas,'wall',resources)};
-    for(const resource of resources)if(resource.isMaterial){const name=resource.name,kind=name.startsWith('roof')?'roof':name.startsWith('wood')?'wood':name.startsWith('wall')?'wall':name==='stone'||name==='stoneDark'||name==='castleStone'||name==='castleTrim'?'stone':null;if(kind){resource.map=detail[kind];resource.needsUpdate=true;}}
+    for(const resource of resources)if(resource.isMaterial){const name=resource.name.replace(/^creator-room-/,''),kind=name.startsWith('roof')?'roof':name.startsWith('wood')?'wood':name.startsWith('wall')?'wall':name==='stone'||name==='stoneDark'||name==='castleStone'||name==='castleTrim'?'stone':null;if(kind){resource.map=detail[kind];resource.needsUpdate=true;}}
     applyFloorTextures();
   }
   function applyFloorTextures(){
     if(!scenery||appliedSurfaceVersion===surfaceVersion)return;
     const {materials,resources}=scenery;
-    if(assets.images.cobbles&&!materials.road.map){const texture=repeatTexture(assets.images.cobbles,resources);texture.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy?.()||1);materials.road.map=texture;materials.plaza.map=texture;materials.road.color.set('#d2ccc0');materials.plaza.color.set('#e1d0b4');materials.road.needsUpdate=materials.plaza.needsUpdate=true;}
-    if(!scenery.root.userData.creatorInterior&&assets.images.parquet&&!materials.parquet.map){materials.parquet.map=repeatTexture(assets.images.parquet,resources);materials.parquet.map.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy?.()||1);materials.parquet.color.set('#d8c9aa');materials.parquet.needsUpdate=true;}
+    if(getTownMap(mapId).outdoor&&assets.images.cobbles&&!materials.road.map){const texture=repeatTexture(assets.images.cobbles,resources);texture.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy?.()||1);materials.road.map=texture;materials.plaza.map=texture;materials.road.color.set('#d2ccc0');materials.plaza.color.set('#e1d0b4');materials.road.needsUpdate=materials.plaza.needsUpdate=true;}
+    if(!getTownMap(mapId).outdoor&&!scenery.root.userData.creatorInterior&&assets.images.parquet&&!materials.parquet.map){materials.parquet.map=repeatTexture(assets.images.parquet,resources);materials.parquet.map.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy?.()||1);materials.parquet.color.set('#d8c9aa');materials.parquet.needsUpdate=true;}
     appliedSurfaceVersion=surfaceVersion;
   }
   function resize(pixelRatio){

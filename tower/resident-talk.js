@@ -1,6 +1,25 @@
+import { mediaUrl } from './public-directory.js?v=20261119-review';
+
+// Only the public directory and published rooms are eligible. Do not pass
+// owner credentials, drafts, profile photos or the resident's interior.
+export function residentCollab(person,{place,scene,image}={}) {
+  if(!Number.isInteger(person?.slot)||person.slot<1||person.draftAvatar||person.draftInterior)return null;
+  const {id,noteId,avatarVersion,profile}=person;
+  const design=person.design || person;
+  const avatar=mediaUrl(id,'avatar',avatarVersion);
+  if(!avatar || !avatarVersion || design.avatarMode!=='custom' || !/^[a-z0-9_]{1,32}$/.test(noteId||''))return null;
+  const name=design.avatarName || (noteId==='ss_yr'?'無名S note':profile?.name||person.name) || noteId;
+  const resident={id:noteId,name,room:id,avatar,atlas:design.world?.atlas===true};
+  const articles=profile?.articles?.filter(item=>item.url?.startsWith('https://note.com/'+noteId+'/n/'))
+    .map(({url,title,description})=>({url,title,description}))
+    .sort((a,b)=>Number(b.url===design.pin)-Number(a.url===design.pin));
+  if(articles?.length) resident.articles=articles;
+  return {person:resident,place,scene,image};
+}
+
 // NPCs use public room settings and articles. Opening a conversation never contacts the real resident.
-export function talkToResident(person,{parent=document.body,roomUrl,place='街'}={}){
-  const name=person.design?.avatarName||person.avatarName||person.name||person.profile?.name||person.noteId;
+export function talkToResident(person,{parent=document.body,roomUrl,visit,place='街',scene,image}={}){
+  const name=person.design?.avatarName||person.avatarName||(person.noteId==='ss_yr'?'無名S note':person.name||person.profile?.name)||person.noteId;
   const room=person.design?.title||person.title||'アトリエ';
   const line=(tag,text,css='')=>{const el=document.createElement(tag);el.className=css;el.textContent=text;return el;};
   const dialog=line('dialog','','resident-talk');dialog.setAttribute('aria-label',name+'の住人会話');
@@ -20,10 +39,25 @@ export function talkToResident(person,{parent=document.body,roomUrl,place='街'}
       reply.textContent=text;links.replaceChildren();
       choices.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)));
       if(index===2&&person.noteId){const link=line('a',article?'この作品を読む ↗':'noteの作品を見る ↗');link.href=article?.url||'https://note.com/'+encodeURIComponent(person.noteId);link.target='_blank';link.rel='noopener';links.append(link);}
-      if(index===1&&roomUrl){const link=line('a','この住人の部屋へ');link.href=roomUrl;links.append(link);}
+      if(index===1&&(roomUrl||visit)){
+        const link=line(visit?'button':'a','この住人の部屋へ');
+        if(visit){
+          link.type='button';link.addEventListener('click',()=>{dialog.close();visit();});
+        }else link.href=roomUrl;
+        links.append(link);
+      }
     });choices.append(b);
   }
-  dialog.append(head,line('small','住人NPCとの会話'),reply,choices,links);
+  dialog.append(head,line('small','住人NPCとの会話　·　'+place),reply,choices,links);
+  const collab=residentCollab(person,{place,scene,image});
+  if(collab && window.AtelierCreate?.collab){
+    const start=line('button','コラボ絵をつくる','talk-collab');start.type='button';
+    start.addEventListener('click',()=>{
+      dialog.close();
+      window.AtelierCreate.collab(collab);
+    });
+    dialog.append(start,line('small','公開記事を選んで、ここでの出会いを一枚に。'));
+  }
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});parent.append(dialog);dialog.showModal();
   return dialog;
 }

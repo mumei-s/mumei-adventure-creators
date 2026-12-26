@@ -1,4 +1,3 @@
-import {workshop} from './compose.js?v=2';
 const trip=window.AtelierJourney;
 const memory=new Map();
 function keep(key,value){
@@ -17,7 +16,7 @@ function make(tag,text,cls){
 function control(label,fn,cls){
   const n=make('button',label,cls);n.type='button';n.onclick=fn;return n;
 }
-export function create({sheet,box,root,scene={},signal}){
+export async function create({collab,sheet,box,root,scene={},signal}){
   const route=path=>new URL(path,root).href;
   sheet.innerHTML='<section><header><button class="back">‹ 戻る</button><h2>この場所でつくる</h2><button class="exit">終了</button></header><main></main><footer><output role="status" aria-live="polite"></output><div class="actions"></div></footer></section>';
   const $=sel=>sheet.querySelector(sel), main=$('main'),actions=$('.actions');
@@ -32,6 +31,9 @@ export function create({sheet,box,root,scene={},signal}){
     say('保存先を確認してください。');
   }
   const savePicture=(canvas,name)=>canvas.toBlob(blob=>download(blob,name+'.png'),'image/png');
-  workshop({$,main,say,actions,control,make,route,scene,savePicture,download,keep,load,trip,signal});
+  if(collab)$('h2').textContent='コラボ絵をつくる';
+  const start=collab?(await import('./collab.js?v=1')).collaborate:(await import('./compose.js?v=3')).workshop;
+  if(signal.aborted)return;
+  await start({$,main,say,actions,control,make,route,scene,savePicture,download,keep,load,trip,signal});
   $('.back').focus({preventScroll:true});
 }

@@ -1,8 +1,8 @@
 import { bindStreetTouch } from './walk-touch.js';
-import { flowerWalk } from './flower-walk.js';
-import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=studio1';
+import { flowerWalk } from './flower-walk.js?v=20261226-trails';
+import {doorURL,starChart,waterLights,paintShop} from './canal-magic.js?v=20261226-trails';
 import { decodeArtwork } from '../../../tower/public-directory.js?v=20261119-review';
-import {streetResidents} from './residents.js?v=20261225-guest';
+import {streetResidents} from './residents.js?v=20261226-trails';
 import { areaFor, firstScene, sceneArt } from './scene-entry.js?v=studio1';
 import { canWalkFloorSegment, facilityRoute } from '../../../tower/facility-floors.js?v=20261118-city2';
 import { makeWalkPad, bindWalking } from './walk-controls.js?v=202611181820';
@@ -116,6 +116,31 @@ const activityTitles={
   'market.register':'水辺のコンビニでお買い物','manor.plaque':'屋敷の古い案内札','mirrorRoom.glass':'水鏡に灯した三色のガラス',
   'fair.wheel':'観覧車から見た運河','fair.carousel':'メリーゴーラウンドの白い木馬','fair.coach':'灯りの下の馬車席',
 };
+// A shared gesture ties the illustration to the scenery, leaving the two
+// characters' appearance and voice to the resident and article references.
+const sharedScenes={
+  tower:'花びらの舞う石畳で一枚の地図を広げ、次に行く建物を二人で探す。',
+  canal:'街路樹の灯りの下、一人が運河を指さし、もう一人が船の明かりを目で追う。',
+  cafe:'カウンター越しに一人が湯気の立つカップを差し出し、もう一人が両手で受け取る。',
+  'cafe.reading':'窓を走る電車の光を背に、開いた本から顔を上げ、向かいの相手にしおりを見せる。',
+  park:'水盤のそばの木のベンチに二人で腰掛け、水の反射が足元を行き来する。',
+  'park.lookout':'デッキの欄干から、一人が見つけた白い船を二人で見送る。',
+  'park.playground':'並木の向こうに揺れるブランコを見つけ、先を歩く一人が振り向いて手招きする。',
+  playground:'シャボン玉を追いながら、隣り合う二台のブランコで足を伸ばす。',
+  'playground.slide':'青い滑り台を滑り降りた一人と、横で待っていた相手がハイタッチする。',
+  market:'おやつの棚で、互いにそっくりな包みを選んだことに気づいて笑い合う。',
+  'market.drinks':'冷蔵棚の曇ったガラスに一人が小さな丸を描き、相手がその丸をのぞき込む。',
+  'market.register':'窓に運河の光が映るレジで、買ったばかりの飲み物を一本ずつ分ける。',
+  avenueShops:'木の作業台で二人が塗装の色見本を並べ、工房のバイクと見比べる。',
+  'avenueShops.car':'一人がショールームの車の運転席に座り、開いた窓から相手に顔を向ける。',
+  'avenueShops.bicycle':'一人が自転車のハンドルを支え、もう一人がベルを鳴らしてみる。',
+  fair:'ランタンが昇る夜空を背景に、二人で観覧車の一番高いゴンドラを見上げる。',
+  'fair.carousel':'白い木馬に乗って手を振る一人と、柵の外からその瞬間を写真に収める相手。',
+  manor:'濡れた石畳に映るランプのそば、古い案内札の小さな文字を二人で読み解く。',
+  'manor.doorway':'屋敷の扉を押さえて振り返る一人と、明るい玄関へ一歩踏み出す相手。',
+  mirrorRoom:'窓の光に二枚の色ガラスを重ねて、二人で新しい色を見つける。',
+  'mirrorRoom.reflection':'一人が指先で水盤に触れ、二人の映り込みが波紋でほどける瞬間。',
+};
 const journey=createCityVisit(visitStorage,traveller,(district,point)=>{
   const title=activityTitles[district+'.'+point];
   if(title)recordCity(district+'-'+point,title,point==='wheel'?'./assets/ferris-view.webp':venues[district].image);
@@ -211,7 +236,18 @@ function setAreaInfo() {
 }
 setAreaInfo();
 
-const streetPeople=streetResidents(el('street-residents'),el('street-roster'));
+const streetPeople=streetResidents(el('street-residents'),el('street-roster'),{
+  refreshButton:el('street-refresh'),cue,
+  closeMap(){destinations.open=false;stopWalking();},
+  sceneInfo(){
+    const point=(venue?.spots ?? places)[nearby];
+    const setting=venue || area;
+    const place=[setting.title,point?.label].filter(Boolean).join('・');
+    const gesture=sharedScenes[venueId+'.'+nearby] || sharedScenes[venueId||areaId];
+    const scene=[point?.alt || setting.alt || defaultStreetAlt,gesture].filter(Boolean).join('。');
+    return {place,scene,image:new URL(point?.image||setting.image,location.href).href};
+  },
+});
 let activeSpotActor=null, walkerRequest=0;
 async function chooseWalker() {
   const request=++walkerRequest;
@@ -266,29 +302,22 @@ function failedWalker() {
   root.dataset.walkerState='error';
   updateVisit();
   el('walker-name').textContent='アバターを読み込めませんでした';
-  cue('アバターを読み込めませんでした。「行き先・案内」で再読み込みできます。',5600);
+  cue('アバターを読み込めませんでした。「行き先・案内」の「街の情報」で再読み込みできます。',5600);
   el('retry-walker').hidden=false;
 }
 el('retry-walker').addEventListener('click',()=>void chooseWalker().catch(failedWalker));
 
 el('pad-dock').append(pad);
-const quick=el('quick-stops');
+const quick=el('quick-stops'),shopDoor=el('shop-directory');
 function quickStops(){
   const targets=directions;
   quick.replaceChildren();
-  const intro=document.createElement('strong');intro.textContent='歩いて行く　・　'+(venue?.title||area.title);
+  const intro=document.createElement('strong');intro.textContent=(venue?.title||area.title)+'で行き先を選ぶ';
   quick.append(intro);
-  if(!venue) {
-    const canal=areaId!=='canal';
-    const ferry=document.createElement('a');
-    ferry.href=doorURL(canal?'street.waterside':'street.waterfront',canal);
-    ferry.textContent=canal?'運河へ ↗':'街へ ↗';
-    quick.append(ferry);
-  }
   for(const [id,p] of targets){
     const button=document.createElement('button');
     button.type='button';
-    button.textContent=id==='tower'?'マンション':p.label.replace('中央大通り・乗り物のショップ','中央大通り');
+    button.textContent=({tower:'マンション',shops:'ショップ前',avenue:'中央大通り'})[id]||p.label;
     button.dataset.stop=id;button.dataset.headTo=id;
     button.addEventListener('click',()=>{
       destinations.open=false;
@@ -297,6 +326,7 @@ function quickStops(){
     });
     quick.append(button);
   }
+  quick.append(shopDoor);
 }
 const mapLabels={
   tower:'マンション',shops:'お店',gate:'時空の門',park:'公園',waterfront:'デッキ',
@@ -332,14 +362,14 @@ function renderLocations() {
   for(const [label,place,canal] of [
     ['運河の広場','street.waterside',true],['遊園地','fair.wheel',true],['コンビニ','market.snacks',true],
     ['水鏡の屋敷','manor.plaque',true],['水辺のカフェ','cafe.counter',false],['遊具広場','playground.swing',false],
+    ['水辺のデッキ','street.waterfront',false],['水辺の公園','park.bench',false],
   ]){
     const link=document.createElement('a');
     link.textContent=label;link.href=doorURL(place,canal);shortcuts.append(link);
   }
   const heading=document.createElement('strong');heading.textContent='魔法の扉でひとっとび';
   direct.append(heading,shortcuts);
-  for(const [label,href] of [['参加するには','../../../#join'],['天文台で遊ぶ','../../../observatory/'],['企画の広場へ','../../../#events'],['ハロウィンの作家街へ','../town/?arrival=future-gate'],['マンションへ','../../../tower/?from=diorama'],['ハロウィンの宮殿へ','../?theme=halloween'],['思い出アルバム','../../../#album']]){
-    if(href.includes('tower/')&&guide.querySelector('[data-head-to="tower"]'))continue;
+  for(const [label,href] of [['黄金世代の広場へ','../../../#flags'],['マンションへ','../../../tower/?from=diorama'],['天文台で遊ぶ','../../../observatory/'],['企画の広場へ','../../../#events'],['思い出アルバム','../../../#album'],['ハロウィンの作家街へ','../town/?arrival=future-gate'],['ハロウィンの宮殿へ','../?theme=halloween']]){
     const link=document.createElement('a');
     link.textContent=label;
     link.href=href;
@@ -350,7 +380,7 @@ function renderLocations() {
 let lastLabelFrame='';
 function placeSigns(width,height) {
   const {x,y,scale}=camera;
-  const frame=[width,height,x|0,y|0,scale,position[0]|0,position[1]|0,nearby].join(':');
+  const frame=[width,height,x|0,y|0,scale,position[0]|0,position[1]|0,nearby,overview,view.dataset.target].join(':');
   if(lastLabelFrame===frame)return;
   lastLabelFrame=frame;
   const header=el('overview-title');
@@ -372,7 +402,16 @@ function placeSigns(width,height) {
   }
   const pins=Array.from(controls.children);
   const sizes=pins.map(pin=>[pin.offsetWidth,pin.offsetHeight]);
-  for(const [index,pin] of pins.entries()){
+  // Keep the walking view clear. The overview and the guide show the full map.
+  let remaining=overview?pins.length:width<600?2:4;
+  const ordered=[...pins.keys()];
+  if(!overview)ordered.sort((a,b)=>distance(position,directions[a][1].point)-distance(position,directions[b][1].point));
+  for(const index of ordered){
+    const pin=pins[index];
+    if(!overview&&(!remaining||pin.classList.contains('near')||
+        (view.dataset.target&&!pin.classList.contains('bound')))){
+      pin.style.visibility='hidden';continue;
+    }
     const [w,h]=sizes[index],{sign}=directions[index][1];
     const cx=x+sign[0]*scale,cy=y+sign[1]*scale;
     let visible=false;
@@ -397,7 +436,7 @@ function placeSigns(width,height) {
           leader.style.top=drop>0?'100%':'auto';
           leader.style.bottom=drop>0?'auto':'100%';
         }
-        visible=true;break;
+        visible=true;remaining--;break;
       }
     }
     pin.style.visibility=visible?'':'hidden';
@@ -730,7 +769,7 @@ function changeVenue(id, districtArrival) {
   }
   const leave=el('leave-venue');
   leave.hidden=!venue;
-  el('shop-directory').hidden=Boolean(venue);
+  shopDoor.hidden=Boolean(venue);
   leave.textContent=venue?.parent==='manor' ? '← 屋敷の外に戻る' : venue?.parent ? '← 公園に戻る' : '← 街に戻る';
   el('district-title').textContent=venue?.title ?? area.title;
   view.setAttribute('aria-label',`${venue?.title ?? area.title}。方向パッド、矢印キー、床のタップで歩けます。`);
@@ -760,7 +799,7 @@ function enterVenue(id) {
 }
 
 const shops=el('shop-dialog');
-el('shop-directory').addEventListener('click',()=>{
+shopDoor.addEventListener('click',()=>{
   destinations.open=false;
   shops.querySelector('img').src='./assets/shopfronts.webp';
   stopWalking();shops.showModal();
@@ -935,6 +974,7 @@ el('end-motion').addEventListener('click',()=>{
   pump.disabled=true;
 });
 el('close-map').addEventListener('click',()=>{destinations.open=false;view.focus({preventScroll:true});});
+el('stars-open').addEventListener('click',()=>{destinations.open=false;stopWalking();});
 document.addEventListener('pointerdown',event=>{
   if(destinations.open&&!destinations.contains(event.target)&&!view.contains(event.target))destinations.open=false;
 });
@@ -964,8 +1004,18 @@ root.addEventListener('keydown',event=>{
     openPlace();
   }
 });
+const guideButtons=guide.querySelectorAll('.guide-pages [aria-controls]');
+function showGuide(id){
+  for(const button of guideButtons){
+    const page=el(button.getAttribute('aria-controls'));
+    page.hidden=page.id!==id;
+    button.setAttribute('aria-pressed',String(!page.hidden));
+  }
+  guide.scrollTop=0;
+}
+for(const button of guideButtons)button.addEventListener('click',()=>showGuide(button.getAttribute('aria-controls')));
 destinations.addEventListener('toggle',()=>{
-  if(destinations.open){stopWalking();guide.scrollTop=0;}
+  if(destinations.open){stopWalking();showGuide(root.dataset.walkerState==='error'?'city-info':'walking-guide');}
 });
 el('camera').addEventListener('click',()=>setCamera(!overview));
 el('lighting').addEventListener('click',()=>setLighting({auto:'dusk',dusk:'night',night:'auto'}[lighting]));

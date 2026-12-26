@@ -1,10 +1,12 @@
-import {roster, completeRoster, room} from './people.js?v=3';
+import {entry} from './entry.js?v=1';
+import {shelfFor} from './shelf.js';
+import {roster, completeRoster, room} from './people.js?v=4';
 import {festival} from './events.js?v=4';
-import {life} from './garden.js';
-import {library} from './gazette.js';
+import {life} from './garden.js?v=2';
+import {library} from './gazette.js?v=2';
 import {areas, portrait, postcard, diary, download} from './album.js?v=4';
-import {community} from './participate.js?v=5';
-import {bindMap,city} from './map.js?v=4';
+import {community} from './participate.js?v=6';
+import {bindMap,city} from './map.js?v=5';
 
 const trip = window.AtelierJourney;
 const $ = selector => document.querySelector(selector);
@@ -221,13 +223,13 @@ function detail(person) {
   const heading=make('div','','tip');
   heading.append(face(person),make('h3',person.name));
   const options=make('div','','set routeLinks');
-  options.append(link('マンション・'+person.number+'号室へ　→',room(person.room),'gold'));
+  if(person.avatar)options.append(action('記事からコラボ絵をつくる',()=>window.AtelierCreate.collab({person,place:'黄金世代の広場',image:'journey/square.webp',scene:'黄金の旗の下で、二人が一冊の本を開く。'}),'gold'));
+  options.append(link('マンション・'+person.number+'号室へ　→',room(person.room)));
   options.append(link('noteプロフィール ↗','https://note.com/'+person.id));
   content.append(heading,options);
   const shelf=make('section','','bookshelf');
   shelf.append(hint('本棚を開いています…'));content.append(shelf);
-  fetch('tower/published/rooms/'+person.room+'.json',{credentials:'omit',signal:AbortSignal.timeout(7000)})
-    .then(r=>r.json()).then(data=>{
+  shelfFor(person).then(data=>{
       if(!shelf.isConnected||data.noteId!==person.id)return;
       shelf.replaceChildren();
       if(person.title)shelf.append(make('h3',person.title));
@@ -372,16 +374,28 @@ function openGazette(){
   history.replaceState(null,'','#gazette');
   $('#gazette').scrollIntoView();
 }
-$('#showGazette').onclick=openGazette;
 function menu() {
   show('menu','街の案内');
-  const routes=make('div','','set');
-  routes.append(action('窓辺の温室と宝物',()=>go('garden')),action('コミュ障ツールと大会記事',()=>go('koc')),link('ハロウィンの作家街で花火を上げる',gallery+'town/?area=creators'),action('企画の本棚',openGazette));
-  routes.append(action('通常版の紹介',()=>go('about')),action('企画の広場',()=>go('events')),link('星灯りの天文台','observatory/'),action('ホーム画面に追加',()=>window.AtelierNav.install()),link('無名S note を開く ↗','https://note.com/ss_yr'));
-  routes.append(action('入居と参加方法',()=>go('join')),action('黄金世代の広場',()=>go('flags')),action('街の地図をひらく',openCity),action('街の住人からの手紙',()=>go('letter')),action('街で使う名前とアバター',()=>go('profile')),action('思い出アルバム',()=>go('album')),action('作者・部屋を探す',()=>go('people')));
-  for (const a of document.querySelectorAll('.places a')) routes.append(link(a.querySelector('strong').textContent+'　→',a.href));
-  routes.append(link('水辺のカフェ',district+'?spot=cafe.counter'),link('地下駐車場','tower/?space=parking'),link('イラスト作成ツール','halloween/'),link('共同マガジン 魔法の入口 ↗','https://note.com/ss_yr/m/m642b82518aeb'),link('AI CREATIVE WORKS SELECT ↗','https://mumei-s.github.io/ai-creative-works-select/'));
-  content.append(routes);
+  const page=(name,id)=>action(name,()=>go(id));
+  function group(title,...items){
+    const fold=make('details','','menuFold');
+    const row=make('div','','menuRows');row.append(...items);
+    fold.append(make('summary',title),row);
+    content.append(fold);
+    fold.ontoggle=()=>{if(fold.open)for(const other of content.querySelectorAll('details'))if(other!==fold)other.open=false};
+    return fold;
+  }
+  group('参加する・つくる',page('黄金世代の広場','flags'),page('入居の準備・パネルの共有','resident'),
+    page('参加方法','join'),page('通常版の紹介','about'),page('コラボ相手を探す','people'),
+    action('記事・イラスト・サムネ',()=>window.AtelierCreate.open()),link('イラスト作成ツール','halloween/'),page('街で使う名前','profile')).open=true;
+  group('街を歩く',action('街の地図',openCity),link('マンション','tower/'),link('運河の街',district),link('水辺のカフェ',district+'?spot=cafe.counter'),
+    link('遊園地',district+'?area=canal&spot=fair.wheel'),link('地下駐車場','tower/?space=parking'),link('作品の宮殿',gallery+'?theme=normal'),
+    link('ハロウィンの作家街',gallery+'town/?area=creators'),link('ハロウィン展示',gallery+'?theme=halloween'),link('宮殿の地下',gallery+'maze/?return=theatre'));
+  group('企画・本棚・お楽しみ',action('企画の本棚',openGazette),page('企画一覧','events'),page('コミュ障ツール','koc'),page('共同マガジン','magazine'),
+    link('AI CREATIVE WORKS ↗','https://mumei-s.github.io/ai-creative-works-select/'),link('星灯りの天文台','observatory/'),page('窓辺の温室','garden'),page('街の手紙','letter'),page('思い出アルバム','album'));
+  const dock=make('div','','menuRows');
+  dock.append(action('ホーム画面に追加',()=>window.AtelierNav.install()),link('無名S note ↗','https://note.com/ss_yr'));
+  content.append(dock);
 }
 function openCity() {
   close(false);
@@ -443,15 +457,29 @@ for (let i=0;i<30;i++) {
 refresh();
 if (location.hash) route();
 ready.then(()=>{
-  neighbors();updateBooks();
+  neighbors();near($('#todayBook'),updateBooks);
   if (currentPanel==='letter') letter();
 });
 
-const guide=$('.hostExample');
-const guestAvatar=trip.profile();
-if(!guestAvatar.guest){
-  $('#avatarGuide small').textContent='登録したアバターで街を歩けます';
+entry($('#start-here'),{primary:true});
+function near(node,load){
+  if(!window.IntersectionObserver){load();return}
+  const watch=new IntersectionObserver(rows=>{if(rows.some(r=>r.isIntersecting)){watch.disconnect();load()}},{rootMargin:'80px'});
+  watch.observe(node);
 }
-if(guestAvatar.avatar)void portrait(guide,guestAvatar);
-$('#makeWork').onclick=()=>window.AtelierCreate.open();
+function revealPictures(box){
+  for(const img of box.querySelectorAll('img[data-src]')){img.src=img.dataset.src;delete img.dataset.src;}
+}
+near($('#atlas'),()=>revealPictures($('#atlas')));
+for(const button of document.querySelectorAll('[data-map]'))button.addEventListener('click',()=>revealPictures($('#atlas')));
+near($('#gazette'),()=>revealPictures($('.editions > :not([hidden])')));
+for(const button of document.querySelectorAll('[data-shelf]')){
+  button.onclick=()=>{
+    for(const node of document.querySelectorAll('[data-shelf]'))node.setAttribute('aria-pressed',String(node===button));
+    for(const shelf of document.querySelectorAll('.editions > div')){
+      shelf.hidden=shelf.id!==button.dataset.shelf;
+      if(!shelf.hidden)revealPictures(shelf);
+    }
+  };
+}
 $('#createFromCity').onclick=()=>window.AtelierCreate.open({place:'星灯りの運河',image:'journey/atlas.webp',scene:'時計塔と街の運河。金色の灯りを映す水の中に、もう一つの街が見える。'});

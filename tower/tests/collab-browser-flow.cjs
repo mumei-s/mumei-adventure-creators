@@ -1,0 +1,82 @@
+const assert=require('node:assert/strict');
+const {readFile}=require('node:fs/promises');
+const {chromium}=require('playwright');
+const site=process.env.ATELIER_TEST_URL||'http://127.0.0.1:4173/';
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox']});
+  try{
+    const ctx=await browser.newContext({viewport:{width:344,height:768},isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+    await ctx.grantPermissions(['clipboard-read','clipboard-write']);
+    const p=await ctx.newPage(),network=[],errors=[];
+    ctx.setDefaultTimeout(14500);
+    p.on('pageerror',e=>errors.push(e.stack));
+    p.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
+    await ctx.route('https://**',r=>r.abort());
+    await p.goto(site);
+    await p.waitForSelector('#neighbors .neighbor');
+    assert.equal(await p.locator('#atlas :is(a,button):visible').count(),3);
+    assert.equal(network.some(url=>url.includes('collab.js')),false);
+    const form=p.locator('#start-here form');
+    await form.locator('input').fill('https://note.com/somebody/n/n012345678901');
+    await form.locator('button').tap();
+    await form.locator('[role=alert]').waitFor();
+    assert.equal(p.url(),site);
+    assert.equal(network.some(url=>url.includes('somebody')),false);
+    await p.tap('.magicDoor');
+    const peer=p.locator('#neighbors .neighbor').filter({hasText:'カモミール'});
+    await peer.tap();
+    const source=await p.locator('.bookshelf .bookSpine').first().getAttribute('href');
+    const reads=network.filter(url=>url.includes('/published/rooms/')).length;
+    await p.locator('#content').getByRole('button',{name:'記事からコラボ絵をつくる'}).tap();
+    const dialog=p.locator('#atelier-maker');
+    const save=dialog.locator('button.gold:enabled');
+    await save.waitFor();
+    assert.equal(await dialog.locator('.cast').textContent(),'カモミール　×　無名Sのアバター');
+    assert.equal(await dialog.locator('.original').getAttribute('href'),source);
+    assert.equal(network.filter(url=>url.includes('/published/rooms/')).length,reads);
+    const readCount=network.length;
+    await dialog.locator('summary').tap();
+    await dialog.locator('.excerpt').fill('桜の木の下で赤い眼鏡を直す。');
+    await dialog.locator('.clues').filter({hasText:'赤い眼鏡'}).waitFor();
+    assert.match(await dialog.locator('.motif').textContent(),/花びら/);
+    await dialog.getByRole('button',{name:'指示文をコピー'}).tap();
+    const result=await p.evaluate(()=>navigator.clipboard.readText());
+    assert.ok(result.includes(source)&&result.includes('桜の木')&&result.includes('黄金世代の広場'));
+    const [file]=await Promise.all([p.waitForEvent('download'),save.tap()]);
+    const png=await readFile(await file.path());
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1920,1080]);
+    await dialog.locator('select').selectOption({index:1});
+    assert.equal(await dialog.locator('.excerpt').inputValue(),'');
+    assert.notEqual(await dialog.locator('.original').getAttribute('href'),source);
+    assert.equal(network.length,readCount);
+    assert.ok(network.every(url=>url.startsWith(site)));
+    for(const [width,height] of [[320,660],[844,390],[720,990],[1366,840]]){
+      await p.setViewportSize({width,height});
+      const overflow=await dialog.locator('main,footer,header,.preview,.painting,.custom').evaluateAll(nodes=>nodes.filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.className));
+      assert.deepEqual(overflow,[],width+'px');
+    }
+    await dialog.locator('.back').tap();
+    assert.ok(await p.locator('#panel').isVisible());
+    await p.setViewportSize({width:320,height:700});
+    await p.goto(new URL('journey/join.html',site).href);
+    await p.locator('input[name=creator]').fill('https://note.com/ss_yr/');
+    await p.tap('button.deskSubmit');
+    await p.waitForSelector('#prompt-dialog[open] #prompt-id');
+    assert.equal(await p.locator('#prompt-id').inputValue(),'ss_yr');
+    await p.goto(new URL('journey/join.html',site).href);
+    await p.evaluate(src=>{
+      const el=document.createElement('iframe');
+      el.src=src;el.width=300;el.height=460;el.style.border='0';document.body.replaceChildren(el);
+    },new URL('journey/join.html',site).href);
+    const frame=p.frameLocator('iframe');
+    await frame.locator('form').waitFor();
+    assert.ok(await frame.locator('body').evaluate(n=>n.scrollWidth<=innerWidth&&n.scrollHeight<=innerHeight));
+    await frame.locator('input').fill('@ss_yr');
+    const [tab]=await Promise.all([ctx.waitForEvent('page'),frame.locator('.deskSubmit').tap()]);
+    await tab.waitForSelector('#prompt-dialog[open] #prompt-id');
+    assert.equal(await tab.locator('#prompt-id').inputValue(),'ss_yr');
+    assert.deepEqual(errors,[]);
+    console.log('PASS direct entry, embedded ID handoff, article selection, local character clues, prompt and 1920x1080 PNG without extra requests');
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

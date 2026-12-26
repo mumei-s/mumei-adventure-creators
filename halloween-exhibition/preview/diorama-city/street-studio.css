@@ -70,20 +70,34 @@
 }
 #district .city-view #camera{top:9px;right:var(--inset)}
 #district #leave-venue{top:9px;left:var(--inset)}
-#district #stars-open{bottom:9px;left:var(--inset);color:#ffe4a9;letter-spacing:normal}
-#district #flower-open{left:auto;right:var(--inset);bottom:9px;transform:none}
+#district #street-journal{
+  display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding-block:10px;
+  border-block:1px solid var(--rim);
+}
+#district #street-journal button{
+  position:static;transform:none;display:flex;align-items:center;justify-content:center;
+  min-width:0;flex:auto;gap:3px;padding:5px;letter-spacing:0;border-radius:10px;
+  font-size:clamp(12px,1vw,14px);color:#ffe4a9;
+}
+#district #street-journal #street-refresh{color:var(--mist)}
 #district #flower-open.full{background:linear-gradient(#fff0c9,#edc279);color:#462d24}
 #district #street-roster {
-  position:absolute;left:50%;transform:translateX(-50%);bottom:9px;margin:0;gap:0;
-  width:min(212px,calc(100% - 238px));padding:0;flex-wrap:nowrap;
+  position:absolute;left:50%;transform:translateX(-50%);bottom:9px;margin:0;gap:4px;
+  width:min(340px,calc(100% - var(--inset) * 2));padding:3px;flex-wrap:nowrap;
+  background:linear-gradient(120deg,#0b2635f5,#142334ef);border-radius:16px;
 }
+#district #street-roster label{gap:0;color:#a6cacf;margin-left:9px}
 #district #street-roster :is(select,button) {
   background:transparent;min-height:38px;border-radius:12px;border:none;
   font-size:13px;color:#f5faff;min-width:0;max-width:none;
 }
 #district #street-roster select{padding:0 0 0 7px;flex:1;width:0;text-overflow:ellipsis}
 #district #street-roster :is(option,optgroup){background:var(--ink);color:white}
-#district #street-roster button{color:var(--mist);padding:0 9px;border-radius:0;border-left:1px solid var(--rim)}
+#district #street-roster button{
+  padding:0 14px;font-weight:650;color:#e7fff6;background:linear-gradient(#285f61,#1b4857);
+  border:1px solid #93e7ce85;
+}
+#district .city-view[data-playing] #street-roster{visibility:hidden}
 #district .city-view[data-playing] .scene-caption{visibility:hidden}
 #district .street-residents .public-walker.passing{opacity:.14}
 #district .city-portal{
@@ -152,7 +166,17 @@
   background:linear-gradient(135deg,#14394a,#112137 60%,#10283a);
 }
 #district #venue-guide>*{min-width:0}
-#district #venue-guide #close-map{position:sticky;top:0;background:#173347;z-index:2;border-radius:0;border:0;border-bottom:1px solid var(--rim);color:var(--sun)}
+#district #venue-guide .guide-pages{
+  position:sticky;top:0;z-index:2;background:#153347;border-bottom:1px solid var(--rim);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 40px;gap:3px;padding:6px 0;
+}
+#district #venue-guide .guide-pages button{color:var(--mist);padding:4px 1px;background:none;border:none}
+#district #venue-guide .guide-pages [aria-pressed=true]{background:#28605e;color:#fffae6;box-shadow:inset 0 0 0 1px #a2ecd68c}
+#district #venue-guide #close-map{font-size:21px;color:var(--sun)}
+#district #venue-guide .guide-page{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+#district #city-info{font-size:14px;line-height:1.7}
+#district #city-info p{margin:0}
+#district #venue-guide #walker-room{white-space:normal}
 #district #venue-guide #quick-stops,#district #direct-guides{
   grid-area:auto;display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;overflow:visible;
 }
@@ -171,10 +195,8 @@
   #district #create-avatar{font-size:12px;gap:3px;padding:5px 6px}
   #create-avatar svg{width:18px}
   #district .bar>.game-routebar :is(button,a),#district [data-game-settings]{font-size:11px;padding-inline:4px}
-  #district .city-view :is(#flower-open,#stars-open,#camera,#leave-venue){font-size:12px;padding-inline:8px}
-  #district #street-roster{width:calc(100% - 190px)}
-  #district #street-roster select{font-size:12px}
-  #district #street-roster button{padding-inline:6px}
+  #district .city-view :is(#camera,#leave-venue){font-size:12px;padding-inline:8px}
+  #district #street-roster button{padding-inline:9px}
   #district .field-actions>button,#district #destination-menu>summary{padding:4px 2px}
   #district:has(#city-world[data-venue]) .scene-caption{max-width:calc(100% - 182px)}
 }
@@ -190,23 +212,25 @@
   #street-create small{display:inline;font-size:11px;margin-left:8px}
   #street-create strong{display:inline}
   #district .scene-caption {top:6px}
-  #district .city-view :is(#flower-open,#stars-open,#camera,#leave-venue,#street-roster){min-height:32px;font-size:12px}
+  #district .city-view :is(#camera,#leave-venue,#street-roster){min-height:32px;font-size:12px}
   #district #street-roster :is(select,button){min-height:32px}
   #district #place-note{bottom:48px}
 }
 #district .city-view[data-camera=walk] .public-walker small{max-width:56px}
 #district #overview-title{font-size:15px}
 #district .scene-caption #place-name:empty{display:none}
-#district #stars-open,#district #flower-open{font-size:12px;padding-inline:9px}
 #district #venue-guide #quick-stops button[data-stop=gate]::before{content:none}
 #district #venue-guide #quick-stops strong{display:block}
-@media(max-width:367px){
-  #district .city-view #stars-open,#district .city-view #flower-open{padding-inline:6px;font-size:11px}
-}
+#district #venue-guide #quick-stops #shop-directory{background:#174451;color:#e6fffa;border-color:#77b9b3}
 #district #venue-guide .tower-visits small{display:block;position:static;width:auto;padding:5px;color:var(--mist);font-size:11px}
 /* Invited events retain a direct return without leaving the street menu open. */
 #district .city-view>.return {
   position:absolute;right:var(--inset);bottom:9px;z-index:6;min-height:40px;
   padding:0 13px;background:#243545f2;border-radius:14px;border:1px solid #deb87d;color:#ffe8af;
 }
-#district .city-view:has(#flower-open:not([hidden]))>.return{bottom:57px}
+@media(max-width:590px){
+  #district .city-view:has(>.return) #street-roster{left:var(--inset);transform:none;width:calc(100% - 116px - var(--inset) * 2)}
+  #district .city-view:has(>.return) #street-roster label{font-size:0;margin:0}
+  #district .city-view:has(>.return) #street-roster button{padding-inline:5px;font-size:12px}
+  #district .city-view>.return{padding-inline:8px;font-size:13px;min-height:46px}
+}

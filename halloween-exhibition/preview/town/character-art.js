@@ -1,5 +1,6 @@
 import {loadTravelerAtlas} from './traveler-art.js';
-import {creatorHomeProfile} from './creator-home-profile.js?v=20261019-homes1';
+import {getCreatorHome} from './creator-homes.js';
+import {creatorHomeProfile,articleCast} from './creator-home-profile.js?v=20261019-homes1';
 import {fetchStartupJSON,loadRequiredCharacters} from '../maze/startup-assets.js?v=20261017-startup1';
 import {createCharacterAssets,scaledCharacterLayout,characterSprite,compileCharacterRoster,compileCompanions,CREATOR_FICTION_NOTICE,noteArticleURL} from '../maze/creator-runtime.js?v=20261017-startup1';
 import {createDistanceTrail} from '../maze/movement-runtime.js?v=20261017-review1';
@@ -70,5 +71,11 @@ export function createTownCharacterArt({onState=()=>{},fetcher,signal,loadMonste
   const layout=MONSTER_MOTION_DATA[id];if(!layout)return false;if(art.images[id])return true;if(pending.has(id))return pending.get(id);
   const promise=(async()=>{try{const image=await loadMonsterImage(new URL(layout.src,new URL('../maze/',import.meta.url)).href,{timeout:10000});if(destroyed)return false;if(image.width!==layout.width||image.height!==layout.height)throw Error('Monster image dimensions do not match the approved layout');art.monsterLayouts[id]=layout;art.images[id]=motionSprite(image,layout,{motion:false});art.version++;onState('monster-ready');return true;}catch{return false;}finally{pending.delete(id);}})();pending.set(id,promise);return promise;
  }
- return {art,ready,startEnhancements,creatorPage:creatorId=>creatorHomeProfile(archive,creatorId,roster?.year),companionActors,visitorActors,visitors,visitor,nearbyVisitor,reachableVisitor,isHomeResidentVisible,fictionNotice:CREATOR_FICTION_NOTICE,retryVisitors(){assets.retry();selectionAt=-1;},ensureMonster,ensureBattleScenery,destroy(){destroyed=true;assets.dispose();art.rigs.destroy();pending.clear();trail.reset();},status:()=>assets.status()};
+ function creatorPage(creatorId){
+  const page=creatorHomeProfile(archive,creatorId,roster?.year);
+  const home=getCreatorHome(creatorId);
+  if(page&&home)page.roomDescription=getTownMap(home.interiorId).description;
+  return page;
+ }
+ return {art,ready,startEnhancements,collabCast:(person,work,characterId)=>articleCast(roster,person,work,characterId),creatorPage,companionActors,visitorActors,visitors,visitor,nearbyVisitor,reachableVisitor,isHomeResidentVisible,fictionNotice:CREATOR_FICTION_NOTICE,retryVisitors(){assets.retry();selectionAt=-1;},ensureMonster,ensureBattleScenery,destroy(){destroyed=true;assets.dispose();art.rigs.destroy();pending.clear();trail.reset();},status:()=>assets.status()};
 }

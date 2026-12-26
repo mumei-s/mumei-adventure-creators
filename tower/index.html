@@ -15,7 +15,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://slamzhgsawfnmwlejgqp.supabase.co; img-src 'self' data: blob: https://assets.st-note.com https://slamzhgsawfnmwlejgqp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Atelier Tower｜無名S note</title>
   <link rel="stylesheet" href="./style.css?v=20261223-doorway">
-  <link rel="stylesheet" href="./resident-talk.css?v=community1">
+  <link rel="stylesheet" href="./resident-talk.css?v=20261226-collab">
   <link rel="stylesheet" href="./world.css?v=20261223-doorway">
   <link rel="stylesheet" href="./prompt-play.css?v=3">
   <link rel="stylesheet" href="./shared-spaces.css?v=20261121-garage-lines">
@@ -25,26 +25,21 @@
   <link rel="stylesheet" href="./tower-lights.css?v=20261223-1">
   <link rel="stylesheet" href="./night-tour.css?v=20261223-1">
   <link rel="stylesheet" href="./lightworks.css?v=20261225-studios">
-  <link rel="stylesheet" href="./studios.css?v=20261225-guest">
-  <script defer src="../atelier-create.js?v=2"></script>
+  <link rel="stylesheet" href="./studios.css?v=20261226-collab">
+  <script defer src="../atelier-create.js?v=3"></script>
   <script src="../journey.js?v=20261225-2"></script>
-  <script type="module" src="./app.js?v=20261225-guest"></script>
+  <script type="module" src="./app.js?v=20261226-collab"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
 <script src="../journey/nav.js?v=2"></script><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body id="top">
   <a href="#main" class="skip">本文へ</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="./" aria-label="Atelier Tower トップ">
+      <a class="brand" href="../" aria-label="魔法の入口へ戻る">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="brand-name">Atelier Tower<span>無名S note</span></span>
+        <span class="brand-name">Atelier Tower<span>← 魔法の入口</span></span>
       </a>
       <nav aria-label="メイン">
-        <a class="nav-item return-door" href="../">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M3 21h18M5 21V10a7 7 0 0 1 14 0v11M8 21V10a4 4 0 0 1 8 0v11"/><circle cx="13" cy="15" r=".6"/></svg>
-          魔法の入口</a>
-        <a class="nav-item" href="../#album">思い出アルバム</a>
-        <a class="nav-item nav-town" href="../halloween-exhibition/preview/diorama-city/?arrival=tower">近未来街区 <span aria-hidden="true">↗</span></a>
         <button type="button" class="button outline header-key" id="my-room">自分の部屋</button>
         <button type="button" data-game-settings>設定</button>
       </nav>
@@ -56,14 +51,19 @@
       <img class="sky-mural" src="./assets/clockwork-city.webp" width="1672" height="941" fetchpriority="high" alt="">
       <div class="fireflies" aria-hidden="true"></div>
       <div class="night-intro">
-        <a class="observatory-sign" href="../observatory/"><span aria-hidden="true">✦</span> 星灯りの天文台 <span aria-hidden="true">↗</span></a>
         <div class="night-caption">
-          <p>ATELIER TOWER</p>
+          <p>2026下半期 <b>黄金世代</b></p>
           <h1 id="hero-title">星灯りの<br>マンション</h1>
-          <p>見学は無名Sのアバターで。<br>入居すると、自分の姿で街を歩けます。</p>
-          <a class="button primary" id="tower-avatar" href="#prompt-play"><svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="12" r="5"/><path d="M4 28v-3a10 7 0 0 1 20 0v3zM24 3l1.5 4.5L30 9l-4.5 1.5L24 15l-1.5-4.5L18 9l4.5-1.5Z"/></svg>アバターと部屋をつくる　›</a>
-          <a class="button outline" id="explore-tower" href="#floors">住人・部屋を探す　↓</a>
-          <a class="button outline" href="#move-in">入居の手順を見る</a>
+          <p>どの世代も住める、プロンプトの街。<br>部屋に記事を飾って、住人とコラボしよう。</p>
+          <form id="quick-move" aria-label="入居の準備">
+            <label for="quick-id">あなたのnote ID</label>
+            <input id="quick-id" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="200" placeholder="ID または noteのプロフィールURL" enterkeyhint="go">
+            <button class="button primary" id="tower-avatar" type="submit"><svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="12" r="5"/><path d="M4 28v-3a10 7 0 0 1 20 0v3zM24 3l1.5 4.5L30 9l-4.5 1.5L24 15l-1.5-4.5L18 9l4.5-1.5Z"/></svg>アバターと部屋をつくる　›</button>
+          </form>
+          <div class="entry-links">
+            <a id="explore-tower" href="#floors">住人の部屋へ ↓</a>
+            <a href="#move-in">入居の手順を見る</a>
+          </div>
         </div>
       </div>
       <div class="night-facade" id="tower-view" role="group" aria-label="12階のマンション。階を選ぶか、光る窓から住人の部屋へ">
@@ -93,6 +93,8 @@
         <button type="button" id="showroom">見学室をのぞく</button>
         <a href="#spaces">共用部へ</a>
         <a href="#cutaway">全館の断面図</a>
+        <a href="../observatory/">星灯りの天文台 ↗</a>
+        <a href="../#album">思い出アルバム</a>
         <a href="../#events">企画一覧へ ↗</a>
       </nav>
     </section>
@@ -119,7 +121,7 @@
       <div class="welcome-desk">
         <p class="hero-kicker">CHECK IN</p>
         <h2 id="move-in-title">自分の部屋をひらく</h2>
-        <p>2026下半期世代の仲間も、ほかの世代のクリエイターも。入居すると、毎日替わる街のおすすめと部屋の本棚から、あなたの記事に出会えます。</p>
+        <p>2026下半期の黄金世代と、すべてのクリエイターへ。入居すると、毎日替わるおすすめや部屋の本棚から、訪れた人があなたの記事を読めます。見学は無名Sのアバターでどうぞ。</p>
         <div class="desk-actions">
           <button type="button" class="button primary" id="open-prompt">入居する</button>
           <a class="button outline" href="#prompt-import">画像２枚がある方</a>

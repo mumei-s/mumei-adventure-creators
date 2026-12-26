@@ -6,7 +6,8 @@ import { facilityFloors, facilityActorHeight } from './facility-floors.js?v=2026
 import { visitor, residentTraveler, hasRoomKey, avatarImageUrl } from './avatar-travel.js?v=20261225-guest';
 import { autoResidentWalker } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261225-guest';
 
-import { bindStudio } from './atelier-scenes.js';
+import { bindStudio } from './atelier-scenes.js?v=20261226-collab';
+import { talkToResident } from './resident-talk.js?v=20261226-collab';
 import { bindLamp, paintDirectory, rotatingGuests } from './lightworks.js?v=20261224-lights';
 import { vehicleStudio } from './vehicle-studio.js?v=20261119-scene';
 
@@ -44,7 +45,8 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
   const nav=document.getElementById('shared-nav');
   const doors=document.getElementById('entrance-doors');
   let controller, current='', doorTimer=0, facilities=[], session=null;
-  const savedVersions=new Map();
+  const savedVersions=new Map(),pendingUpdates=new Map();
+  let facilitiesLoaded=false, facilitiesRequest=null;
   const announce=text=>{message.textContent=text;};
   const levelFor=id=>id==='sky'?(getCatalog()?.floors??12)+1:id==='owner'?(getCatalog()?.floors??12)+2:sharedSpaces[id].floor;
   const facilitySpaces=['concierge','parking','parkingTower','bicycle','motorcycle','boiler'];
@@ -89,9 +91,35 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       avatarMode:room.design.avatarMode,avatarVersion:room.avatarVersion,avatarName:room.design.avatarName,world:room.design.world,photo:room.profile.photo,
       engineer:room.design.engineer===true,manager:room.design.manager===true,transport:room.design.transport??{}};
     // A request begun before this write may still return its older public snapshot.
-    if(session?.updates)session.updates.set(room.id,person);
+    if(facilitiesRequest)pendingUpdates.set(room.id,person);
     facilities=facilities.filter(item=>item.id!==room.id).concat(person);
     session?.refresh?.();
+  }
+  // Finish caching even if the visitor is in the lift when the response arrives.
+  function readFacilities(){
+    if(facilitiesRequest)return facilitiesRequest;
+    facilitiesRequest=loadFacilities().then(data=>{
+      if(!Array.isArray(data.residents))throw new Error('invalid_facilities');
+      const merged=new Map(data.residents.map(person=>[person.id,person]));
+      for(const local of facilities){
+        if(!savedVersions.has(local.id))continue;
+        if((merged.get(local.id)?.version??0)<savedVersions.get(local.id))merged.set(local.id,local);
+        else savedVersions.delete(local.id);
+      }
+      for(const local of pendingUpdates.values())merged.set(local.id,local);
+      facilities=[...merged.values()];
+      facilitiesLoaded=true;
+    }).finally(()=>{
+      facilitiesRequest=null;
+      pendingUpdates.clear();
+    });
+    return facilitiesRequest;
+  }
+  function meetResident(room,id){
+    const space=sharedSpaces[id];
+    const visit=()=>{hideSpace();visitRoom(room.id);};
+    talkToResident(room,{parent:dialog,visit,place:space.title,scene:space.scene,
+      image:new URL('./assets/'+space.image+'.webp',import.meta.url).href});
   }
   function guests(stage) {
     const lounge=make('section','lounge-directory');
@@ -107,7 +135,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const next=action('次へ ›',()=>{start+=capacity;paint();});
     tools.append(make('strong','','住人の部屋へ'),count);
     pages.append(back,next);
-    lounge.append(tools,search,links,pages);details.prepend(lounge);
+    lounge.append(tools,make('p','guest-tip','人物をタップすると、会話やコラボ絵を楽しめます。'),search,links,pages);details.prepend(lounge);
     const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/号室|[\s@]/g,'');
     const id=stage.dataset.space;
     const floor=facilityFloors[id];
@@ -137,8 +165,8 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         links.append(link);
         if(!room.avatarVersion&&!room.photo)return;
         if(!lastPlayer&&avatarImageUrl(room.id,room.avatarVersion)===visitor.source)return;
-        const guest=action('',visit,'lounge-guest');
-        guest.setAttribute('aria-label',number+'号室 '+label+'を訪ねる');
+        const guest=action('',()=>meetResident(room,id),'lounge-guest');
+        guest.setAttribute('aria-label',number+'号室 '+label+'に話しかける');
         guest.title=link.title;
         guest.addEventListener('pointerdown',event=>event.stopPropagation());
         const [u,v]=floor.guests[positions[index]],height=facilityActorHeight(floor,v);
@@ -259,6 +287,18 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       page=(page%pageCount+pageCount)%pageCount;pages.hidden=pageCount===1;
       pageText.textContent=(page+1)+' / '+pageCount+' 班';
       people.set(others.slice(page*waypoints.length,(page+1)*waypoints.length));
+      for(const walker of stage.querySelectorAll('.public-walker')){
+        const room=getCatalog()?.rooms.find(item=>item.id===walker.dataset.resident);
+        if(!room || walker.hasAttribute('role'))continue;
+        walker.setAttribute('role','button');
+        walker.setAttribute('aria-label',(room.avatarName||room.name||room.noteId)+'に話しかける');
+        walker.tabIndex=0;
+        walker.addEventListener('pointerdown',event=>event.stopPropagation());
+        walker.addEventListener('click',event=>{event.stopPropagation();meetResident(room,view.id);});
+        walker.addEventListener('keydown',event=>{
+          if(event.key==='Enter'||event.key===' '){event.preventDefault();walker.click();}
+        });
+      }
       const self=stage.querySelector('.world-resident');let badge=self.querySelector('.role-self');
       if(members.some(person=>person.id===playerId)){
         if(!badge)self.append(make('small','role-self',manager?'管理人 · あなた':'技術部 · あなた'));
@@ -284,7 +324,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       members=facilities.filter(person=>person[role]).sort((a,b)=>a.slot-b.slot).map(person=>({...byId.get(person.id),...person,
         appearanceReady:byId.has(person.id)||Boolean(person.avatarMode||person.avatarVersion||person.photo)}));
       const names=members.map(person=>person.name||person.noteId).join('、');
-      roster.textContent=spec.title+' · '+(ready?(manager?members.length+' / 5人':members.length+'人')+'　'+(names||'参加者募集中'):view.facilityStatus==='error'?'名簿を再確認しています':'名簿を確認中…');
+      roster.textContent=spec.title+' · '+(ready?(manager?members.length+' / 5人':members.length+'人')+'　'+(names||'参加者募集中'):view.facilityStatus==='error'?'名簿の取得に失敗しました':'名簿を確認中…');
       const playerId=getActor()?.id;
       const signature=JSON.stringify([playerId,members]);
       if(signature!==last){last=signature;paint();}
@@ -518,7 +558,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
           const show=action('実景で見る・拡大',()=>enlarge(entry),'bay-view');show.dataset.slot=slot;
           show.setAttribute('aria-label',number+'号室の'+kinds[vehicleKind]+'を実景で見る・拡大');
           bay.append(img,make('span','vehicle-owner',entry.name),show);
-        }else bay.append(make('span','muted',!catalog?'入居状況確認中':!room?'空室':view.facilityStatus==='ready'?'車両未登録':'車両確認中'));
+        }else bay.append(make('span','muted',!catalog?'入居状況確認中':!room?'空室':view.facilityStatus==='ready'?'車両未登録':view.facilityStatus==='error'?'車両情報なし':'車両確認中'));
         list.append(bay);
       }
       paintVehicles();
@@ -580,17 +620,8 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const onTraveler=actor=>{if(actor.id && view===session){illustrate.updateActor(actor);view.refresh?.();}};
     const scene=roomStage(room,visitor.source,{traveler:traveler || visitor,loadTraveler,onTraveler,signal:controller.signal,inputRoot:dialog,preparedInterior:view.interior});
     const stage=scene.querySelector('.world-stage');stage.classList.add('shared-stage');stage.dataset.space=id;
+    view.facilityStatus=facilitiesLoaded?'ready':'loading';
     details.replaceChildren(make('p','',space.note));
-    if (id==='lobby'||id==='sky'||id==='owner') {
-      const places=make('nav','lounge-routes');
-      places.setAttribute('aria-label','夜の行き先');
-      const stars=make('a','observatory-link','✦ 星灯りの天文台へ ↗');
-      stars.href='../observatory/';
-      const events=make('a','events-link','企画一覧へ ↗');
-      events.href='../#events';
-      places.append(stars,events);
-      details.prepend(places);
-    }
     const controls=scene.querySelector('.world-control-dock');
     dock.hidden=false;dock.replaceChildren(controls);content.replaceChildren(scene);
 
@@ -613,36 +644,29 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       registration.focus({preventScroll:true});registration.scrollIntoView({block:'center'});
     }
     if(facilitySpaces.includes(id)){
-      let pending=false,scheduled=0,lastStarted=-Infinity;
-      const waitMs=20000,signal=controller.signal;
-      const active=()=>dialog.open&&!document.hidden&&!document.prerendering&&!signal.aborted&&session===view;
-      const cancelScheduled=()=>{if(scheduled){clearTimeout(scheduled);scheduled=0;}};
-      view.syncFacilities=()=>{
-        cancelScheduled();
-        if(!active()||pending)return;
-        const remaining=waitMs-(performance.now()-lastStarted);
-        if(remaining>0){scheduled=setTimeout(view.syncFacilities,remaining);return;}
-        pending=true;lastStarted=performance.now();view.updates.clear();
-        return loadFacilities().then(data=>{
-        if(view!==session||signal.aborted)return;
-        if(!Array.isArray(data.residents))throw new Error('invalid_facilities');
-        const merged=new Map(data.residents.map(person=>[person.id,person]));
-        for(const local of facilities){
-          if(savedVersions.has(local.id)&&(merged.get(local.id)?.version??0)<savedVersions.get(local.id))merged.set(local.id,local);
-          else if((merged.get(local.id)?.version??0)>=savedVersions.get(local.id))savedVersions.delete(local.id);
+      // A single snapshot serves every floor until the visitor asks for a refresh.
+      const signal=controller.signal;
+      const refresh=action('駐車区画・名簿を更新',()=>view.syncFacilities(),'quiet facility-refresh');
+      details.append(refresh);
+      view.syncFacilities=async()=>{
+        if(view!==session||signal.aborted||refresh.disabled)return;
+        refresh.disabled=true;
+        try{
+          await readFacilities();
+          if(view!==session||signal.aborted)return;
+          view.facilityStatus='ready';
+          view.refresh?.();
+          refresh.textContent='駐車区画・名簿を更新';
+        }catch{
+          if(view!==session||signal.aborted)return;
+          view.facilityStatus=facilitiesLoaded?'ready':'error';
+          view.refresh?.();
+          refresh.textContent='更新できませんでした。もう一度試す';
+        }finally{
+          refresh.disabled=false;
         }
-        for(const local of view.updates.values())merged.set(local.id,local);
-        facilities=[...merged.values()];
-        view.facilityStatus='ready';view.refresh?.();
-      }).catch(()=>{if(view===session&&!signal.aborted){view.facilityStatus='error';view.refresh?.();announce('駐車区画・技術部の情報を取得できませんでした。しばらくすると自動で再試行します。');}}).finally(()=>{
-        pending=false;
-        if(active())scheduled=setTimeout(view.syncFacilities,Math.max(0,waitMs-(performance.now()-lastStarted)));
-      });
       };
-      document.addEventListener('visibilitychange',view.syncFacilities,{signal});
-      window.addEventListener('focus',view.syncFacilities,{signal});
-      signal.addEventListener('abort',cancelScheduled,{once:true});
-      void view.syncFacilities();
+      if(!facilitiesLoaded || facilitiesRequest)void view.syncFacilities();
     }
     const create=action('ここでイラスト・note記事をつくる',()=>{
       const actor=getActor();
@@ -654,12 +678,15 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     });
     details.append(create);
     bindStudio({id,space,stage,controls,details,nav});
-    const album=make('a','button outline','思い出アルバム →');
-    album.href='../#album';
-    details.append(album);
-    const entranceLink=make('a','quiet','魔法の入口へ →');
-    entranceLink.href='../';
-    details.append(entranceLink);
+    const outside=make('details','outside-routes');
+    outside.append(make('summary','','アルバム・街の行き先'));
+    const places=make('nav','lounge-routes');
+    places.setAttribute('aria-label','街の行き先');
+    for(const [label,url] of [['思い出アルバム','../#album'],['星灯りの天文台','../observatory/'],['企画一覧','../#events'],['魔法の入口','../']]){
+      const link=make('a','quiet',label+' →');
+      link.href=url;places.append(link);
+    }
+    outside.append(places);details.append(outside);
     if(id==='owner'){
       const link=make('a','button outline','無名S noteの作品を読む ↗');link.href='https://note.com/ss_yr';link.target='_blank';link.rel='noopener';details.append(link);
     }
@@ -671,7 +698,7 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
   function open(id,animate=true,restore=false){
     if(!Object.hasOwn(sharedSpaces,id))return;
     cancelDoors();
-    const view={id,arrived:false,facilityStatus:'loading',updates:new Map()};
+    const view={id,arrived:false};
     session=view;
     // Start the selected floor while the doors or lift are still moving.
     if(id!=='owner'){

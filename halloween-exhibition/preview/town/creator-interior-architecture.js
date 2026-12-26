@@ -36,10 +36,10 @@ export function buildCreatorInteriorShell({map,b,materials,resources,makeCanvas,
  }
  plaque({b,materials:{...materials,...m},resources,makeCanvas,label:home.creatorName,sublabel:map.roomLabel||home.homeLabel,x:cx,y:2.03,z:.71,width:Math.min(5.6,width*.36),height:.94,name:'creator-room-name-'+home.creatorId});
  for(const x of[1.6,width-1.6]){b.box(x,1.75,.73,1.04,1.2,.12,m.trim);b.box(x,1.75,.82,.89,1.04,.05,m.accent);emblem({b,resources,material:m.paper,motif:home.motif,x,y:1.75,z:.87,size:.72});}
- const rugW=width*.4,rugD=depth*.31,rugZ=depth*(.47+.31/2);b.box(cx,.014,rugZ,rugW,.028,rugD,m.accent);
+ const rugW=width*.4,rugD=depth*.31,rugZ=depth*(.47+.31/2);b.box(cx,.014,rugZ,rugW,.028,rugD,materials.carpet.map?materials.carpet:m.accent);
  for(const side of[-1,1]){b.box(cx+side*(rugW/2-.12),.033,rugZ,.045,.012,rugD-.2,m.trim);b.box(cx,.033,rugZ+side*(rugD/2-.12),rugW-.2,.012,.045,m.trim);}
  const medallion=emblem({b,resources,material:m.trim,motif:home.motif,x:cx,y:.04,z:rugZ,size:Math.min(rugW,rugD)*.44,name:'creator-room-rug-'+home.creatorId});medallion.rotation.x=-Math.PI/2;
- for(let z=1;z<depth-1;z+=.65)for(let x=1;x<width-1;x+=2.2)b.box(x+(Math.floor(z/.65)%2)*.9,.007,z,2.13,.008,.018,m.wood);
+ if(!m.parquet.map)for(let z=1;z<depth-1;z+=.65)for(let x=1;x<width-1;x+=2.2)b.box(x+(Math.floor(z/.65)%2)*.9,.007,z,2.13,.008,.018,m.wood);
  // Exit has a ground mat rather than a wall across the controllable doorway.
  const exit=map.portals?.[0];if(exit){b.box(exit.x,.025,exit.z,1.7,.035,.85,m.wood);b.box(exit.x,.048,exit.z,1.5,.014,.66,m.trim);}
  return {creatorId:home.creatorId,theme:home.homeTheme,motif:home.motif,roomLabel:map.roomLabel,palette:map.interiorPalette,exit:exit?{x:exit.x,z:exit.z}:null};

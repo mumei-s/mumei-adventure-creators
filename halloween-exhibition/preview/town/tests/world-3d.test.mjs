@@ -307,3 +307,16 @@ test('real 2D and 3D loaders survive an actual six-second shared resident reques
   const before=requests.length;await cache.load(new URL('../assets/residents-atlas.webp',import.meta.url).href+'?retry=1');assert.equal(requests.length,before);
  }finally{two.destroy();three.world.destroy();cache.clear();}
 });
+
+test('personal studios and outdoor scenes never request the public parquet, including returns',async()=>{
+ const requests=[];
+ const {world}=harness({loadImage:async src=>{requests.push(src);return src.includes('residents')?{width:1280,height:640}:{width:512,height:512};}});
+ await Promise.all([world.ready,world.sceneryReady]);
+ const visit=map=>world.render({state:{...initialTownState(),mapId:map.id,position:map.spawn},motion:false});
+ visit(getTownMap());visit(getTownMap('creator-quarter'));visit(Object.values(TOWN_MAPS).find(m=>m.creatorHome));
+ assert.equal(requests.filter(src=>src.endsWith('/parquet.webp')).length,0);
+ visit(getTownMap('library'));visit(getTownMap('inn'));visit(getTownMap());
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(requests.filter(src=>src.endsWith('/parquet.webp')).length,1);
+ world.destroy();
+});

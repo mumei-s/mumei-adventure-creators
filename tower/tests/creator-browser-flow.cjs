@@ -46,7 +46,7 @@ const base=process.env.ATELIER_TEST_URL||'http://127.0.0.1:4173/';
       localStorage.setItem('atelier-starlight-v1:guest',JSON.stringify({name:'花あかり',avatar:'data:image/webp;base64,AAAA',design:{style:3}}));
     });
     await p.reload();
-    await p.waitForSelector('.hostExample canvas');
+    await p.waitForSelector('#portrait canvas');
     const guest=await p.evaluate(()=>AtelierJourney.profile());
     assert.equal(guest.name,'花あかり');assert.equal(guest.avatar,host);
     assert.ok(guest.guest&&!guest.design&&!guest.noteId);

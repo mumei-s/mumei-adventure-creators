@@ -1,3 +1,4 @@
+import {drawCreatorHomeMotif2D} from './creator-home-painter.js';
 // The fair hangs over the roadway. Nothing here adds a collision tile or
 // blocks the passage from a creator's front door to the neighbouring bridge.
 export const garlands={
@@ -175,16 +176,24 @@ export function seedLight(c,point,radius,item,t,picked){
  c.restore();
 }
 
+const publicRooms={
+ 'candle-shop':['#582437','#ffc576','lantern'],
+ workshop:['#174254','#e5bb7b','twin-stars'],
+ library:['#27183d','#e9c494','open-book'],
+ inn:['#174943','#efd994',null],
+ clocktower:['#302557','#edd689','three-stars']
+};
 // The room fits the screen at every pullback. Paint only the empty extensions
 // beyond the walls so no furnishing, resident or letter gets covered.
 export function studioBorder(ctx,w,h,project,map,t){
  const top=project({x:map.width*.5,z:0,y:3.7}),bottom=project({x:map.width*.5,z:map.height+1,y:0});
  if(!top||!bottom)return;
- const house=map.creatorHome,accent=house.homePalette.trim;
+ const house=map.creatorHome;
+ const [roof,accent,motif]=house?[house.homePalette.roof,house.homePalette.trim,house.motif]:publicRooms[map.id]||publicRooms.inn;
  ctx.save();
  if(top.y>35){
   const gap=Math.min(h*.34,top.y-8),sky=ctx.createLinearGradient(0,0,0,gap);
-  sky.addColorStop(0,house.homePalette.roof+'ca');sky.addColorStop(1,house.homePalette.roof+'00');
+  sky.addColorStop(0,roof+'ca');sky.addColorStop(1,roof+'00');
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,gap);
   for(let i=0;i<33;i++){
    const x=(i*.618034%1)*w,y=(i*.29924%1)*gap;
@@ -202,19 +211,40 @@ export function studioBorder(ctx,w,h,project,map,t){
    light(ctx,x,y,radius*3,'#ffb147a0');
    shape(ctx,[[x,y-radius],[x+radius*.56,y],[x,y+radius],[x-radius*.56,y]],'#ffe09b');
   }
-  if(gap>90){
-   const x=w*.5,y=gap*.37;
-   ctx.fillStyle='#ffe5ac';ctx.beginPath();
-   ctx.arc(x,y,14,.28,4.9);ctx.arc(x+4.2,y-4,10.65,4.6,.86,true);ctx.fill();
-   ctx.textAlign='center';ctx.font='600 14px "Yu Mincho",serif';
-   ctx.fillText(house.homeLabel,x,y+39,w*.69);
+  if(gap>47){
+   const x=w*.5,y=gap*(gap>90?.37:.5),r=Math.min(21,gap*.33);
+   ctx.strokeStyle=accent+'9e';ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(x,-y*.2,x,y);
+   ctx.quadraticCurveTo(x,-y*.2,w,0);ctx.stroke();
+   light(ctx,x,y,r*2.3,accent+'60');
+   ellipse(ctx,x,y,r,r,'#191932');ctx.stroke();
+   if(motif)drawCreatorHomeMotif2D(ctx,motif,x,y+1,r*.92,accent);
+   else{
+    ctx.fillStyle='#ffe5ac';ctx.beginPath();
+    ctx.arc(x,y,12,.28,4.9);ctx.arc(x+3.6,y-3.5,9.12,4.6,.86,true);ctx.fill();
+   }
+   if(gap>90){
+    ctx.textAlign='center';ctx.font='600 14px "Yu Mincho",serif';ctx.fillStyle='#ffe5ac';
+    ctx.fillText(house?.homeLabel||map.name,x,y+39,w*.69);
+   }
   }
  }
  if(bottom.y<h-20){
   const gap=Math.min(h*.35,h-bottom.y);
   const carpet=ctx.createLinearGradient(0,h-gap,0,h);
-  carpet.addColorStop(0,house.homePalette.roof+'00');carpet.addColorStop(1,house.homePalette.roof+'d5');
+  carpet.addColorStop(0,roof+'00');carpet.addColorStop(1,roof+'d5');
   ctx.fillStyle=carpet;ctx.fillRect(0,h-gap,w,gap);
+  // A sparse roofline below the cutaway. Keep it below every walkable tile.
+  if(gap>76){
+   const step=w/16;
+   for(let i=0;i<16;i++){
+    const x=step*i,y=h-gap*(.32+.26*(i*.718%1));
+    ctx.fillStyle='#15122999';ctx.fillRect(x,y,step+.5,h-y);
+    shape(ctx,[[x,y],[x+step*.48,y-Math.min(15,step*.45)],[x+step,y]],'#17142dba');
+    ctx.fillStyle=accent+'63';ctx.fillRect(x+step*.32,y+5,2,4);
+    if(i%3)ctx.fillRect(x+step*.6,y+5,2,4);
+   }
+  }
   for(let i=0;i<19;i++){
    const phase=(i*.731+t*.18)%1;
    const x=(.45+i*.3451)%1*w,y=h-gap*(1-phase*.69);

@@ -13,7 +13,7 @@ export async function completeRoster() {
     if(!/^[a-z0-9_]{1,32}$/.test(entry.noteId)||!/^[a-f0-9-]{36}$/.test(entry.id)||!Number.isInteger(entry.slot)||entry.slot<1)continue;
     const name=entry.noteId==='ss_yr'?'無名S note':entry.avatarName||entry.name||entry.noteId;
     const person={id:entry.noteId,name,room:entry.id,number:roomNumber(entry.slot,building.perFloor),title:entry.title||''};
-    if(entry.avatarVersion && /^\d+$/.test(entry.avatarVersion)){
+    if(entry.avatarMode==='custom' && entry.avatarVersion && /^\d+$/.test(entry.avatarVersion)){
       person.avatar='tower/published/media/'+entry.id+'/avatar-'+entry.avatarVersion+'.img';
       person.atlas=Boolean(entry.world?.atlas);
     }

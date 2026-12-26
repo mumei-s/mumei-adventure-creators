@@ -43,35 +43,65 @@ function harness(kind,{reward=false,lantern=true,cameraDistance='normal',failedS
  context.$=id=>id==='camera-distance'?camera:id==='pause'?pause:flatten(content).find(node=>node.id===id);
  context.toggleLantern=()=>{context.settings.lantern=!context.settings.lantern;context.lantern=!context.lantern;record.calls.push('toggleLantern');};
  context.updateMotion=()=>{const button=context.$('menu-motion-toggle'),status=context.$('menu-motion-status');if(button)button.textContent=context.motion?'演出を止める':'演出を再生';if(status)status.textContent=context.motion?'キャラクターの歩行・光の揺らぎ：再生中':'キャラクターの歩行・光の揺らぎ：停止中';};
+ if(kind==='town')Object.assign(context,{
+  openCreation:avatar=>record.calls.push(avatar?'avatar':'create'),
+  townLetters:{show:recordCall('letters')},parade:{guide:recordCall('fireworks')},
+  getTownMap:id=>({outdoor:id==='creator-quarter'}),
+ });
  const menuName=kind==='town'?'showMenu':'showExploreMenu';
  vm.runInContext(`${functionSource(sources[kind],menuName)}\n${functionSource(sources[kind],'showMenuLayoutSettings')}\nglobalThis.run={menu:${menuName},layout:showMenuLayoutSettings};`,context);
  const menu=()=>content.children.find(node=>node.dataset.gameMenu==='true'),find=text=>flatten(content).find(node=>node.textContent===text);
  return {context,content,record,reload,padPosition,display,state,before,close,run:context.run,menu,find};
 }
-const firstSix=['地図','ランタン ON','歩く速さ','パッド・拡大縮小','明るさ・音・表示'];
+const mazeControls=['地図','ランタン ON','歩く速さ','パッド・拡大縮小','明るさ・音・表示'];
+const townControls=['作家を探す','ここで作る','物語の手帳','街の依頼（寄り道）'];
+const townDrawers=['作家街の手紙・花火・持ち物','街を移動する・通常版に入居する','操作・表示・記録の設定'];
+function drawer(h,index){
+ const heading=h.find(townDrawers[index]);
+ assert.equal(heading.tag,'summary');
+ assert.equal(heading.parent.tag,'details');
+ assert.equal(heading.parent.children[0],heading);
+ const group=heading.parent.children[1];assert.equal(group.className,'town-menu');
+ return group;
+}
 
-for(const kind of ['town','maze'])test(`${kind}: actual menu keeps the same six primary controls and one reload cell`,()=>{
+for(const kind of ['town','maze'])test(`${kind}: menu keeps its starting actions and one reusable reload control`,()=>{
  const h=harness(kind);h.run.menu();const menu=h.menu();assert.ok(menu);assert.equal(menu.className,kind==='town'?'town-menu':'explore-menu');assert.equal(menu.getAttribute('aria-label'),'探索メニュー');
- assert.deepEqual(menu.children.slice(0,5).map(node=>node.textContent),firstSix);assert.equal(h.record.panels.at(-1).title,'メニュー');
- assert.equal(menu.children.filter(node=>node===h.reload).length,1);assert.equal(h.reload.children.length,2,'reload button and its status remain together');
- assert.equal(flatten(menu).includes(h.padPosition),false);assert.equal(flatten(menu).includes(h.display),false,'advanced layout controls do not crowd the initial menu');
- assert.equal(menu.children.at(-1).textContent,'探索に戻る');h.find('探索に戻る').click();assert.equal(h.record.calls.at(-1),'closePanel');assert.equal(JSON.stringify(h.state),h.before,'opening and dismissing a menu retains exploration progress and location');
+ if(kind==='town'){
+  assert.deepEqual(menu.children.map(node=>node.textContent),townControls);
+  assert.equal(menu.children[0].className,'primary');
+  assert.deepEqual(h.content.querySelectorAll('summary').map(node=>node.textContent),townDrawers);
+  const prefs=drawer(h,2);
+  assert.equal(h.reload.parent,prefs);
+  assert.deepEqual(prefs.children.slice(1,5).map(node=>node.textContent),mazeControls.slice(1));
+  assert.equal(h.find('地図').parent,drawer(h,0));
+ }else{
+  assert.deepEqual(menu.children.slice(0,5).map(node=>node.textContent),mazeControls);
+  assert.equal(h.reload.parent,menu);
+ }
+ assert.equal(h.record.panels.at(-1).title,'メニュー');
+ assert.equal(flatten(h.content).filter(node=>node===h.reload).length,1);assert.equal(h.reload.children.length,2,'reload button and its status remain together');
+ assert.equal(flatten(h.content).includes(h.padPosition),false);assert.equal(flatten(h.content).includes(h.display),false,'advanced layout controls do not crowd the initial menu');
+ assert.equal((kind==='town'?h.content:menu).children.at(-1).textContent,'探索に戻る');h.find('探索に戻る').click();assert.equal(h.record.calls.at(-1),'closePanel');assert.equal(JSON.stringify(h.state),h.before,'opening and dismissing a menu retains exploration progress and location');
 });
 
 for(const kind of ['town','maze'])test(`${kind}: primary controls invoke their existing actions and update toggle labels`,()=>{
  const h=harness(kind);h.run.menu();for(const [label,action] of [['地図','showMap'],['歩く速さ','showWalkingSpeed'],['パッド・拡大縮小','showControlSettings'],['明るさ・音・表示',kind==='town'?'showSettings':'showLighting']]){h.find(label).click();assert.equal(h.record.calls.at(-1),action);}
  const lantern=h.find('ランタン ON');assert.equal(lantern.getAttribute('aria-pressed'),'true');lantern.click();assert.equal(lantern.textContent,'ランタン OFF');assert.equal(lantern.getAttribute('aria-pressed'),'false');lantern.click();assert.equal(lantern.textContent,'ランタン ON');
- assert.equal(flatten(h.menu()).filter(node=>node.textContent.startsWith('視点：')).length,0,'viewpoint has a single dedicated exploration control');
+ assert.equal(flatten(h.content).filter(node=>node.textContent.startsWith('視点：')).length,0,'viewpoint has a single dedicated exploration control');
  assert.equal(JSON.stringify(h.state),h.before);if(kind==='maze')assert.equal(h.close.focused,true,'subpanels retain close-button focus');
 });
 
 test('town: creator, story, backup, help and castle actions remain reachable after reordering',()=>{
  const h=harness('town');h.run.menu();
- for(const [label,action] of [['クリエイター宅を選ぶ','showCreatorHomes'],['街の仲間','showVisitors'],['物語の手帳','showJournal'],['街の依頼（寄り道）','showTownJournal'],['持ち物','showInventory'],['記録・バックアップ','showSave'],['操作と物語について','showHelp'],['城へ戻る','showCastleReturn']]){h.find(label).click();assert.equal(h.record.calls.at(-1),action);}
- const compare=h.find('キャラ見比べ');assert.equal(compare.href,'../characters/');assert.equal(compare.target,'_blank');assert.equal(compare.rel,'noopener noreferrer');assert.equal(h.menu().children.at(-2).textContent,'城へ戻る');
+ for(const [label,action] of [['作家を探す','showCreatorHomes'],['ここで作る','create'],['入居用アバターをつくる','avatar'],['作家街の手紙を開く','letters'],['三色の花火巡り','fireworks'],['街の仲間','showVisitors'],['物語の手帳','showJournal'],['街の依頼（寄り道）','showTownJournal'],['持ち物','showInventory'],['記録・バックアップ','showSave'],['操作と物語について','showHelp'],['城へ戻る','showCastleReturn']]){h.find(label).click();assert.equal(h.record.calls.at(-1),action);}
+ const compare=h.find('キャラ見比べ');assert.equal(compare.href,'../characters/');assert.equal(compare.target,'_blank');assert.equal(compare.rel,'noopener noreferrer');assert.equal(drawer(h,1).children.at(-1).textContent,'城へ戻る');
+ assert.equal(h.find('持ち物').parent,drawer(h,0));
+ assert.equal(h.find('入居用アバターをつくる').parent,drawer(h,1));
+ assert.equal(h.find('記録・バックアップ').parent,drawer(h,2));
  h.find('画面レイアウト・パッド位置').click();assert.equal(h.record.panels.at(-1).title,'画面レイアウト・パッド位置');assert.equal(h.record.display.at(-1).page,'town');assert.equal(h.record.display.at(-1).controlsParent,h.content.children[0]);h.record.display.at(-1).onChange();assert.equal(h.record.calls.at(-1),'resize');
  const layout=h.record.layouts.at(-1);assert.equal(layout.options.page,'town');assert.equal(layout.options.controlsParent,h.content.children[0]);assert.ok(h.content.querySelector('.display-preferences'));assert.deepEqual(layout.section.querySelectorAll('option').map(node=>node.value),['auto','phone','tablet','desktop']);
- h.find('メニューに戻る').click();assert.deepEqual(h.record.destroyed,{frame:1,layout:1});assert.equal(layout.section.parent,null,'both controllers are cleaned up when leaving layout settings');assert.deepEqual(h.menu().children.slice(0,5).map(node=>node.textContent),firstSix);assert.equal(JSON.stringify(h.state),h.before);
+ h.find('メニューに戻る').click();assert.deepEqual(h.record.destroyed,{frame:1,layout:1});assert.equal(layout.section.parent,null,'both controllers are cleaned up when leaving layout settings');assert.deepEqual(h.menu().children.map(node=>node.textContent),townControls);assert.equal(h.reload.parent,drawer(h,2));assert.equal(JSON.stringify(h.state),h.before);
 });
 
 test('maze: catalog, story, resident, battle, reward and exit routes survive the compact menu',()=>{
@@ -90,7 +120,7 @@ test('maze: motion status and existing layout controls remain accessible and reu
 });
 
 test('saved lamp preferences remain reflected without a second viewpoint selector',()=>{
- for(const kind of ['town','maze']){const h=harness(kind,{lantern:false});h.run.menu();assert.equal(h.menu().children[1].textContent,'ランタン OFF');assert.equal(h.menu().children[1].getAttribute('aria-pressed'),'false');assert.equal(flatten(h.menu()).some(node=>node.textContent.startsWith('視点：')),false);}
+ for(const kind of ['town','maze']){const h=harness(kind,{lantern:false});h.run.menu();const lamp=(kind==='town'?drawer(h,2):h.menu()).children[1];assert.equal(lamp.textContent,'ランタン OFF');assert.equal(lamp.getAttribute('aria-pressed'),'false');assert.equal(flatten(h.content).some(node=>node.textContent.startsWith('視点：')),false);}
 });
 
 for(const kind of ['town','maze'])test(`${kind}: on-scene lantern is hidden only in compact mode while the menu toggle still works`,()=>{

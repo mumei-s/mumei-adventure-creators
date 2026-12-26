@@ -64,3 +64,14 @@ details>*+*{margin-top:10px}
  main{display:block}.preview{position:static;margin-bottom:10px}
 }
 input[type=range]{margin-inline:0}
+.collab select{display:block;width:100%;font-size:16px;text-align:left;margin-top:5px;text-overflow:ellipsis}
+.collab .original{min-height:34px;background:none;color:var(--cream);font-size:13px;padding:4px 8px;align-self:flex-start;border:0;margin:-6px 0}
+.collab .cast{font-weight:bold;text-align:center;overflow-wrap:anywhere}
+.collab .how,.collab small{display:block;color:#cedcec;font-size:12px;margin:0}
+.collab .motif{border-inline-start:2px solid #e9c280;padding-inline-start:11px;color:#ffebb9;line-height:1.7;overflow-wrap:anywhere}
+.collab .painting{aspect-ratio:16/9}
+.collab .preview{align-self:start}
+.collab .file{font-size:13px}
+.collab details small{margin-top:6px}
+@media(max-height:510px){.collab .preview{position:static}}
+.collab .clues{font-size:12px;color:#cee4ff;overflow-wrap:anywhere}

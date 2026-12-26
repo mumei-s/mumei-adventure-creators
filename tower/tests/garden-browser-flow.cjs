@@ -57,6 +57,7 @@ const site=process.env.ATELIER_TEST_URL||'http://127.0.0.1:4173/';
     await friend.goto(site+'#gazette');
     await friend.waitForSelector('#gazette .edition');
     assert.equal(await friend.locator('.edition').count(),8);
+    await friend.tap('[data-shelf=kocBooks]');
     await friend.tap('#kocBooks button');
     const draw=friend.locator('.ticketDesk button');
     await draw.tap();

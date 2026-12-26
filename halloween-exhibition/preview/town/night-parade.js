@@ -182,7 +182,9 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
   const {width:w,height:h}=bounds;
   const moving=motion(),t=moving?clock:0;
   const active=clock-launchedAt<4.6;
-  if(moving&&time-stamp<1/(active?42:27))return;
+  const map=getTownMap(current);
+  const fps=active?42:(map.outdoor||snapshot.walking?27:15);
+  if(moving&&time-stamp<1/fps)return;
   stamp=time;
   const k=[current,zoom,distance,state.position.x,state.position.z,record.order.length,record.launched,
     eyeView(),eyeCamera.snapshot().yaw,eyeCamera.snapshot().pitch,route.path().length,active].join('/');
@@ -195,8 +197,7 @@ export function nightParade({el,button,beginPanel,panel,content,session,notify,c
    ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
    drift(ctx,w,h,t,current==='creator-quarter'?3:5);
   }
-  const map=getTownMap(current);
-  if(map.creatorHome)studioBorder(ctx,w,h,project,map,t);
+  if(!map.outdoor)studioBorder(ctx,w,h,project,map,t);
   routeMarkers(ctx,project,state.position,route.path(),t);
   for(const [i,item]of stands.entries()){
    const d=Math.hypot(item.x-state.position.x,item.z-state.position.z);

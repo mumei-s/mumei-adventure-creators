@@ -1,3 +1,4 @@
+import {shelfFor} from './shelf.js';
 // Public article links only. KOC and the seasonal exhibition do not enroll residents.
 const guide='https://mumei-s.github.io/koc2026-gallery/';
 const articles=[
@@ -33,7 +34,7 @@ export function library({show,make,content,go,action,link,hint,roster,room,dayNu
     const [author,title,account,id]=data;
     const card=link('','https://note.com/'+account+'/n/'+id,'edition');
     const img=make('img'),caption=make('span');
-    img.src='journey/covers/'+id+'.webp';img.alt='';img.loading='lazy';
+    img.dataset.src='journey/covers/'+id+'.webp';img.alt='';img.loading='lazy';
     caption.append(make('small',author+'　↗'),make('strong',title));card.append(img,caption);
     return card;
   }
@@ -61,7 +62,7 @@ export function library({show,make,content,go,action,link,hint,roster,room,dayNu
     const visit=link('部屋を訪ねる　›',room(p.room),'doorLink');
     host.replaceChildren(face(p),info,visit);
     book.append(link('noteを開く ↗','https://note.com/'+p.id,''));
-    fetch('tower/published/rooms/'+p.room+'.json',{credentials:'omit',signal:AbortSignal.timeout(8000)}).then(r=>r.json()).then(data=>{
+    shelfFor(p).then(data=>{
       if(!book.isConnected||data.id!==p.room||data.noteId!==p.id)return;
       const items=(data.profile?.articles||[]).filter(a=>a.title&&a.url?.startsWith('https://note.com/'+p.id+'/n/'));
       const pick=items.find(a=>a.url===data.design?.pin)||items[Math.floor(day/roster.length)%items.length];

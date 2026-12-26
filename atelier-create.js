@@ -4,11 +4,11 @@
   const root=new URL('./',document.currentScript.src);
   const promptURL=new URL('tower/#prompt-play',root);
   let modal;
-  function present(scene={}){
+  function present(scene={},collab=false){
     if(modal?.open)return;
     const box=document.createElement('dialog');
     box.id='atelier-maker';
-    box.setAttribute('aria-label','この場所でつくる');
+    box.setAttribute('aria-label',collab?'コラボ絵をつくる':'この場所でつくる');
     const host=document.createElement('div');
     box.append(host);
     const shadow=host.attachShadow({mode:'open'});
@@ -31,20 +31,20 @@
     box.addEventListener('click',e=>{if(e.target===box)box.close()});
     document.body.append(box);modal=box;box.showModal();alert(true);
     const link=document.createElement('link');link.rel='stylesheet';
-    link.href=new URL('journey/workbench.css?v=2',root);
+    link.href=new URL('journey/workbench.css?v=3',root);
     const style=new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject});
     shadow.append(link);
-    Promise.all([import(new URL('journey/workbench.js?v=2',root)),style]).then(([app])=>{
+    Promise.all([import(new URL('journey/workbench.js?v=3',root)),style]).then(([app])=>{
       if(!box.open)return;
       const sheet=document.createElement('div');wait.replaceWith(sheet);
-      app.create({sheet,box,root,scene,signal:abort.signal});
+      return app.create({collab,sheet,box,root,scene,signal:abort.signal});
     }).catch(error=>{
       console.warn('Atelier',error);
       wait.textContent='工房を開けませんでした。閉じてから通信を確認してください　×';
       shadow.replaceChildren(wait);
     });
   }
-  window.AtelierCreate=Object.freeze({open:present,avatar:()=>location.assign(promptURL.href)});
+  window.AtelierCreate=Object.freeze({open:scene=>present(scene),collab:scene=>present(scene,true),avatar:()=>location.assign(promptURL.href)});
   function launchHash(){
     if(location.hash==='#avatar')location.replace(promptURL.href);
     else if(location.hash==='#create')present();

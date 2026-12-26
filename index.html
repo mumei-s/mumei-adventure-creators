@@ -17,11 +17,12 @@
 <link rel="icon" href="halloween-exhibition/preview/assets/atelier-door-normal-192.png">
 <link rel="stylesheet" href="journey/world.css?v=2">
 <link rel="stylesheet" href="journey/portal.css?v=2">
-<link rel="stylesheet" href="journey/life.css?v=3">
+<link rel="stylesheet" href="journey/life.css?v=4">
 <script src="journey.js?v=20261225-2"></script>
-<script type="module" src="journey/world.js?v=7"></script>
-<script defer src="atelier-create.js?v=2"></script>
-<link rel="stylesheet" href="journey/create-at-door.css?v=2">
+<script type="module" src="journey/world.js?v=8"></script>
+<script defer src="atelier-create.js?v=3"></script>
+<link rel="stylesheet" href="journey/create-at-door.css?v=3">
+<link rel="stylesheet" href="journey/entry.css?v=1">
 <script src="journey/nav.js?v=2"></script><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -39,8 +40,7 @@
 <header class="mast">
  <a class="brand" href="./" aria-label="無名S note Atelier ホーム"><span class="crest"><svg><use href="#star"/></svg></span>無名S note <i>Atelier</i></a>
  <nav aria-label="街のメニュー">
-  <button data-panel="join" class="guideButton">参加方法</button>
-  <button data-panel="album" class="albumButton" aria-label="思い出アルバム"><svg><use href="#book"/></svg><span>思い出アルバム</span></button>
+  <button data-panel="join" class="guideButton introJoin">参加方法</button>
   <button data-panel="profile" id="person" aria-label="街で使う名前とアバター"><span id="portrait"><svg aria-hidden="true"><use href="#profileIcon"/></svg></span><span id="traveler">自分の設定</span></button>
   <button data-panel="menu" aria-label="メニュー"><svg><use href="#menu"/></svg></button>
  </nav>
@@ -54,52 +54,30 @@
    </picture>
    <div class="shutters">
     <b aria-hidden="true"></b><i aria-hidden="true"></i><i aria-hidden="true"></i>
-    <button class="magicDoor" aria-label="大門をひらいて街の地図へ" data-map></button>
+    <button class="magicDoor openMap" aria-label="大門をひらいて街の地図へ" data-map><span><svg><use href="#key"/></svg>門をひらく</span></button>
    </div>
   </div>
   <div id="glimmers" aria-hidden="true"></div>
   <div class="intro">
-   <div class="ribbon"><span></span>星灯りの街<span></span></div>
+   <button class="goldenBanner" data-panel="flags">
+    <svg><use href="#flag"/></svg><span>2026年下半期 <b>黄金世代</b></span><span aria-hidden="true">›</span>
+   </button>
    <h1 id="title">魔法の入口</h1>
-   <p>書き手の暮らす街へ、ようこそ。</p>
-   <div class="doorPair"><button class="gold openMap" data-map><svg><use href="#key"/></svg>扉をひらく<svg><use href="#next"/></svg></button>
-    <a class="makeHero" id="makeAvatar" href="tower/#prompt-play"><svg><use href="#profileIcon"/></svg>アバターをつくる</a>
-   </div>
-   <button class="introJoin" data-panel="join">初めての方へ・入居と参加方法　›</button>
+   <p>誰でも住める、プロンプトの街。</p>
   </div>
-  <button class="festival" data-panel="flags">
-   <svg><use href="#flag"/></svg>
-   <span><small>無名S note サポーター企画</small><strong>2026年下半期 黄金世代の広場</strong></span><svg><use href="#next"/></svg>
-  </button>
  </section>
- <section class="makeWelcome inset" aria-label="創作をはじめる">
-  <a href="tower/#prompt-play" id="avatarGuide" class="making"><span class="hostExample" aria-hidden="true"></span><span><small>ゲストは無名Sの姿で歩けます</small><strong>自分のアバターと部屋をつくる</strong><em>入居用のプロンプトを開く　›</em></span></a>
-  <button id="makeWork" class="making"><span><small>今いる場所が作品になる</small><strong>記事・イラスト・サムネ</strong><em>魔法の入口でつくる　›</em></span></button>
- </section>
- <nav class="access inset" aria-label="いつでも使える案内">
-  <button data-panel="about"><svg><use href="#book"/></svg>通常版の紹介</button>
-  <button data-panel="events"><svg><use href="#flag"/></svg>企画の広場</button>
-  <button id="showGazette">企画の本棚　›</button>
-  <button data-panel="koc">コミュ障ツール　›</button>
-  <button data-atelier="install"><svg viewBox="0 0 24 24"><path d="M12 15V2M6 8l6-6 6 6M5 12H3v10h18V12h-2"/></svg>ホーム画面に追加</button>
-  <a href="https://note.com/ss_yr" target="_blank" rel="noopener">noteへ ↗</a>
- </nav>
- <section class="inset daybreak" aria-label="街の暮らし">
-  <button data-panel="garden" class="conservatory"><span class="kicker">花を育てて、飾って、招こう</span><strong>窓辺の温室</strong><span id="sprout">最初の種をまく　›</span></button>
-  <div class="bookOfDay" id="todayBook"><span>今日の本棚</span><a href="tower/">マンションへ　→</a></div>
+ <section class="inset joinDesk" id="start-here" aria-label="入居の準備">
+  <a href="tower/#prompt-play">入居用プロンプトを開く</a>
  </section>
  <section class="inset mapSection" aria-labelledby="mapTitle" id="city">
-  <div class="sectionHead"><h2 id="mapTitle" tabindex="-1"><svg><use href="#compass"/></svg>街の地図</h2><span class="rule"></span><button class="pinToggle" aria-pressed="true">地名を隠す</button><button id="expandMap">拡大</button></div>
-  <div class="expeditions">
-    <button data-panel="garden" class="gardenRoute"><b>窓辺の温室</b><span id="prizeCount">集めた宝物を飾る　›</span></button>
-    <a href="halloween-exhibition/preview/town/?area=creators" class="nightRoute"><b>ハロウィンの作家街</b><span>火種を集めて、花火を打ち上げる　›</span><i></i><i></i></a>
-  </div>
-  <div class="atlas" id="atlas">
-   <img src="journey/atlas.webp" alt="黄金の時計塔を囲む水の都。宮殿やマンション、遊園地が運河と橋でつながっている" decoding="async" fetchpriority="low">
+  <div class="sectionHead"><h2 id="mapTitle" tabindex="-1"><svg><use href="#compass"/></svg>街の地図</h2><span class="rule"></span><button id="allPlaces" aria-controls="atlas" aria-expanded="false">全8か所</button><button id="expandMap">拡大</button></div>
+  <p class="chapterNote">行き先をタップ。出会った住人の記事から、二人のコラボ絵を作れます。</p>
+  <div class="atlas essentials" id="atlas">
+   <img data-src="journey/atlas.webp" alt="黄金の時計塔を囲む水の都。宮殿やマンション、遊園地が運河と橋でつながっている" decoding="async" fetchpriority="low">
    <div class="shimmer" aria-hidden="true"></div>
-   <a style="--x:17;--y:31" href="tower/">マンション</a>
+   <a style="--x:17;--y:31" href="tower/" class="primaryPlace">マンション</a>
    <a style="--x:51;--y:19" href="halloween-exhibition/preview/?theme=normal">作品の宮殿</a>
-   <a style="--x:84;--y:24" href="halloween-exhibition/preview/town/?area=creators">作家街・花火</a>
+   <a style="--x:84;--y:24" href="halloween-exhibition/preview/town/?area=creators" class="primaryPlace">作家街・花火</a>
    <button style="--x:51;--y:48" class="mainPin" data-panel="flags">黄金世代の広場</button>
    <a style="--x:17;--y:57" href="halloween-exhibition/preview/diorama-city/">運河の街</a>
    <a style="--x:85;--y:55" href="halloween-exhibition/preview/diorama-city/?area=canal&amp;spot=fair.wheel">遊園地</a>
@@ -107,47 +85,37 @@
    <a style="--x:74;--y:83" href="halloween/">イラスト工房</a>
   </div>
   <div class="mapQuick">
-   <button data-panel="letter" id="start" class="gold"><svg><use href="#mail"/></svg><span>街の手紙をひらく</span></button>
-   <button id="createFromCity">街の景色で作品をつくる　›</button>
-   <a href="observatory/">星灯りの天文台で遊ぶ　›</a>
-   <button data-panel="album" id="quick">絵はがきをつくる　›</button>
-  </div>
- </section>
- <section id="gazette" class="inset" aria-label="企画の本棚">
-  <div class="sectionHead"><h2>企画の本棚</h2><span class="rule"></span><button data-panel="events">企画の広場　›</button></div>
-  <div class="editions">
-   <div id="goldBooks"></div><div id="kocBooks"></div><div id="hallowsBooks"></div>
-  </div>
- </section>
- <section class="inset welcome" aria-label="黄金世代と街への参加">
-  <img alt="" src="journey/square.webp" loading="lazy">
-  <div>
-   <p class="kicker">わかモン × こあく まこ　企画応援</p>
-   <h2>黄金の旗の下で、会おう。</h2>
-   <p>2026年7〜12月にnoteを始めた同期も、<br>ほかの世代のサポーターも、一緒に。<br>街のマンションは、どの世代でも入居できます。</p>
-   <button data-panel="flags">黄金世代の広場へ　→</button><button data-panel="resident">自分の部屋をつくる　›</button>
-  </div>
- </section>
- <section class="inset spotlight" aria-label="マンションの屋上">
-  <a href="observatory/"><img src="observatory/dome.webp" alt="" loading="lazy"><span>マンション屋上　✦　光のパズル</span><h2>星灯りの天文台</h2><p>鏡を回して星を結び、屋上の扉をひらこう。</p><b>星図をひらく　→</b></a>
-  <button data-panel="events"><img src="journey/calendar.webp" alt="" loading="lazy"><span>企画と季節の展示</span><strong>企画の広場</strong><b>企画を選ぶ　→</b></button>
- </section>
- <section class="destinations inset" aria-labelledby="where">
-  <div class="sectionHead"><h2 id="where"><svg><use href="#compass"/></svg>行き先を選ぶ</h2><span class="rule"></span><button data-panel="letter" id="progress">手紙の灯り　0 / 3</button></div>
-  <div class="places">
-   <a href="halloween-exhibition/preview/diorama-city/" data-scene="town"><img loading="lazy" src="journey/town.webp" alt=""><span><strong>運河の街</strong><small>花を3色集めて、花束に</small></span></a>
-   <a href="tower/" data-scene="tower"><img loading="lazy" src="journey/tower.webp" alt=""><span><strong>マンション</strong><small>住人を訪ねて、花の種をもらう</small></span></a>
-   <a href="halloween-exhibition/preview/?theme=halloween" data-scene="halloween"><img loading="lazy" src="journey/halloween.webp" alt=""><span><strong>ハロウィン</strong><small>別企画の作品展示</small></span></a>
-   <a href="halloween-exhibition/preview/diorama-city/?area=canal&amp;spot=fair.wheel" data-scene="fair"><img loading="lazy" src="journey/fair.webp" alt=""><span><strong>運河の遊園地</strong><small>夜の観覧車に乗る</small></span></a>
-   <a href="halloween-exhibition/preview/maze/?return=theatre" data-scene="maze"><img loading="lazy" src="journey/maze.webp" alt=""><span><strong>宮殿の地下</strong><small>迷宮を探索する</small></span></a>
-   <a href="halloween-exhibition/preview/?theme=normal" data-scene="palace"><img loading="lazy" src="journey/palace.webp" alt=""><span><strong>作品の宮殿</strong><small>通常版の紹介を読む</small></span></a>
+    <a href="halloween-exhibition/preview/diorama-city/" class="gold"><svg><use href="#compass"/></svg>街を歩く</a>
+    <button id="createFromCity">記事・イラスト・サムネを作る　›</button>
   </div>
  </section>
  <section id="people" class="inset" aria-label="街で出会えるクリエイター">
-  <div class="sectionHead"><h2><svg><use href="#star"/></svg>マンションの住人</h2><span class="rule"></span><button data-panel="people">名前で探す　›</button></div>
+  <div class="sectionHead"><h2><svg><use href="#star"/></svg>住人とコラボ</h2><span class="rule"></span><button data-panel="people">名前で探す　›</button></div>
+  <p class="chapterNote">一緒に描きたい人を選んで、その人の本棚をのぞいてみよう。</p>
   <div id="neighbors"></div>
+  <div class="bookOfDay" id="todayBook"><span>今日の本棚</span><a href="tower/">マンションへ　→</a></div>
  </section>
- <footer><button data-panel="koc">コミュ障ツール</button><button data-panel="garden">窓辺の温室</button><button data-panel="join">参加方法</button><a href="https://note.com/ss_yr/n/ne9bb9e6f773d">サポーター記事 ↗</a><a href="halloween-exhibition/preview/diorama-city/">街を自由に歩く</a><a href="halloween/">イラスト作成</a><a href="halloween/project-directory.html">企画別の作品名鑑</a><a href="https://note.com/ss_yr">無名S note ↗</a></footer>
+ <section id="gazette" class="inset" aria-label="企画の本棚">
+  <div class="sectionHead"><h2>企画の本棚</h2><span class="rule"></span></div>
+  <div id="shelves" aria-label="本棚を選ぶ" role="group">
+   <button data-shelf="goldBooks" aria-pressed="true">黄金世代</button>
+   <button data-shelf="kocBooks" aria-pressed="false">コミュ障</button>
+   <button data-shelf="hallowsBooks" aria-pressed="false">ハロウィン</button>
+  </div>
+  <div class="editions">
+   <div id="goldBooks"></div><div id="kocBooks" hidden></div><div id="hallowsBooks" hidden></div>
+  </div>
+ </section>
+ <section class="inset keeps" aria-label="街の楽しみ方">
+   <div class="sectionHead"><h2>街のお楽しみ</h2><span class="rule"></span></div>
+   <div class="keepsList">
+    <button data-panel="letter" id="start"><svg><use href="#mail"/></svg><span>街の手紙をひらく</span><small id="progress"></small></button>
+    <button data-panel="garden" class="conservatory"><svg><use href="#star"/></svg><span>窓辺の温室</span><small id="sprout"></small></button>
+    <a href="observatory/"><svg><use href="#compass"/></svg><span>星灯りの天文台</span><small>屋上で光のパズル</small></a>
+    <button data-panel="album"><svg><use href="#book"/></svg><span id="quick">思い出アルバム</span><small>街の記録と絵はがき</small></button>
+   </div>
+ </section>
+ <footer class="access inset"><button data-panel="events">企画一覧</button><button data-atelier="install">ホーム画面に追加</button><a href="https://note.com/ss_yr" target="_blank" rel="noopener">noteへ ↗</a></footer>
 </main>
 <dialog id="wide" aria-label="大きな街の地図"><div class="tools"><button id="smaller" aria-label="縮小">−</button><button id="larger" aria-label="拡大">＋</button><button class="pinToggle" aria-pressed="true">地名を隠す</button><button id="mapClose">閉じる</button></div><div id="viewport"></div></dialog>
 <dialog id="panel" aria-labelledby="panelTitle">

@@ -5,3 +5,23 @@
 
 #room-content .world-stage>button.room-host,#shared-content .world-stage>button.parked-vehicle{pointer-events:auto}
 .optional-preview{margin-block:1rem}.optional-preview>summary,.prompt-dialog details>summary{cursor:pointer}.move-in-complete{padding:1.25rem;background:#152430}.move-in-complete .button{margin:0 .5rem .5rem 0}
+
+/* The same conversation opens in the city, the shared floors and a room. */
+.resident-talk[open] {
+  max-width:calc(100vw - 20px);padding:clamp(14px,4vw,24px);border-radius:17px;
+  background:radial-gradient(ellipse at top left,#283c55,transparent 70%),#0c192c;
+  box-shadow:inset 0 0 0 4px #09172d,inset 0 0 0 5px #edcc8c40,0 15px 50px #0007;
+}
+.resident-talk[open] h2 {white-space:normal;text-align:left;font:600 19px/1.5 var(--serif,serif);color:#ffedc2}
+.resident-talk header button {flex:none}
+.resident-talk p {padding:11px 14px;border-left:2px solid #f0ce92;background:#06122988;border-radius:0 10px 10px 0}
+.resident-talk button,.resident-talk a {min-height:42px;border-radius:8px;justify-content:center}
+.resident-talk .talk-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.resident-talk .talk-choices button {background:#172940;padding:6px 3px;font-size:13px;text-wrap:balance}
+.resident-talk .talk-choices [aria-pressed=true] {color:#ffdea4;background:#3a5070}
+.resident-talk button.talk-collab {
+  width:100%;min-height:48px;margin:8px 0;background:linear-gradient(125deg,#fff2bc,#eec17a);
+  color:#362138;font:700 16px/1.4 var(--serif,serif)
+}
+#shared-content .world-stage>.public-walker[role=button],#shared-content .world-stage>.lounge-guest {pointer-events:auto;cursor:pointer}
+#shared-content .public-walker[role=button]:focus-visible {outline:2px solid #ffd48b}

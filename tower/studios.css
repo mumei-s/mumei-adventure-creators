@@ -2,23 +2,50 @@
 #main .welcome-desk,#main .check-in-guide,#main .desk-actions>* {min-width:0}
 #main .desk-actions .button {white-space:normal;overflow-wrap:anywhere;line-height:1.55}
 #main .desk-actions .button:last-child {grid-column:1/-1}
-#night-square .night-caption:before {inset-inline:0}
+/* A single starting point and two quiet alternatives. */
+.site-header .header-inner nav {width:auto}
+#night-square .night-intro {justify-content:center}
+#night-square .night-caption:before {inset:-35px 0 -38px;background:radial-gradient(ellipse,#03091ae0,#08133499 58%,transparent 75%)}
+#night-square .night-caption p:first-child {
+  color:#ffe2a6;font:600 clamp(12px,1.15vw,16px)/1.55 var(--serif);letter-spacing:.06em;
+}
+#night-square .night-caption p b {color:#ffdb89;font-size:1.12em;text-shadow:0 0 16px #ffbd5a80}
+#night-square #quick-move {
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+  background:linear-gradient(144deg,#253652f5,#0b1730f5 65%);border:1px solid #bb955f;
+  border-radius:13px;padding:clamp(10px,1cqw,16px);box-shadow:inset 0 0 0 3px #07102288;
+}
+#quick-move label {color:#fde9bf;font-size:14px;font-weight:600}
+#quick-id {width:100%;min-width:0;height:45px;margin:0;padding:9px 10px;line-height:1.4;font-size:16px;border-radius:7px;border:1px solid #a9bdd2;color:#fff;background:#050e22}
+#quick-id::placeholder {font-size:13px;color:#aebdd0}
+#night-square .entry-links {grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-around;align-items:center;column-gap:6px}
+#night-square .entry-links a {display:inline-flex;align-items:center;min-height:44px;color:#ffe5b2;font-size:13px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#edcb8c8c}
+#night-square .entry-links a:hover {color:white}
+#night-square .tower-routes>*:nth-child(5):before {content:none}
+@container tower-page (min-width:711px) and (max-width:1040px) {
+  #night-square .night-caption {max-width:700px;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);column-gap:36px}
+  #night-square .night-caption p:first-child,#night-square .night-caption h1,#night-square .night-caption p:last-of-type {grid-column:1}
+  #night-square .night-caption #quick-move {grid-column:2;grid-row:1/4}
+  #night-square .entry-links {grid-column:2}
+}
+@container tower-page (max-width:710px) {
+  #night-square .night-caption h1 {font-size:clamp(22px,7.4cqw,32px)}
+  #night-square .night-caption p:first-child {font-size:clamp(10px,3.5cqw,15px);letter-spacing:0}
+  #night-square .night-caption .entry-links {margin-top:-6px}
+}
 #night-square .night-facade:before {inset-inline:0}
 #night-square #tower-avatar {
   display:flex;grid-column:1/-1;align-items:center;gap:7px;width:100%;margin:0;min-height:51px;
   background:linear-gradient(150deg,#fff5cd,#f7ce87 63%,#fcdaa6);
   box-shadow:inset 0 0 0 2px #eed4a4,inset 0 0 0 3px #a27848,0 4px 21px #ffc87739;
-  color:#342545;letter-spacing:.03em;font:700 clamp(14px,1.4vw,17px)/1.45 var(--serif);padding:8px;
+  color:#342545;letter-spacing:.03em;font:700 clamp(14px,1.3vw,17px)/1.45 var(--serif);padding:8px 3px;
 }
 #tower-avatar svg {flex:none}
 #prompt-write .prompt-launch {margin-top:10px}
 #night-square .night-caption .button {min-width:0;white-space:normal;text-align:center}
-@container tower-page (min-width:1041px) {
-  #night-square .night-caption .outline {width:100%}
-}
 @container tower-page (max-width:710px) {
   #night-square .night-caption {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #night-square .night-caption p:last-of-type {font-size:clamp(11px,3.5cqw,14px);text-wrap:balance}
+  #night-square .night-caption p:last-of-type {font-size:clamp(12px,3.75cqw,14px);text-wrap:balance}
 }
 @media(max-width:860px) {
   #main .move-in {grid-template-columns:minmax(0,1fr)}
@@ -190,3 +217,70 @@
 @keyframes lamp-dim {from{opacity:.31}to{opacity:1}}
 @keyframes drop-circle {0%{opacity:0;transform:scale(.05)}17%{opacity:.9}56%,100%{opacity:0;transform:scale(1.5)}}
 @keyframes light-pan {0%{translate:-50%;opacity:0}50%{opacity:.19}100%{translate:90%;opacity:0}}
+
+/* The visitor can start a collaboration without searching the bookshelf. */
+#room-content .collab-invitation {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:8px 14px;padding:12px 13px;margin-block:13px;
+  background:linear-gradient(125deg,#31415b,#142949 64%,#2d2848);border-radius:5px 16px;
+  border:1px solid #a48659;box-shadow:inset 0 0 0 3px #06103270;
+}
+#room-content .collab-invitation small {color:#ffedca;font-size:13px;line-height:1.6}
+#room-content .room-collab {flex-grow:1;white-space:normal;font-size:16px;min-width:0}
+#room-content .room-actions .quiet {min-height:40px;display:inline-flex;align-items:center}
+
+/* Each floor keeps a small illustrated page beside its actual scenery.
+   Reuse the loaded panorama instead of fetching another thumbnail. */
+#shared-dialog .ink-idea {
+  isolation:isolate;overflow:hidden;position:relative;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;
+  background:#091830;min-height:98px;
+}
+#shared-dialog .ink-idea::before {
+  content:"";position:absolute;inset:3px;z-index:-1;border-radius:inherit;opacity:.72;
+  background:linear-gradient(106deg,#08142a 7%,#0b1b32eb 44%,#0d1c39ba 74%,#101632aa),
+             var(--backdrop) center 36% / cover;
+}
+#shared-dialog .ink-idea::after {
+  content:"";position:absolute;inset:0;z-index:-1;opacity:.22;
+  background:linear-gradient(126deg,transparent 50%,var(--ink-light) 152%);
+}
+#shared-dialog .ink-idea > :not(svg) {grid-column:1}
+#shared-dialog .ink-idea strong {font-size:15px;line-height:1.52;text-wrap:pretty}
+#shared-dialog .ink-idea span {justify-self:start}
+#shared-dialog .ink-idea svg {
+  grid-row:1/4;grid-column:2;align-self:center;box-sizing:border-box;
+  width:clamp(48px,15vw,72px);height:auto;aspect-ratio:1;fill:none;stroke:var(--ink-light);stroke-width:2;
+  stroke-linejoin:round;stroke-linecap:round;padding:4px;
+  border-radius:50%;border:1px solid color-mix(in srgb,var(--ink-light) 68%,transparent);
+  background:#0c172dcb;box-shadow:inset 0 0 12px #fff1,inset 0 0 0 3px #fff1,0 0 16px #b39b7547;
+}
+#shared-dialog .ink-idea:focus-visible svg,#shared-dialog .ink-idea:hover svg {background:#213757}
+#shared-dialog .facility-refresh {min-height:44px;color:#e3cea5;text-decoration:underline;text-underline-offset:4px}
+#room-content .world-stage>.room-host::before,#shared-content .world-stage>.lounge-guest::before {
+  content:'';position:absolute;inset:auto 12% -3%;height:12%;z-index:-1;
+  border-radius:50%;background:radial-gradient(ellipse,#2f150fb8,transparent 70%);pointer-events:none;
+}
+#room-content .world-stage>.room-host:is(:focus-visible,:hover)::before,
+#shared-content .world-stage>.lounge-guest:is(:focus-visible,:hover)::before {
+  box-shadow:inset 0 0 0 1px #ffecb2,0 0 13px #ffbf6bec;
+}
+#room-content .world-stage>.room-host small {
+  max-width:145%;bottom:-2px;transform:translate(-50%,90%);font-size:11px;padding:1px 8px;
+  background:#091a2be8;border:1px solid #bf9e6a;border-radius:6px;
+}
+#shared-dialog .guest-tip {font-size:12px;line-height:1.55;color:#ecdec2;margin:0}
+#shared-dialog .outside-routes {flex-basis:100%;order:2;color:#efd6a3;border-top:1px solid #d8c39344}
+#shared-dialog .outside-routes summary {cursor:pointer;padding:13px 0;font-size:14px}
+#shared-dialog .outside-routes nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#shared-dialog .outside-routes a {display:flex;align-items:center;justify-content:center;min-height:42px;white-space:normal;font-size:13px;padding-inline:4px;background:#192a43;border-radius:6px}
+
+@media(prefers-reduced-motion:no-preference){
+  body[data-game-motion=full] #shared-dialog .ink-idea svg path {stroke-dasharray:470;animation:draw-page 1.6s ease-out}
+}
+@keyframes draw-page {from{stroke-dashoffset:470}to{stroke-dashoffset:0}}
+@media(max-width:370px){
+  #night-square #roof-entry {width:80%;font-size:13px}
+  #shared-dialog .ink-idea {padding:10px 12px;gap:5px}
+  #shared-dialog .ink-idea small {font-size:11px}
+  #shared-dialog .ink-idea strong {font-size:14px}
+}

@@ -6,7 +6,7 @@ import { scanAtlas } from '../halloween-exhibition/preview/diorama-city/atlas-la
 import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261225-guest';
 import { cutaway, dailyStory, makeElevator } from './building.js?v=20261223-night';
 import { bindNightTour, floorNames, setFloorImage, visitedSlots } from './night-tour.js?v=20261223-1';
-import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261226-lobby2';
+import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261226-lobby3';
 import { bindRoomDesk } from './atelier-scenes.js?v=20261226-collab';
 import { bindBooks } from './lightworks.js?v=20261224-lights';
 import { bindSpotIllustration } from '../halloween-exhibition/preview/diorama-city/spot-illustration.js?v=20261204-article-confirm';

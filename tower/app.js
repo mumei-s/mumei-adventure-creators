@@ -3,10 +3,10 @@ import { talkToResident, residentCollab } from './resident-talk.js?v=20261226-co
 import {autoResidentWalker} from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261225-guest';
 import { trimTransparentEdges } from './vehicle-display.js?v=20261121-garage-lines';
 import { scanAtlas } from '../halloween-exhibition/preview/diorama-city/atlas-layout.js?v=20261118-sprites-2';
-import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20261225-guest';
+import { characterSignature, designWorld, generatedInterior, roomPreview, roomStage } from './world.js?v=20270101-lounge';
 import { cutaway, dailyStory, makeElevator } from './building.js?v=20261223-night';
 import { bindNightTour, floorNames, setFloorImage, visitedSlots } from './night-tour.js?v=20261223-1';
-import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20261226-lobby3';
+import { bindSharedSpaces, floorLabel } from './shared-spaces.js?v=20270101-lounge';
 import { bindRoomDesk } from './atelier-scenes.js?v=20261226-collab';
 import { bindBooks } from './lightworks.js?v=20261224-lights';
 import { bindSpotIllustration } from '../halloween-exhibition/preview/diorama-city/spot-illustration.js?v=20261204-article-confirm';
@@ -359,21 +359,50 @@ function renderDirectory() {
   status($('#floor-status'), `${perFloor - empty}室 入居中 · ${empty}室 空室`);
 }
 
-async function loadDirectory() {
-  const check = ++state.catalogRequest;
-  let updated;
-  try {
-    updated = await api('list');
-    if (!Array.isArray(updated.rooms) || !Number.isInteger(updated.floors) || !Number.isInteger(updated.perFloor)) throw new Error();
-  } catch {
-    if (check !== state.catalogRequest) return;
-    if (!state.catalogError) {
-      state.catalogError = true;
-      renderDirectory();
-    }
-    return;
+// Keep the static roster available immediately. One public lookup on entry
+// or explicit refresh fills newly occupied slots before the next Pages build.
+async function loadDirectory(){
+  const check=++state.catalogRequest;
+  let snapshot;
+  try{
+    snapshot=await api('list');
+    if(!Array.isArray(snapshot.rooms)||!Number.isInteger(snapshot.floors)||!Number.isInteger(snapshot.perFloor))throw Error();
+    if(check!==state.catalogRequest)return false;
+    if(!state.catalog)applyDirectory(snapshot);
+  }catch{
+    if(check!==state.catalogRequest)return false;
+    snapshot=state.catalog;
   }
-  if (check !== state.catalogRequest) return;
+  if(!intakePreview){
+    try{
+      const url=new URL(TOWER_API);url.searchParams.set('view','list');
+      const response=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6500)});
+      if(!response.ok)throw Error();
+      const live=await response.json();
+      if(check!==state.catalogRequest)return false;
+      if(!Array.isArray(live.rooms))throw Error();
+      const rooms=[...(snapshot?.rooms||[])];
+      const ids=new Set(rooms.map(r=>r.id)),slots=new Set(rooms.map(r=>r.slot));
+      const perFloor=snapshot?.perFloor||12;
+      for(const r of live.rooms){
+        if(!r||ids.has(r.id)||slots.has(r.slot)||!Number.isInteger(r.slot)||r.slot<1||
+           !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.id)||!r.noteId)continue;
+        rooms.push({...r,name:r.name||r.noteId,joinedAt:r.joinedAt||''});
+        slots.add(r.slot);ids.add(r.id);
+      }
+      const floors=Math.max(snapshot?.floors||12,...rooms.map(r=>Math.ceil(r.slot/perFloor)));
+      if(!snapshot||rooms.length!==snapshot.rooms.length||snapshot!==state.catalog||state.catalogError){
+        applyDirectory({floors,perFloor,rooms:rooms.sort((a,b)=>a.slot-b.slot)});
+      }
+      return true;
+    }catch{ /* Preserve the last working list when offline. */ }
+  }
+  if(check!==state.catalogRequest)return false;
+  if(snapshot&&!state.catalog)applyDirectory(snapshot);
+  if(!snapshot&&!state.catalogError){state.catalogError=true;renderDirectory();}
+  return false;
+}
+function applyDirectory(updated){
   const changed = JSON.stringify(updated) !== JSON.stringify(state.catalog);
   const hadError = state.catalogError;
   state.catalogError = false;
@@ -2081,7 +2110,7 @@ if (typeof IntersectionObserver === 'function') {
   }
 }
 const shared=bindSharedSpaces({
-  getCatalog:()=>state.catalog,
+  getCatalog:()=>state.catalog, refreshCatalog:loadDirectory,
   getOwner:()=>state.owner, getTraveler:currentTraveler, loadPlayer:()=>player.load(),
   loadOwner:()=>write('visit',{id:state.owner.id}),
   loadFacilities:()=>api('facilities'),

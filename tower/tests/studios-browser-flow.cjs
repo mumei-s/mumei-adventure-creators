@@ -22,6 +22,11 @@ const base=process.env.TOWER_TEST_URL||new URL('tower/',process.env.ATELIER_TEST
     const count=()=>page.locator('#shared-content .lounge-guest').count();
     assert.equal(await count(),4);
     assert.match(await page.locator(".lounge-guest small").first().textContent(),/^101号室長い名前/);
+    const arrows=page.locator('.lounge-turn');
+    assert.equal(await page.locator('.lounge-page').textContent(),'1 / 36');
+    await arrows.first().click();
+    assert.match(await page.locator('.lounge-guest small').last().textContent(),/^1212号室/);
+    await arrows.last().click();
     const first=await page.locator('.guest-links button').first().getAttribute('title');
     await page.locator('.guest-pages button').last().click();
     assert.notEqual(await page.locator('.guest-links button').first().getAttribute('title'),first);
@@ -30,7 +35,7 @@ const base=process.env.TOWER_TEST_URL||new URL('tower/',process.env.ATELIER_TEST
     assert.equal(await count(),1);
     assert.match(await page.locator('.guest-links span').textContent(),/^1212$/);
     await search.fill('');
-    for(const [width,height] of [[320,640],[344,688],[360,740],[390,844],[844,390],[1360,830]]){
+    for(const [width,height] of [[320,640],[320,880],[344,688],[344,768],[360,740],[390,844],[844,390],[1360,830]]){
       await page.setViewportSize({width,height});
       const result=await page.evaluate(async()=>{
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -42,6 +47,17 @@ const base=process.env.TOWER_TEST_URL||new URL('tower/',process.env.ATELIER_TEST
       });
       assert.deepEqual(result,{bad:[],centered:true,bottom:true},width+'px '+JSON.stringify(result));
       assert.ok((await count())<=(width<680?4:6));
+      if(width<440){
+        const bounds=await page.evaluate(()=>{
+          const view=document.querySelector('.shared-viewport').getBoundingClientRect();
+          const bar=document.querySelector('.lounge-strip').getBoundingClientRect();
+          return Array.from(document.querySelectorAll('.lounge-guest'),guest=>{
+            const art=guest.getBoundingClientRect(),label=guest.querySelector('small').getBoundingClientRect();
+            return [art.height,art.top-bar.bottom,label.left-view.left,view.right-label.right,view.bottom-label.bottom];
+          });
+        });
+        for(const [size,...margins] of bounds)assert.ok(size>=65&&margins.every(v=>v>=-1),width+'px '+JSON.stringify(bounds));
+      }
       if(width<=860){
         const fits=await page.evaluate(()=>{
           const actions=[...document.querySelectorAll('.desk-actions .button')];
@@ -61,6 +77,11 @@ const base=process.env.TOWER_TEST_URL||new URL('tower/',process.env.ATELIER_TEST
         assert.ok(fits,'Check-in buttons must stack inside the panel at '+width+'px');
       }
     }
+    // A new registration is available without another static build.
+    const newest={...rooms[143],slot:145,id:'cab00000-beef-4000-abcd-000000000145',noteId:'new_test',joinedAt:'2027-01-01T00:00:00Z'};
+    await page.route('**/creator-tower?view=list',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:{rooms:[rooms[0],newest]}}));
+    await page.locator('.guest-reload').click();
+    await page.waitForFunction(()=>document.querySelector('.lounge-guest small')?.textContent.startsWith('1301号室'));
     await page.locator('.ink-route').click();
     await page.locator('[data-destination=sky]').click();
     await page.waitForSelector('.shared-stage[data-space=sky]');

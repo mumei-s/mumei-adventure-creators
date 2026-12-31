@@ -1,7 +1,7 @@
 import { mediaUrl, setArtworkSource } from './public-directory.js?v=20261119-review';
 import { residentWalkers } from './resident-walkers.js?v=20261119-scene';
 import { displayVehicle, garageVehiclePose, vehicleBays } from './vehicle-display.js?v=20261121-garage-lines';
-import { roomStage } from './world.js?v=20261225-guest';
+import { roomStage } from './world.js?v=20270101-lounge';
 import { facilityFloors, facilityActorHeight } from './facility-floors.js?v=20261121-garage-view';
 import { visitor, residentTraveler, hasRoomKey, avatarImageUrl } from './avatar-travel.js?v=20261225-guest';
 import { autoResidentWalker } from '../halloween-exhibition/preview/diorama-city/host-avatar.js?v=20261225-guest';
@@ -35,7 +35,7 @@ const make=(tag,css='',text='')=>{const item=document.createElement(tag);item.cl
 const action=(text,call,css='button outline')=>{const item=make('button',css,text);item.type='button';item.addEventListener('click',call);return item;};
 const kinds={car:'車',motorcycle:'バイク',bicycle:'自転車'};
 
-export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadPlayer,loadOwner,loadFacilities,saveVehicle,setEngineer,setManager,enterTower,visitRoom,illustrate,travel}) {
+export function bindSharedSpaces({getCatalog,refreshCatalog,getOwner,getTraveler:getActor,loadPlayer,loadOwner,loadFacilities,saveVehicle,setEngineer,setManager,enterTower,visitRoom,illustrate,travel}) {
   const dialog=document.getElementById('shared-dialog');
   const content=document.getElementById('shared-content');
   const title=document.getElementById('shared-title');
@@ -131,17 +131,91 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
     const count=make('output','guest-count');
     const pages=make('div','guest-pages');
     let start=0,lastCatalog,lastPlayer,capacity=0;
-    const back=action('‹ 前へ',()=>{start-=capacity;paint();});
-    const next=action('次へ ›',()=>{start+=capacity;paint();});
-    tools.append(make('strong','','住人の部屋へ'),count);
+    const back=action('‹ 前へ',()=>turn(-1));
+    const next=action('次へ ›',()=>turn(1));
+    const reload=action('名簿更新',async()=>{
+      reload.disabled=true;reload.textContent='更新中';
+      const ok=await refreshCatalog?.();
+      reload.disabled=false;reload.textContent=ok?'更新済み':'再試行';
+      if(ok){start=0;paint();}
+    },'quiet guest-reload');
+    tools.append(make('strong','','住人の部屋へ'),count,reload);
     pages.append(back,next);
     lounge.append(tools,make('p','guest-tip','人物をタップすると、会話やコラボ絵を楽しめます。'),search,links,pages);details.prepend(lounge);
     const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/号室|[\s@]/g,'');
     const id=stage.dataset.space;
-    const floor=facilityFloors[id];
-    // Leave the walking lane free and keep the front row away from corner actions.
-    const positions=id==='sky'?[3,6,2,1,5,4].map(i=>floor.guests[i]):
-      [[.40,.765],[.48,.56],[.60,.56],[.68,.765],[.25,.76],[.82,.79]];
+    const viewport=stage.closest('.shared-viewport');
+    const strip=make('div','lounge-strip');
+    const join=viewport.querySelector('.lobby-entry');
+    if(join)strip.append(join);
+    const status=make('output','lounge-page');
+    const turn=by=>{
+      if(!total)return;
+      const n=Math.ceil(total/capacity);
+      start=((Math.floor(start/capacity)+by+n)%n)*capacity;
+      stage.dispatchEvent(new Event('tower:regroup'));paint();
+    };
+    const before=action('‹',()=>turn(-1),'lounge-turn');
+    const after=action('›',()=>turn(1),'lounge-turn');
+    before.setAttribute('aria-label','前の住人');after.setAttribute('aria-label','次の住人');
+    const pager=make('div','lounge-pager');
+    pager.append(before,status,after);strip.append(pager);viewport.append(strip);
+    let total=0;
+    // Measure the visible part of the scene at the entrance. Guests stay on
+    // that floor when the visitor walks; only a resize or a new group lays them out.
+    function layout(){
+      const frame=viewport.getBoundingClientRect(),scene=stage.getBoundingClientRect();
+      if(!frame.width||!scene.width||!scene.height)return;
+      const left=Math.max(frame.left+2,scene.left),right=Math.min(frame.right-2,scene.right);
+      const top=Math.max(strip.getBoundingClientRect().bottom+2,scene.top);
+      const bottom=Math.min(frame.bottom-6,scene.bottom-3);
+      const w=right-left,h=bottom-top;
+      if(w<40||h<60)return;
+      const scale=stage.offsetWidth/scene.width;
+      const font=Math.max(9,Math.min(14,w/30,h/25));
+      const labelH=font*2.35+6;
+      const artH=Math.max(22,Math.min(h*.5-labelH-5,w*(capacity===6?.212:.32),176));
+      const points=capacity===6?[[.22,1],[.13,.5],[.375,.5],[.78,1],[.625,.5],[.87,.5]]:
+        [[.205,1],[.22,.5],[.78,.5],[.795,1]];
+      stage.querySelectorAll('.lounge-guest').forEach((el,i)=>{
+        const [u,v]=points[i];
+        const width=Math.min(artH,w*(capacity===6?.215:.30));
+        const feet=top+h*v-labelH-2;
+        el.style.left=(left+w*u-scene.left)*scale+'px';
+        el.style.top=(feet-scene.top)*scale+'px';
+        el.style.height=artH*scale+'px';
+        el.style.width=width*scale+'px';
+        el.style.zIndex=String(21+Math.round(100*(feet-scene.top)/scene.height));
+        const label=el.querySelector('small');
+        label.style.fontSize=font*scale+'px';
+        label.style.maxWidth=Math.min(w*(capacity===6?.226:.33),158)*scale+'px';
+        label.style.padding=(2*scale)+'px '+(4*scale)+'px';
+      });
+    }
+    // Trim only the transparent margin on the displayed still, never the saved sheet.
+    function fitArtwork(button,image){
+      if(!button.isConnected||button.querySelector('.guest-art'))return;
+      const src=button.querySelector('canvas:not([hidden])')||image;
+      const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;
+      if(!w||!h||src.hidden||src.style.visibility==='hidden')return;
+      try{
+        const out=make('canvas','guest-art'),ctx=out.getContext('2d',{willReadFrequently:true});
+        const k=Math.min(1,420/Math.max(w,h));
+        const W=out.width=Math.max(1,Math.round(w*k)),H=out.height=Math.max(1,Math.round(h*k));
+        ctx.drawImage(src,0,0,W,H);
+        const data=ctx.getImageData(0,0,W,H).data;
+        let x0=W,y0=H,x1=-1,y1=-1;
+        for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+          if(data[(y*W+x)*4+3]<12)continue;
+          x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);
+        }
+        if(x1<x0||y1<y0)return;
+        x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);
+        out.width=Math.min(W,x1+2)-x0;out.height=Math.min(H,y1+2)-y0;
+        ctx.drawImage(src,0,0,w,h,-x0,-y0,W,H);
+        out.setAttribute('aria-hidden','true');src.hidden=true;button.prepend(out);
+      }catch{ /* Cross-origin profile photos keep their original proportions. */ }
+    }
     function paint(){
       stage.querySelectorAll('.lounge-guest').forEach(guest=>guest.remove());
       links.replaceChildren();
@@ -149,12 +223,15 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       const pool=(lastCatalog?.rooms??[]).filter(room=>room.id!==lastPlayer&&
         (!q||normalize([parkingNumber(room.slot,lastCatalog.perFloor),room.name,room.avatarName,room.noteId].join(' ')).includes(q)));
       const all=pool.filter(room=>q||lastPlayer||avatarImageUrl(room.id,room.avatarVersion)!==visitor.source)
-        .sort((a,b)=>a.slot-b.slot);
+        .sort((a,b)=>(Date.parse(b.joinedAt)||0)-(Date.parse(a.joinedAt)||0)||a.slot-b.slot);
+      total=all.length;
       start=Math.max(0,Math.min(start,Math.floor((all.length-1)/capacity)*capacity));
       const rooms=all.slice(start,start+capacity);
       count.textContent=rooms.length?(start+1)+'–'+(start+rooms.length)+' / '+all.length+'人':'0人';
       lounge.hidden=!q&&!all.length;
-      pages.hidden=all.length<=capacity;
+      pages.hidden=pager.hidden=all.length<=capacity;
+      status.textContent=(1+Math.floor(start/capacity))+' / '+Math.ceil(total/capacity);
+      status.setAttribute('aria-label',count.textContent);
       back.disabled=start===0;next.disabled=start+capacity>=all.length;
       if(!rooms.length&&q)links.append(make('p','muted','一致する住人がいません。'));
       rooms.forEach((room,index)=>{
@@ -172,23 +249,25 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
         guest.setAttribute('aria-label',number+'号室 '+label+'に話しかける');
         guest.title=link.title;
         guest.addEventListener('pointerdown',event=>event.stopPropagation());
-        const [u,v]=positions[index],height=facilityActorHeight(floor,v);
-        guest.style.left=100*u+'%';guest.style.top=100*v+'%';
-        guest.style.height=100*height+'%';guest.style.width=100*height*.56/floor.aspect+'%';
-        guest.style.zIndex=String(21+Math.round(v*100));
         const image=make('img');
         image.alt=label;
         if(room.avatarVersion)image.crossOrigin='anonymous';
         setArtworkSource(image,room.avatarVersion ? avatarImageUrl(room.id,room.avatarVersion) : room.photo);
         const badge=make('small','',number+'号室');
-        badge.append(make('b','',label));
+        const short=room.avatarName||label.split(/[｜|]/).filter(Boolean).pop()?.trim()||label;
+        badge.append(make('b','',short));
         guest.append(image,badge);
         stage.append(guest);
-        if(room.avatarVersion)autoResidentWalker(image,{atlas:room.world?.atlas===true})(0,false);
+        if(room.avatarVersion){
+          autoResidentWalker(image,{atlas:room.world?.atlas===true})(0,false);
+          const fit=()=>requestAnimationFrame(()=>fitArtwork(guest,image));
+          if(image.complete&&image.naturalWidth)fit();
+          else image.addEventListener('load',fit,{once:true});
+        }
       });
+      layout();
     }
-    search.addEventListener('input',()=>{start=0;paint();});
-    const viewport=stage.closest('.shared-viewport');
+    search.addEventListener('input',()=>{start=0;stage.dispatchEvent(new Event('tower:regroup'));paint();});
     const refresh=()=>{
       const catalog=getCatalog(),playerId=getActor()?.id;
       const size=viewport.clientWidth<680?4:6;
@@ -197,8 +276,11 @@ export function bindSharedSpaces({getCatalog,getOwner,getTraveler:getActor,loadP
       lastCatalog=catalog;lastPlayer=playerId;
       paint();
     };
-    const resize=new ResizeObserver(refresh);
+    const resize=new ResizeObserver(()=>{refresh();layout();});
     resize.observe(viewport);
+    const modeObserver=new MutationObserver(()=>requestAnimationFrame(layout));
+    modeObserver.observe(dialog,{attributes:true,attributeFilter:['data-camera']});
+    controller.signal.addEventListener('abort',()=>modeObserver.disconnect(),{once:true});
     controller.signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
     return refresh;
   }

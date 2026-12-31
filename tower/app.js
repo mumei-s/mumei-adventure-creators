@@ -361,7 +361,7 @@ function renderDirectory() {
 
 // Keep the static roster available immediately. One public lookup on entry
 // or explicit refresh fills newly occupied slots before the next Pages build.
-async function loadDirectory(){
+async function loadDirectory(liveRoster=false){
   const check=++state.catalogRequest;
   let snapshot;
   try{
@@ -373,7 +373,7 @@ async function loadDirectory(){
     if(check!==state.catalogRequest)return false;
     snapshot=state.catalog;
   }
-  if(!intakePreview){
+  if(liveRoster&&!intakePreview){
     try{
       const url=new URL(TOWER_API);url.searchParams.set('view','list');
       const response=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6500)});
@@ -2109,8 +2109,14 @@ if (typeof IntersectionObserver === 'function') {
     motion.observe(region);
   }
 }
+let loungeEntered=false;
 const shared=bindSharedSpaces({
-  getCatalog:()=>state.catalog, refreshCatalog:loadDirectory,
+  getCatalog:()=>state.catalog, refreshCatalog:()=>loadDirectory(true),
+  onLounge(){
+    if(loungeEntered)return;
+    loungeEntered=true;
+    if(state.catalogRequest)void loadDirectory(true);
+  },
   getOwner:()=>state.owner, getTraveler:currentTraveler, loadPlayer:()=>player.load(),
   loadOwner:()=>write('visit',{id:state.owner.id}),
   loadFacilities:()=>api('facilities'),
@@ -2135,6 +2141,6 @@ const tour=bindNightTour({
 });
 renderDirectory();
 renderBuilding();
-void loadDirectory();
+void loadDirectory(loungeEntered);
 route();
 routePlay();

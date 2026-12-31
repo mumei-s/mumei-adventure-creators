@@ -35,7 +35,7 @@ const make=(tag,css='',text='')=>{const item=document.createElement(tag);item.cl
 const action=(text,call,css='button outline')=>{const item=make('button',css,text);item.type='button';item.addEventListener('click',call);return item;};
 const kinds={car:'車',motorcycle:'バイク',bicycle:'自転車'};
 
-export function bindSharedSpaces({getCatalog,refreshCatalog,getOwner,getTraveler:getActor,loadPlayer,loadOwner,loadFacilities,saveVehicle,setEngineer,setManager,enterTower,visitRoom,illustrate,travel}) {
+export function bindSharedSpaces({getCatalog,refreshCatalog,onLounge,getOwner,getTraveler:getActor,loadPlayer,loadOwner,loadFacilities,saveVehicle,setEngineer,setManager,enterTower,visitRoom,illustrate,travel}) {
   const dialog=document.getElementById('shared-dialog');
   const content=document.getElementById('shared-content');
   const title=document.getElementById('shared-title');
@@ -122,6 +122,7 @@ export function bindSharedSpaces({getCatalog,refreshCatalog,getOwner,getTraveler
       image:new URL('./assets/'+space.image+'.webp',import.meta.url).href});
   }
   function guests(stage) {
+    onLounge?.();
     const lounge=make('section','lounge-directory');
     const tools=make('div','guest-tools');
     const search=make('input','guest-search');

@@ -257,6 +257,11 @@ function attachMotion(frame,scene,walker,obstacles,updateAvatar,signal,inputRoot
     const viewButton=make('button',viewport.classList.contains('registered-viewport')?'quiet registered-camera':'quiet shared-camera');viewButton.type='button';viewButton.textContent=overview?'歩く視点へ':'全景を見る';viewButton.setAttribute('aria-pressed',String(overview));
     viewButton.addEventListener('click',()=>{overview=!overview;viewButton.textContent=overview?'歩く視点へ':'全景を見る';viewButton.setAttribute('aria-pressed',String(overview));camera();});
     frame.querySelector('.world-control-dock').append(viewButton);
+    if(facility===facilityFloors.lobby||facility===facilityFloors.sky){
+      scene.addEventListener('tower:regroup',()=>{
+        route=[];vector=null;[x,z]=facility.spawn;pose();
+      },{signal});
+    }
     const observer=new ResizeObserver(camera);observer.observe(viewport);signal?.addEventListener('abort',()=>observer.disconnect(),{once:true});
   }
   return controls;

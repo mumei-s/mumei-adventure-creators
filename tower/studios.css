@@ -295,3 +295,29 @@
 #shared-dialog .vehicle-tile {display:grid;min-width:0;gap:4px;padding:8px;background:linear-gradient(#263c51,#101d30);border:1px solid #84745b;border-radius:10px;color:#ffe8ba;font-size:13px}
 #shared-dialog .vehicle-tile img {width:100%;height:clamp(90px,24vw,158px);object-fit:contain}
 #shared-dialog .vehicle-tile span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+
+/* Keep joining and group navigation in their own band above the walkers. */
+#shared-dialog .lounge-strip {
+  position:absolute;inset:6px 6px auto;z-index:8;display:flex;gap:4px;
+  justify-content:space-between;align-items:center;pointer-events:none;
+}
+#shared-dialog .lounge-strip .lobby-entry,#shared-dialog .lounge-pager {
+  position:static;transform:none;pointer-events:auto;margin:0;box-sizing:border-box;
+  border:1px solid #ddc593;border-radius:20px;color:#fff1d0;background:#0a192eee;
+  font:600 12px/1.2 var(--sans);min-height:36px;white-space:nowrap;
+}
+#shared-dialog .lounge-strip .lobby-entry {padding:5px 10px;width:auto}
+#shared-dialog .lounge-pager {display:flex;align-items:center;margin-left:auto}
+#shared-dialog .lounge-pager[hidden] {display:none}
+#shared-dialog .lounge-turn {background:none;border:none;color:inherit;font-size:23px;padding:0;min-height:36px;width:38px;cursor:pointer}
+#shared-dialog .lounge-page {font:600 12px/1.2 var(--sans);min-width:43px;text-align:center}
+#shared-dialog .lounge-guest small {box-sizing:border-box;margin:0;line-height:1.12;border:none;white-space:nowrap;overflow:hidden;pointer-events:auto}
+#shared-dialog .lounge-guest small b {font-size:1.04em;line-height:1.12}
+#shared-dialog .lounge-guest :is(canvas,img)[hidden] {display:none!important}
+#shared-dialog .lounge-guest .guest-art {display:block;object-fit:contain;object-position:center bottom;width:100%;height:100%}
+#shared-dialog .guest-tools {flex-wrap:wrap;gap:5px}
+#shared-dialog .guest-reload {min-height:34px;padding:4px 8px;font-size:12px}
+@media(max-height:500px) {
+  #shared-dialog .lounge-strip {top:2px}
+  #shared-dialog .lounge-strip .lobby-entry,#shared-dialog .lounge-pager,#shared-dialog .lounge-turn {min-height:29px}
+}

@@ -18,11 +18,17 @@ const catalog={floors:12,perFloor:12,rooms:[
     await ctx.route('**/tower/published/list.json',route=>route.fulfill({json:catalog}));
     const page=await ctx.newPage(), calls=[], errors=[];
     page.on('pageerror',error=>errors.push(error.message));
+    let rosterReads=0;
     await page.route('https://*.supabase.co/**',async route=>{
       const req=route.request(),u=new URL(req.url());
       assert.equal(u.hostname,'slamzhgsawfnmwlejgqp.supabase.co');
       const data=req.method()==='POST'?req.postDataJSON():{};
       const kind=u.searchParams.get('view')||data.action;
+      if(kind==='list'&&req.method()==='GET'){
+        assert.equal(req.headers()['x-tower-key'],undefined);
+        rosterReads++;
+        return route.fulfill({json:catalog,headers:{'access-control-allow-origin':'*'}});
+      }
       calls.push(kind);
       const response=kind==='preview'?{noteId,profile,design}:kind==='begin'?{code:'AT-TEST-123',key:'f'.repeat(64),expiresIn:1200}:
         {id,slot:1,noteId,profile,design:{...design,avatarMode:'custom',world:{atlas:true,artwork:'b'.repeat(24)}},avatarVersion:1,version:2,stamps:{}};
@@ -38,6 +44,7 @@ const catalog={floors:12,perFloor:12,rooms:[
     assert.ok(prompt.indexOf('ゲーム用アバター画像') < prompt.indexOf('ここで返事を待つ'));
     const back=new URL(prompt.split('\n').find(line=>line.startsWith('https://') && line.includes('#prompt-import')));
     assert.equal(back.searchParams.get('creator'),noteId);
+    assert.equal(rosterReads,1,'one public roster lookup on lobby entry');
     assert.deepEqual(calls,[]);
     await page.goto(new URL('tower/'+back.search+back.hash,site).href);
     await page.waitForSelector('#entry-slot option[value="1"]',{state:'attached'});

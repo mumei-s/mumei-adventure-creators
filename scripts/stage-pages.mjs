@@ -13,6 +13,7 @@ export function exclusionReason(relative) {
   if (/(?:^|\/)(?:runtime-build|gallery-script-manifest|game-script-manifest|gallery-style-sources|game-style-sources)\.json$/.test(relative)) return 'build manifests';
   if (/^halloween\/(?:audit|verification)\//.test(relative)) return 'development evidence; runtime visual proofs under assets/verification are retained';
   if (/\.(?:md|py|mjs|cjs|log|map)$/i.test(relative) || /(?:^|\/)package(?:-lock)?\.json$/.test(relative)) return 'development documentation/configuration';
+  if (relative === 'start-line/index.html') return null;
   if (parts.length > 1 && !publicRoots.has(parts[0])) return 'outside public site roots';
   if (parts.length === 1 && !['index.html', 'manifest.webmanifest', 'sw.js', 'directory.html', 'journey.js', 'atelier-create.js', 'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml'].includes(relative)) return 'outside public entry files';
   return null;

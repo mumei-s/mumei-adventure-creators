@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="./studios.css?v=20270101-lounge">
   <script defer src="../atelier-create.js?v=3"></script>
   <script src="../journey.js?v=20261226-lineup"></script>
-  <script type="module" src="./app.js?v=20270101-lounge"></script>
+  <script type="module" src="./app.js?v=20270102-roomfit"></script>
   <script type="module" src="./visit-counter.js?v=20261119-community1"></script>
 <script src="../journey/nav.js?v=2"></script><link rel="apple-touch-icon" href="../halloween-exhibition/preview/assets/atelier-door-normal-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="魔法の入口"></head>
 <body id="top">
@@ -270,8 +270,9 @@
           <p id="import-instructions">保存したアバターと部屋を１枚ずつ添付してください。そのあとに発行されるパスコードを、ご自身のnoteのプロフィールに入力して本人確認します。</p>
           <div class="prompt-uploads">
             <label>アバター画像<input id="generated-avatar" type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/gif"><span class="prompt-file-button" aria-hidden="true">アバター画像を選ぶ</span><img id="generated-avatar-preview" alt="アバターのプレビュー" hidden></label>
-            <label>部屋画像<input id="generated-interior" type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp"><span class="prompt-file-button" aria-hidden="true">部屋画像を選ぶ</span><img id="generated-interior-preview" alt="部屋のプレビュー" hidden></label>
+            <label>部屋画像<input id="generated-interior" type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp"><span class="prompt-file-button" aria-hidden="true">部屋画像を選ぶ</span><span id="interior-feedback" role="status" aria-live="polite">縦長・正方形もOK</span><img id="generated-interior-preview" alt="部屋のプレビュー" hidden></label>
           </div>
+          <button type="button" id="paste-interior" class="button outline" hidden>コピーした部屋画像を貼り付ける</button>
           <details><summary>画像を作り直す・形式や部屋名を変える</summary>
           <button type="button" class="button outline" id="copy-room-only">部屋だけ作る・プロンプトをコピー</button>
           <button type="button" class="button outline" id="copy-avatar-only">アバターだけ作る・プロンプトをコピー</button>

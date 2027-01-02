@@ -1283,19 +1283,37 @@ function pictureBlob(canvas, quality) {
 }
 
 async function prepareInterior(image) {
-  const ratioWH = image.naturalWidth / image.naturalHeight;
-  if (ratioWH < 1.2 || ratioWH > 2.2) throw { code: 'bad_interior' };
+  const w = image.naturalWidth, h = image.naturalHeight;
+  if (Math.min(w,h) < 200) throw {qualityMessage:'画像が小さすぎます。元の完成画像を添付してください。'};
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { alpha: false });
-  const ratio = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  for (const quality of [.87, .78, .68, .54]) {
-    const output = await pictureBlob(canvas, quality);
-    if (output && output.size <= 245760) return { source: await dataUrl(output) };
+  const width = Math.min(w, 1200);
+  const height = Math.round(h * width / w);
+  const fit = width / height < 1.2 || width / height > 2.2;
+  // Preserve the complete artwork over a soft extension of its own colours.
+  for (const limit of [1200, 960, 768, 600]) {
+    const scale = Math.min(1, limit / width);
+    canvas.width = fit ? Math.min(limit, Math.max(300, w, Math.round(h * 1.5))) : Math.round(width * scale);
+    canvas.height = fit ? Math.round(canvas.width / 1.5) : Math.round(height * scale);
+    const cw = canvas.width, ch = canvas.height;
+    if (fit) {
+      const cover = Math.max(cw / w, ch / h) * 1.2;
+      context.save();
+      context.filter = 'blur(' + Math.round(cw / 40) + 'px)';
+      context.globalAlpha = .65;
+      context.drawImage(image, (cw-w*cover)/2, (ch-h*cover)/2, w*cover, h*cover);
+      context.restore();
+    }
+    const contain = Math.min(cw / w, ch / h);
+    const dw = fit ? Math.round(w*contain) : cw, dh = fit ? Math.round(h*contain) : ch;
+    context.drawImage(image, Math.round((cw-dw)/2), Math.round((ch-dh)/2), dw, dh);
+    for (const quality of [.87, .78, .68, .54]) {
+      const output = await pictureBlob(canvas, quality);
+      if (output && output.size <= 245760) return { source: await dataUrl(output), fitted: fit };
+    }
+    if (cw <= 600) break;
   }
-  throw { code: 'big_image' };
+  throw { qualityMessage:'部屋画像を圧縮できませんでした。小さめの画像でお試しください。' };
 }
 
 async function prepareVehicle(image) {
@@ -1589,6 +1607,8 @@ function routePlay() {
 
 function setPlayPhoto(kind, photo) {
   play[kind] = photo;
+  if (kind === 'interior') status($('#interior-feedback'), photo ?
+    (photo.fitted ? '全体が入るように横長に調整しました。' : '') : '縦長・正方形もOK');
   if (kind === 'avatar') play.referenceRevision++;
   if (photo) play.photoId = parseNoteId($('#prompt-id').value) || '';
   else if (!play.avatar && !play.interior) play.photoId = '';
@@ -1641,6 +1661,7 @@ async function readPlayPhoto(kind) {
   play.loading.add(pending);
   const currentFile = () => field.files?.[0] === file && (!creator || parseNoteId($('#prompt-id').value) === creator) && (kind === 'interior' ||
     ($('#generated-avatar-mode').value === 'atlas') === (variant === 'atlas'));
+  if (kind === 'interior') status($('#interior-feedback'), '読み込み中…');
   status(hint, '画像を読み込んでいます…');
   try {
     const picture = await readPicture(file, variant);
@@ -1653,9 +1674,45 @@ async function readPlayPhoto(kind) {
       status(hint, problems.join(' ') || (pairReady ? '２枚がそろいました。本人確認に進めます。' : '画像を読み込みました。'), Boolean(problems.length));
     }
   } catch (error) {
-    if (currentFile()) status(hint, message(error), true);
+    if (currentFile()) {
+      field.value = '';
+      status(hint, message(error), true);
+      if (kind === 'interior') showInteriorError(message(error));
+    }
   } finally { play.loading.delete(pending); }
 }
+
+function showInteriorError(reason) {
+  const feedback = $('#interior-feedback');
+  status(feedback, reason, true);
+  feedback.scrollIntoView({block:'nearest'});
+}
+
+const pasteInterior = $('#paste-interior');
+pasteInterior.hidden = !navigator.clipboard?.read || !window.DataTransfer;
+pasteInterior.addEventListener('click', async () => {
+  const field = $('#generated-interior');
+  const before = field.files, creator = $('#prompt-id').value;
+  const active = () => promptDialog.open && !$('#prompt-import').hidden &&
+    field.files === before && $('#prompt-id').value === creator;
+  pasteInterior.disabled = true;
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => ['image/png','image/jpeg','image/webp'].includes(t));
+      if (!type) continue;
+      const blob = await item.getType(type);
+      if (!active()) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], 'room.' + type.split('/')[1], {type}));
+      field.files = transfer.files;
+      await readPlayPhoto('interior');
+      return;
+    }
+    if (active()) showInteriorError('画像がありません。画像そのものをコピーするか、保存して「部屋画像を選ぶ」から添付してください。');
+  } catch {
+    if (active()) showInteriorError('貼り付けできません。画像を保存して「部屋画像を選ぶ」から添付してください。');
+  } finally { pasteInterior.disabled = false; }
+});
 
 async function submitPlay(event) {
   event.preventDefault();

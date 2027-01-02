@@ -52,6 +52,28 @@ const catalog={floors:12,perFloor:12,rooms:[
     assert.equal(await page.locator('#entry-slot option[value="52"]').count(),0);
     await page.selectOption('#entry-slot','1');
     const files=await fs.readdir(path.join(source,'published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55'));
+    // Exercise the room picker before completing enrollment with the fixtures.
+    for (const height of [400, 600]) {
+      const png = await page.evaluate(h => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 400;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        for (let y=0; y<h; y+=10) for (let x=0; x<400; x+=10) {
+          ctx.fillStyle = 'hsl(' + (x+y) + ',60%,50%)';
+          ctx.fillRect(x,y,10,10);
+        }
+        return canvas.toDataURL().split(',')[1];
+      }, height);
+      const chooser = page.waitForEvent('filechooser');
+      await page.locator('#generated-interior + span').click();
+      await (await chooser).setFiles({name:'room'+height+'.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+      await page.locator('#interior-feedback').filter({hasText:'横長に調整'}).waitFor();
+      await page.locator('#generated-interior-preview').evaluate(async img => {
+        await img.decode();
+        if (img.naturalWidth / img.naturalHeight !== 1.5) throw new Error('room aspect ratio');
+      });
+    }
     for(const kind of ['avatar','interior']){
       const file=files.find(f=>f.startsWith(kind+'-'));
       await page.setInputFiles('#generated-'+kind,{name:kind+'.webp',mimeType:'image/webp',buffer:await fs.readFile(path.join(source,'published/media/1a8aed3e-bf97-42ac-bcb7-c2e4703b8a55',file))});
